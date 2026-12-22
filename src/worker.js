@@ -122,6 +122,7 @@ const MASTER = {
     const known = new Map((await db.prepare('SELECT id, role, hash IS NOT NULL a FROM users WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).all()).results.map((r) => [r.id, r]));
     for (const id of ids) {
       const k = known.get(id), s = staff.get('staff/' + id);
+      need(!(k && k.role === 'master' && s && !s.deleted), `ID ${id} dipakai Master Trainer dan crew sekaligus, jadi kodenya tidak dibuat. Hapus salah satunya dulu.`, 409);
       if (!(k && k.role === 'master') && (!s || s.deleted || s.d.active === false || id !== id.toUpperCase())) continue;
       if (k && k.a && !reset) continue;
       const code = pick(10), salt = token(8); rows.push([id, salt, await sha(salt + code)]); out.push({ id, code: code.slice(0, 5) + '-' + code.slice(5) });

@@ -45,6 +45,9 @@ export const write = async (db, me, ops) => {
     if (o.data.outletId) want('outlets', o.data.outletId);
   });
   const cur = await getDocs(db, keys);
+  // ID Master Trainer tidak boleh dipakai crew: kode aktivasi crew itu akan membuka akun Master Trainer
+  const fresh = ops.filter((o) => o.coll === 'staff' && !o.data.deleted && (cur.get('staff/' + o.id) || { deleted: true }).deleted).map((o) => o.id);
+  if (fresh.length) { const m = await db.prepare(`SELECT id FROM users WHERE role = 'master' AND id IN (SELECT upper(value) FROM json_each(?)) LIMIT 1`).bind(JSON.stringify(fresh)).first(); need(!m, `ID ${m && m.id} sudah dipakai Master Trainer. Pakai ID lain untuk crew.`); }
   // salinan kerja: operasi berikutnya dalam satu kiriman melihat hasil operasi sebelumnya
   const now = new Map(); cur.forEach((v, k) => now.set(k, v.deleted ? null : v.d));
   const at = (c, id) => now.get(c + '/' + id) || null;

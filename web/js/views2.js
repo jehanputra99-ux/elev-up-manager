@@ -243,8 +243,9 @@
   // ---- daftarkan satu crew + kode aktivasinya
   const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
   // Nomor terakhir dari semua ID yang pernah dipakai: crew aktif, crew terhapus, Store Trainer outlet, dan pemilik riwayat presensi
-  const lastStaffNo = () => [...Store.all('staff').map((s) => s.id), ...Object.keys(Store.overlay.staff || {}), ...Store.all('outlets').flatMap(EU.trainerIds), ...Store.all('att').map((a) => a.staffId)]
+  const lastStaffNo = (extra = []) => [...extra, ...Store.all('staff').map((s) => s.id), ...Object.keys(Store.overlay.staff || {}), ...Store.all('outlets').flatMap(EU.trainerIds), ...Store.all('att').map((a) => a.staffId)]
     .reduce((m, id) => Math.max(m, +(/^BK-(\d+)$/.exec(id) || [])[1] || 0), 0);
+  const masterIds = async () => (await EU.api('accounts')).accounts.filter((u) => u.role === 'master').map((u) => u.id); // ID mereka tidak boleh dipakai crew
   const staffNo = (n) => 'BK-' + String(n).padStart(4, '0');
   EU.openAddCrew = () => EU.openModal('Daftarkan Crew', `<div class="space-y-3 text-xs">
       ${EU.field('Nama lengkap', `<input id="nc-name" maxlength="120" autocomplete="off" class="${EU.inputCls}">`)}
@@ -266,7 +267,7 @@
     if (twin && !confirm(`${twin.name} (${twin.id}) sudah terdaftar di outlet ini. Tetap daftarkan orang baru dengan nama yang sama?`)) return;
     savingCrew = true;
     try {
-      const id = staffNo(lastStaffNo() + 1);
+      const id = staffNo(lastStaffNo(await masterIds()) + 1);
       Store.put('staff', { id, name, email, outletId, workType, belt: 'Putih', joined: EU.today(), active: true });
       EU.audit('Crew didaftarkan', id, `${name} · ${EU.outletName(outletId)}`);
       await Store.idle();
@@ -274,7 +275,7 @@
       const s = Store.get('staff', id); if (!s || s.name !== name || s.outletId !== outletId || (s.email || '') !== email) return;
       EU.closeModal(); EU.toast(`${name} terdaftar dengan ID ${id}.`); EU.render();
       await EU.makeCodes([id], false);
-    } finally { savingCrew = false; }
+    } catch (e) { EU.toast(e.message, 'error'); } finally { savingCrew = false; }
   };
 
   // ---- bulk invite
@@ -321,9 +322,11 @@
       EU.ui.invite = { ok, bad }; EU.render();
     } catch (e) { EU.toast('File tidak bisa dibaca: ' + (e.message || e), 'error'); }
   };
-  EU.importInvite = () => {
+  EU.importInvite = async () => {
     const inv = EU.ui.invite; if (!inv || !inv.ok.length) return;
-    let max = lastStaffNo();
+    let taken; try { taken = await masterIds(); } catch (e) { return EU.toast(e.message, 'error'); }
+    if (EU.ui.invite !== inv) return; // tombol tertekan dua kali
+    let max = lastStaffNo(taken);
     inv.ok.forEach((r) => {
       max++;
       Store.put('staff', { id: staffNo(max), name: r.name, email: r.email, outletId: r.outletId, workType: r.workType, belt: 'Putih', joined: EU.today(), active: true });

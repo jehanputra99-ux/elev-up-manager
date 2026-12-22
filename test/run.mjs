@@ -22,6 +22,10 @@ try {
   const r1 = await M.put(crew('BK-9001', 'Budi', A), crew('BK-9002', 'Sari', A), crew('BK-9003', 'Tono', A), crew('BK-9004', 'Dewi', B)); T('tambah crew', r1.s === 200, r1);
   { const os = (await M.all()).m.outlets; T('atur Store Trainer', (await M.put(['outlets', { ...os[A], storeTrainerIds: ['BK-9001'] }, os[A]._s], ['outlets', { ...os[B], storeTrainerIds: ['BK-9004'] }, os[B]._s])).s === 200); }
   T('crew tanpa outlet sah ditolak', (await M.put(crew('BK-9', 'Zed', 'OUT-X'))).s === 400);
+  await M.call('master-add', { id: 'BK-0500', name: 'Bos Dua' });
+  T('ID Master Trainer tidak bisa dipakai crew', (await M.put(crew('BK-0500', 'Bentrok', A))).s === 400 && (await M.put(crew('bk-0500', 'Bentrok', A))).s === 400 && !(await M.all()).m.staff['BK-0500']);
+  T('kode Master Trainer tetap bisa dibuat', (await M.call('codes', { ids: ['BK-0500'] })).j.codes?.length === 1); await M.call('master-remove', { id: 'BK-0500' });
+  T('setelah dicabut, ID bisa dipakai crew', (await M.put(crew('BK-0500', 'Crew', A))).s === 200);
   const codes = Object.fromEntries((await M.call('codes', { ids: ['BK-9001', 'BK-9002', 'BK-9003', 'BK-9004'] })).j.codes.map((c) => [c.id, c.code]));
   const inn = async (id) => { const c = new C(); const r = await c.call('activate', { id, code: codes[id].toLowerCase(), key: hexOf(id) }); T('aktivasi ' + id, r.s === 200, r); c.role = r.j.me?.role; return c; };
   T('kode salah', (await new C().call('activate', { id: 'BK-9002', code: 'AAAAA-AAAAA', key: hexOf('z') })).s === 401);
