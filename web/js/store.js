@@ -139,13 +139,13 @@
     return { id: f.id };
   };
   // Foto kamera dikecilkan jadi JPEG (sekitar 100 KB) supaya cepat terkirim dan hemat tempat di database
-  EU.shrinkPhoto = async (file, max = 1100) => {
+  EU.shrinkPhoto = async (file, max = 1100, limit = 140000) => {
     let img; try { img = await createImageBitmap(file); } catch (e) { throw new Error('Foto tidak bisa dibaca. Pakai foto JPG atau PNG.'); }
     for (let side = max, q = 0.7; ; side *= 0.8, q = 0.6) {
       const k = Math.min(1, side / Math.max(img.width, img.height)), c = document.createElement('canvas'), x = c.getContext('2d');
       c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k)); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
       const out = await new Promise((r) => c.toBlob(r, 'image/jpeg', q)); if (!out) throw new Error('Foto tidak bisa diproses.');
-      if (out.size <= 140000 || side < 300) return b64(out);
+      if (out.size <= limit || side < 300) return b64(out);
     }
   };
   const urls = {};

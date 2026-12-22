@@ -360,7 +360,7 @@
     const st = mine(); if (!st) return V.gate();
     const t = EU.today();
     const today = Store.all('sessions').filter((s) => s.expected.includes(st.id) && s.status === 'Terjadwal' && s.date === t);
-    return `<div class="${card} p-5 max-w-lg mb-5"><h2 class="text-sm font-bold mb-1">Absen Training</h2><p class="text-xs text-slate-500 mb-3">Scan QR dari trainer atau ketik kodenya. Kehadiranmu langsung tercatat dan kamu masuk ruang tunggu post-test. Absen hanya bisa di hari sesi.${today.length ? ` Hari ini kamu terjadwal: <strong>${esc(today.map((s) => s.title).join(', '))}</strong>.` : ''}</p>
+    return `<div class="${card} p-5 max-w-lg mb-5"><h2 class="text-sm font-bold mb-1">Absen Training</h2><p class="text-xs text-slate-500 mb-3">Scan QR dari trainer atau ketik kodenya, lalu selfie. Kamu tercatat hadir setelah selfie terkirim. Absen hanya bisa di hari sesi.${today.length ? ` Hari ini kamu terjadwal: <strong>${esc(today.map((s) => s.title).join(', '))}</strong>.` : ''}</p>
       <button onclick="EU.openScanner()" class="w-full mb-3 px-4 py-3 rounded-xl bg-bkOrange text-white text-sm font-bold flex items-center justify-center gap-2">${EU.icons.qr}<span>Scan QR Absen</span></button>
       <div class="text-[11px] text-slate-400 text-center mb-3">atau ketik kode unik</div>
       <div class="flex gap-2"><input id="ci-code" autocomplete="off" autocapitalize="characters" class="flex-1 min-w-0 px-3 py-2 border border-slate-300 rounded-lg text-xs uppercase font-mono" placeholder="BK-2026-XXXX"><button onclick="EU.doCheckin()" class="px-4 py-2 rounded-lg bg-bkBlue text-white text-xs font-semibold">Absen</button></div></div>
@@ -373,7 +373,9 @@
     await checkin(code); const el = EU.$('ci-code'); if (el) el.value = '';
   });
   const checkin = async (code) => {
-    const r = await EU.api('checkin', { code }); Store.kick();
+    let r = await EU.api('checkin', { code, step: 'cek' });
+    if (r.photo && !(await EU.takeSelfie(r.title, async (photo) => { r = await EU.api('checkin', { code, photo }); }))) return EU.toast('Selfie belum dikirim, jadi kamu belum tercatat hadir.', 'warning');
+    Store.kick();
     if (r.score != null) return EU.toast(`Kamu sudah absen dan post-test di sesi ini (nilai ${r.score}).`, 'info');
     EU.toast(r.again ? 'Kamu sudah absen.' : 'Absen berhasil.'); await EU.openLive(r.sid);
   };

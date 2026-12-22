@@ -46,10 +46,13 @@ try {
   const sv = await S.all(); T('crew melihat sesinya tanpa kode', sv.m.sessions.S1 && !('code' in sv.m.sessions.S1) && Object.keys(sv.m.staff).join() === 'BK-9002' && !sv.m.audit && !sv.m.tna, sv.m);
   T('crew bukan peserta tidak melihat sesi', !(await S2.all()).m.sessions);
   T('crew tidak bisa menulis', (await S.put(['att', { id: 'S1__BK-9002', sid: 'S1', staffId: 'BK-9002', status: 'Hadir', score: 100 }])).s === 403);
-  T('check-in kode salah / bukan peserta', (await S.call('checkin', { code: 'BK-NGASAL' })).s === 404 && (await S2.call('checkin', { code: 'BK-S1' })).s === 404);
+  const selfie = '/9j/' + 'B'.repeat(400);
+  T('check-in kode salah / bukan peserta', (await S.call('checkin', { code: 'BK-NGASAL' })).s === 404 && (await S2.call('checkin', { code: 'BK-S1', photo: selfie })).s === 404);
   T('post-test sebelum check-in ditolak', (await S.call('live?sid=S1')).s === 403 && (await S.call('live-join', { sid: 'S1' })).s === 403);
   await M.put(['quiz', { id: 'Q1', kategori: 'Mandatory', topik: 'x', level: 'Dasar', tipe: 'PG', pertanyaan: 'Satu?', opsiA: 'a', opsiB: 'b', jawaban: 'B', bobot: 1, aktif: true }], ['quiz', { id: 'Q2', kategori: 'Mandatory', topik: 'x', level: 'Dasar', tipe: 'MULTI', pertanyaan: 'Dua?', opsiA: 'a', opsiB: 'b', opsiC: 'c', jawaban: 'C,A', bobot: 3, aktif: true }]);
-  T('check-in', (await S.call('checkin', { code: 'bk-s1' })).s === 200); { const seq = (await M.all()).seq, ag = await S.call('checkin', { code: 'BK-S1' }); T('scan ulang tidak mencatat dobel', ag.s === 200 && ag.j.again && ag.j.sid === 'S1' && ag.j.score === null && (await M.all()).seq === seq, ag); }
+  { const c = await S.call('checkin', { code: 'BK-S1', step: 'cek' }); T('cek kode belum mencatat hadir', c.j.photo === true && !(await M.all()).m.att, c); }
+  T('absen tanpa selfie / selfie tidak sah ditolak', (await S.call('checkin', { code: 'BK-S1' })).s === 400 && (await S.call('checkin', { code: 'BK-S1', photo: 'x'.repeat(400) })).s === 400 && (await S.call('checkin', { code: 'BK-S1', photo: '/9j/' + 'B'.repeat(150000) })).s === 400 && !(await M.all()).m.att);
+  T('check-in', (await S.call('checkin', { code: 'bk-s1', photo: selfie })).s === 200); { const seq = (await M.all()).seq, ag = await S.call('checkin', { code: 'BK-S1', photo: selfie }); T('scan ulang tidak mencatat dobel', ag.s === 200 && ag.j.again && ag.j.sid === 'S1' && ag.j.score === null && (await M.all()).seq === seq, ag); }
   // post-test serempak
   const nap = (ms) => new Promise((r) => setTimeout(r, ms)), H = (c, sid, act, g) => c.call('live-host', { sid, act, round: g?.round, qi: g?.qi ?? -1 }), G = (c, sid) => c.call('live?sid=' + sid);
   const ANS = { 'Satu?': ['B'], 'Dua?': ['C', 'A'] }, sendA = (c, sid, g, ans) => c.call('live-answer', { sid, round: g.round, qi: g.qi, ans });
@@ -69,9 +72,14 @@ try {
   { const g = (await G(S, 'S1')).j; T('nilai berbobot = 75', g.phase === 'done' && g.score === 75 && g.quiz.ok === 1 && g.quiz.total === 2, g); T('post-test kedua ditolak', (await S.call('live-join', { sid: 'S1' })).s === 400 && (await H(ST, 'S1', 'open')).s === 400);
     const rp = await M.call('live-report?sid=S1'); T('laporan per soal', rp.j.rounds[0].questions.length === 2 && rp.j.rounds[0].questions.find((x) => x.pertanyaan === 'Dua?').ok === 1 && (await S.call('live-report?sid=S1')).s === 403 && (await STB.call('live-report?sid=S1')).s === 403, rp); }
   T('trainer melihat skor', (await ST.all()).m.att['S1__BK-9002'].score === 75); T('crew lain tidak melihat skor', !(await S2.all()).m.att);
+  { const a = (await ST.all()).m.att['S1__BK-9002'], { _s, ...d } = a; T('selfie terlihat trainer, crew tidak bisa membuka file', (await ST.call(`file?id=${a.photoId}&n=0`)).j === selfie && (await S.call('file?id=' + a.photoId)).s === 403);
+    await ST.put(['att', { ...d, photoId: 'F-palsu' }, _s]); T('selfie tidak bisa diganti trainer', (await M.all()).m.att['S1__BK-9002'].photoId === a.photoId); }
+  { await ST.put(ses('SP', A, { expected: ['BK-9002'] })); await ST.put(['att', { id: 'SP__BK-9002', sid: 'SP', staffId: 'BK-9002', status: 'Hadir', checkIn: day + 'T09:00:00', score: null }]);
+    const c = await S.call('checkin', { code: 'BK-SP', photo: selfie }), a = (await M.all()).m.att['SP__BK-9002']; T('ditandai trainer, selfie menyusul', c.s === 200 && !!a.photoId && a.checkIn === day + 'T09:00:00', a);
+    await ST.put(['att', { id: a.id, deleted: true }, a._s]); T('presensi dihapus, selfie ikut terhapus', (await M.call('file?id=' + a.photoId)).s === 404); }
   // dua pemain: peringkat, telat masuk, ronde susulan, poin tidak bisa dipalsukan
-  await ST.put(ses('SL', A, { expected: ['BK-9002', 'BK-9003'] })); await S.call('checkin', { code: 'BK-SL' }); h = (await H(ST, 'SL', 'open')).j; await S.call('live-join', { sid: 'SL' });
-  h = (await H(ST, 'SL', 'start', h)).j; await S2.call('checkin', { code: 'BK-SL' }); T('telat masuk menunggu susulan', (await S2.call('live-join', { sid: 'SL' })).j.phase === 'late' && (await sendA(S2, 'SL', h, ['A'])).s === 409);
+  await ST.put(ses('SL', A, { expected: ['BK-9002', 'BK-9003'] })); await S.call('checkin', { code: 'BK-SL', photo: selfie }); h = (await H(ST, 'SL', 'open')).j; await S.call('live-join', { sid: 'SL' });
+  h = (await H(ST, 'SL', 'start', h)).j; await S2.call('checkin', { code: 'BK-SL', photo: selfie }); T('telat masuk menunggu susulan', (await S2.call('live-join', { sid: 'SL' })).j.phase === 'late' && (await sendA(S2, 'SL', h, ['A'])).s === 409);
   T('batal: tidak ada nilai', (await H(ST, 'SL', 'cancel', h)).j.phase === 'none' && (await G(S, 'SL')).j.phase === 'none');
   h = (await H(ST, 'SL', 'open')).j; T('ronde baru', h.phase === 'lobby' && h.round === 2, h); await S.call('live-join', { sid: 'SL' }); await S2.call('live-join', { sid: 'SL' }); h = (await H(ST, 'SL', 'start', h)).j;
   for (let i = 0; i < 2; i++) {

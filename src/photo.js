@@ -4,8 +4,8 @@ import { getDocs, save, audit } from './db.js';
 
 const MAX = 280000; // panjang base64, kira-kira 210 KB
 export const MAX_PHOTOS = 3;
-const store = async (db, name, data) => {
-  need(typeof data === 'string' && data.length > 100 && data.length <= MAX, 'Foto terlalu besar. Coba foto lain.');
+const store = async (db, name, data, max = MAX) => {
+  need(typeof data === 'string' && data.length > 100 && data.length <= max, 'Foto terlalu besar. Coba foto lain.');
   need(data.startsWith('/9j/') && data.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(data), 'Foto tidak valid.');
   const id = 'F-' + token(12);
   await db.batch([
@@ -13,9 +13,9 @@ const store = async (db, name, data) => {
     db.prepare('INSERT INTO chunks (file_id, n, data) VALUES (?, 0, ?)').bind(id, data)]);
   return id;
 };
-const drop = (db, id) => db.batch([db.prepare('DELETE FROM chunks WHERE file_id = ?').bind(id), db.prepare('DELETE FROM files WHERE id = ?').bind(id)]);
+export const drop = (db, id) => db.batch([db.prepare('DELETE FROM chunks WHERE file_id = ?').bind(id), db.prepare('DELETE FROM files WHERE id = ?').bind(id)]);
 // Simpan file dulu, lalu datanya. Kalau datanya gagal disimpan, filenya ikut dihapus supaya tidak menumpuk.
-const attach = async (db, name, data, fn) => { const id = await store(db, name, data); try { await fn(id); } catch (e) { await drop(db, id); throw e; } return id; };
+export const attach = async (db, name, data, fn, max) => { const id = await store(db, name, data, max); try { await fn(id); } catch (e) { await drop(db, id); throw e; } return id; };
 
 const sessionFor = async (db, me, sid) => {
   const s = (await getDocs(db, [['sessions', sid]])).get('sessions/' + sid);

@@ -1,5 +1,6 @@
 // Check-in crew dan pemilihan soal post-test. Permainannya ada di live.js.
 import { need, Fail, today, nowLocal, rint } from './util.js';
+import { attach } from './photo.js';
 import { getDocs, queryDocs, save, audit } from './db.js';
 
 const L = ['A', 'B', 'C', 'D', 'E'], COUNT = 10, MIX = [['Dasar', 5], ['Menengah', 3], ['Lanjut', 2]];
@@ -46,16 +47,21 @@ export const build = async (db, s) => {
   return out;
 };
 
-export const checkin = async (db, me, code) => {
-  code = String(code || '').trim().toUpperCase(); need(code && code.length <= 40, 'Masukkan kode sesi.');
+// Absen crew: kehadiran baru tercatat bersama selfie-nya. step 'cek' hanya memeriksa kodenya sebelum kamera dibuka.
+const SELFIE = 110000; // panjang base64, kira-kira 80 KB
+export const checkin = async (db, me, b) => {
+  const code = String(b.code || '').trim().toUpperCase(); need(code && code.length <= 40, 'Masukkan kode sesi.');
   const [s] = await queryDocs(db, `coll = 'sessions' AND ref = ?`, code);
   need(s && s.d.expected.includes(me.id), 'Kode tidak valid untuk akunmu.', 404);
-  const id = s.id + '__' + me.id, cur = (await getDocs(db, [['att', id]])).get('att/' + id);
-  // scan ulang tidak mencatat dobel: langsung diarahkan lagi ke post-test
-  if (cur && !cur.deleted && cur.d.status === 'Hadir') return { sid: s.id, title: s.d.title, again: true, score: cur.d.score == null ? null : cur.d.score };
+  const id = s.id + '__' + me.id, cur = (await getDocs(db, [['att', id]])).get('att/' + id), here = cur && !cur.deleted && cur.d.status === 'Hadir', open = s.d.status === 'Terjadwal' && s.d.date === today();
+  // scan ulang tidak mencatat dobel. Yang ditandai hadir oleh trainer masih boleh melengkapi selfie-nya.
+  if (here && (cur.d.photoId || cur.d.score != null || !open)) return { sid: s.id, title: s.d.title, again: true, score: cur.d.score == null ? null : cur.d.score };
   need(s.d.status === 'Terjadwal', 'Sesi ini sudah ditutup untuk check-in.');
   need(s.d.date === today(), 'Check-in hanya bisa di hari sesi.');
-  await save(db, [{ coll: 'att', id, outlet: s.d.outletId, staff: me.id, ref: s.id, d: { id, sid: s.id, staffId: me.id, status: 'Hadir', checkIn: nowLocal(), score: null, _ts: Date.now() } }, audit(me, 'Check-in', s.id, me.name)],
-    [['sessions', s.id, s.seq], ['att', id, cur ? cur.seq : 0]]);
+  if (b.step === 'cek') return { sid: s.id, title: s.d.title, photo: true };
+  need(b.photo, 'Absen sekarang pakai selfie. Tutup lalu buka lagi aplikasinya, kemudian absen ulang.'); // aplikasi versi lama tidak mengirim foto
+  const d = here ? cur.d : { id, sid: s.id, staffId: me.id, status: 'Hadir', checkIn: nowLocal(), score: null };
+  await attach(db, 'selfie-crew.jpg', b.photo, (photoId) => save(db, [{ coll: 'att', id, outlet: s.d.outletId, staff: me.id, ref: s.id, d: { ...d, photoId, _ts: Date.now() } }, audit(me, 'Check-in', s.id, me.name)],
+    [['sessions', s.id, s.seq], ['att', id, cur ? cur.seq : 0]]), SELFIE);
   return { sid: s.id, title: s.d.title, again: false, score: null };
 };

@@ -1,6 +1,7 @@
 // Pemeriksaan tulis: setiap perubahan dicek ulang di server, apa pun yang dikirim HP.
 import { need, Fail, today } from './util.js';
 import { getDocs, queryDocs, save } from './db.js';
+import { drop } from './photo.js';
 
 const CATS = ['Mandatory', 'Generic & External', 'Outlet Technical', 'Certification'], BELTS = ['Putih', 'Kuning', 'Merah', 'Hitam'];
 const COLLS = ['sessions', 'staff', 'certs', 'tna', 'att', 'outlets', 'inbox', 'audit', 'materi', 'quiz', 'profiles'];
@@ -17,7 +18,7 @@ const photos = (v) => v == null || (Array.isArray(v) && v.length <= 10 && v.ever
 const SHAPE = {
   sessions: (d) => str(d.title) && d.title.trim().length >= 3 && CATS.includes(d.category) && isId(d.outletId) && date(d.date) && num(d.durationHours, 0.25, 24) && S_STATUS.includes(d.status) && ids(d.expected)
     && opt(d.batch, 40) && opt(d.trainerName) && opt(d.trainerLevel, 20) && opt(d.code, 40) && opt(d.proof, 100) && opt(d.notes, 2000) && opt(d.materiId, 80) && (d.presentations == null || Array.isArray(d.presentations)) && opt(d.trainerId, 80) && photos(d.photos),
-  att: (d) => isId(d.sid) && isId(d.staffId) && d.id === d.sid + '__' + d.staffId && A_STATUS.includes(d.status) && (d.score == null || (num(d.score, 0, 100) && d.status === 'Hadir')) && opt(d.checkIn, 40) && (d.quiz == null || (typeof d.quiz === 'object' && ['round', 'rank', 'of', 'pts', 'ok', 'total'].every((k) => num(d.quiz[k], 0, 1e6)))),
+  att: (d) => isId(d.sid) && isId(d.staffId) && d.id === d.sid + '__' + d.staffId && A_STATUS.includes(d.status) && (d.score == null || (num(d.score, 0, 100) && d.status === 'Hadir')) && opt(d.checkIn, 40) && opt(d.photoId, 80) && (d.quiz == null || (typeof d.quiz === 'object' && ['round', 'rank', 'of', 'pts', 'ok', 'total'].every((k) => num(d.quiz[k], 0, 1e6)))),
   staff: (d) => str(d.name) && d.name.trim() && isId(d.outletId) && (d.belt == null || BELTS.includes(d.belt)) && opt(d.workType, 60) && opt(d.email) && opt(d.photoId, 80) && (d.active == null || typeof d.active === 'boolean'),
   certs: (d) => isId(d.staffId) && str(d.certType, 100) && date(d.issued) && date(d.expires) && opt(d.belt, 20),
   tna: (d) => str(d.topic) && d.topic.trim().length >= 3 && isId(d.outletId) && ['Low', 'Medium', 'High'].includes(d.priority) && ['Pending', 'Approved', 'Rejected'].includes(d.status) && date(d.date),
@@ -85,6 +86,7 @@ export const write = async (db, me, ops) => {
     } else if (coll === 'att') {
       const s = at('sessions', d.sid); need(s, 'Sesi tidak ditemukan.');
       // poin & peringkat post-test hanya ditulis server (live.js); mengosongkan skor ikut menghapusnya
+      if (!restore) { delete d.photoId; if (prev && prev.photoId) d.photoId = prev.photoId; } // selfie hanya dari crew sendiri (quiz.js)
       if (!restore) { delete d.quiz; if (prev && prev.quiz && d.score != null) d.quiz = prev.quiz; }
       put(coll, id, d, { outlet: s.outletId, staff: d.staffId, ref: d.sid });
     } else if (coll === 'staff') {
@@ -140,5 +142,8 @@ export const write = async (db, me, ops) => {
     need(!dup, 'Kode sesi bentrok, coba simpan lagi.', 409);
   }
   const checks = [...new Map([...keys.map(([c, id]) => [c + '/' + id, [c, id]]), ...[...out.values()].map((w) => [w.coll + '/' + w.id, [w.coll, w.id]])]).entries()].map(([k, [c, id]]) => [c, id, (cur.get(k) || { seq: 0 }).seq]);
-  return save(db, [...out.values()], checks);
+  const saved = await save(db, [...out.values()], checks);
+  // presensi dihapus: selfie-nya ikut dihapus
+  for (const w of out.values()) { const old = w.coll === 'att' && w.d.deleted && cur.get('att/' + w.id); if (old && old.d.photoId) await drop(db, old.d.photoId); }
+  return saved;
 };

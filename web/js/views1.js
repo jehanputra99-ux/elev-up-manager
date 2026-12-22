@@ -183,11 +183,12 @@
       ${s.status === 'Terverifikasi' && s.reviewedBy ? `<div class="text-[11px] text-slate-500 mb-3">Diverifikasi oleh ${esc(s.reviewedBy)} pada ${EU.fmtDate(s.reviewedAt)}.</div>` : ''}
       ${EU.state.role === 'staff' ? '' : EU.sessionMateriBlock(s, (isMaster() || (isStoreTr() && s.outletId === EU.state.outletId)) && s.status !== 'Terverifikasi')}
       <div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full text-left text-xs">
-        <thead><tr class="bg-slate-100 font-bold"><th class="px-3 py-2">Peserta</th><th class="px-3 py-2">Jabatan</th><th class="px-3 py-2">Presensi</th><th class="px-3 py-2">Check-in</th><th class="px-3 py-2">Skor</th></tr></thead>
+        <thead><tr class="bg-slate-100 font-bold"><th class="px-3 py-2">Peserta</th><th class="px-3 py-2">Jabatan</th><th class="px-3 py-2">Presensi</th><th class="px-3 py-2">Check-in</th>${showCode ? '<th class="px-3 py-2">Selfie</th>' : ''}<th class="px-3 py-2">Skor</th></tr></thead>
         <tbody class="divide-y divide-slate-100">${rows.map((p) => { const r = att(p.id); const cur = r ? r.status : 'Belum Absen'; return `<tr>
           <td class="px-3 py-2 font-semibold">${esc(p.name)}</td><td class="px-3 py-2 text-slate-500">${esc(p.workType)}</td>
           <td class="px-3 py-2">${edit ? `<select id="att-st-${p.id}" data-o="${esc(cur)}" class="px-2 py-1 border rounded-lg">${EU.options(['Belum Absen', 'Hadir', 'Izin', 'Tidak Hadir'], cur)}</select>` : esc(cur)}</td>
           <td class="px-3 py-2 text-slate-500">${r && r.checkIn ? EU.fmtTime(r.checkIn) : '-'}</td>
+          ${showCode ? `<td class="px-3 py-2">${r && r.photoId ? `<button type="button" onclick="EU.zoomSelfie('${esc(r.id)}')" aria-label="Lihat selfie ${esc(p.name)}" class="block w-11 h-11 rounded-lg overflow-hidden border border-slate-200 bg-slate-100"><img data-file="${esc(r.photoId)}" alt="" class="w-full h-full object-cover"></button>` : `<span class="text-slate-500">${cur === 'Hadir' ? 'Tidak ada' : '-'}</span>`}</td>` : ''}
           <td class="px-3 py-2">${edit ? `<input id="att-sc-${p.id}" type="number" min="0" max="100" value="${r && r.score != null ? r.score : ''}" data-o="${r && r.score != null ? r.score : ''}" class="w-16 px-2 py-1 border rounded-lg">` : (r && r.score != null ? r.score : '-')}</td></tr>`; }).join('')}</tbody></table></div>`;
     let foot = `<button onclick="EU.closeModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-200 hover:bg-slate-300">Tutup</button>`;
     if (edit) foot += EU.btn('Simpan Presensi', `EU.saveAttendance('${s.id}')`, 'bg-slate-700 text-white hover:bg-slate-900');

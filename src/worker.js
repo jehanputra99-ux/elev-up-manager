@@ -110,7 +110,7 @@ const PRIVATE = {
   },
   'GET sync': async ({ db, me, url }) => json(await sync(db, me, Math.max(0, parseInt(url.searchParams.get('since'), 10) || 0), url.searchParams.get('scope'), +url.searchParams.get('v') || 1)),
   'POST write': async ({ db, me, body }) => ({ saved: await write(db, me, body.ops) }),
-  'POST checkin': async ({ db, me, body }) => { const k = 'ci:' + me.id; await limit(db, k, 15); try { return await quiz.checkin(db, me, body.code); } catch (e) { if (e.status === 404) await hit(db, k); throw e; } },
+  'POST checkin': async ({ db, me, body }) => { const k = 'ci:' + me.id; await limit(db, k, 15); try { return await quiz.checkin(db, me, body); } catch (e) { if (e.status === 404) await hit(db, k); throw e; } },
   'POST quiz-start': () => { throw new Fail(400, 'Post-test sekarang dimulai bersama trainer. Tutup lalu buka lagi aplikasinya.'); }, // aplikasi versi lama
   'GET live': ({ db, me, url }) => { const sid = url.searchParams.get('sid'); need(isId(sid), 'Sesi tidak valid.'); return live.state(db, me, sid); },
   'GET live-report': ({ db, me, url }) => { const sid = url.searchParams.get('sid'); need(isId(sid), 'Sesi tidak valid.'); return live.report(db, me, sid); },

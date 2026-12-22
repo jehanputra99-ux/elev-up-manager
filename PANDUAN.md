@@ -40,7 +40,7 @@ Pasang di HP: Android/Chrome lewat tombol *Pasang aplikasi*; iPhone lewat Safari
 ## Menjalankan training
 
 1. **Trainer:** jadwalkan sesi. Di hari sesi, buka *Beranda → Training Hari Ini* (atau detail sesinya) → **QR Absen**, lalu tampilkan ke peserta. Kode uniknya ada di bawah QR.
-2. **Crew:** buka *Absen Training* → **Scan QR Absen**, atau ketik kode uniknya. Kehadiran langsung tercatat, lalu crew masuk ruang tunggu post-test. Scan dari kamera HP biasa juga bisa; kalau belum masuk, aplikasi meminta login dulu.
+2. **Crew:** buka *Absen Training* → **Scan QR Absen**, atau ketik kode uniknya. Setelah itu crew **selfie**; kehadiran baru tercatat setelah selfie terkirim. Selfie terlihat di detail sesi oleh Store Trainer outletnya dan Master Trainer. Kalau HP crew bermasalah, Store Trainer bisa menandai *Hadir* di presensi; kolom selfie-nya akan tertulis *Tidak ada*. Scan dari kamera HP biasa juga bisa; kalau belum masuk, aplikasi meminta login dulu.
 3. **Store Trainer:** tekan **Foto Trainer** (maksimal 3 foto per sesi). Tanpa foto, sesi tidak bisa diajukan untuk verifikasi.
 4. **Master Trainer:** periksa presensi dan fotonya, lalu verifikasi. Hasilnya masuk ke *Jam Training → Performa Trainer → klik kartu atau nama trainer*, lengkap dengan **Export To PDF**.
 
@@ -53,7 +53,7 @@ Pasang di HP: Android/Chrome lewat tombol *Pasang aplikasi*; iPhone lewat Safari
 - **Master Trainer** melihat semua hasil di *Post-Test → Hasil Post-Test*.
 - Soal diambil dari *Post-Test → Bank Soal* sesuai kategori sesi. Kalau kategorinya masih kosong, dipakai 3 soal contoh.
 
-Foto dikecilkan otomatis menjadi sekitar 100–140 KB dan disimpan di database. Database 500 MB cukup untuk kira-kira 2.500 foto. Foto tidak ikut di backup JSON.
+Selfie crew sekitar 45 KB. Foto dikecilkan otomatis menjadi sekitar 100–140 KB dan disimpan di database. Database 500 MB cukup untuk kira-kira 2.500 foto. Foto tidak ikut di backup JSON.
 
 ## Mengubah aplikasi
 

@@ -33,7 +33,7 @@
       <canvas id="qr-cv" role="img" aria-label="QR absen" class="mx-auto w-full max-w-[300px] h-auto rounded-xl border border-slate-200"></canvas>
       <div class="text-[11px] text-slate-500 mt-3">Kode unik</div><div class="text-2xl sm:text-3xl font-extrabold font-mono tracking-wider">${esc(s.code)}</div>
       <div id="qr-live" class="mt-3 flex items-baseline justify-center gap-2">${live(s)}</div>
-      <p class="text-xs text-slate-500 mt-3">Crew: buka <strong>Absen Training</strong>, lalu scan QR atau ketik kodenya. Kehadiran tercatat dan crew langsung masuk ruang tunggu post-test.</p></div>`,
+      <p class="text-xs text-slate-500 mt-3">Crew: buka <strong>Absen Training</strong>, lalu scan QR atau ketik kodenya, kemudian selfie. Crew tercatat hadir setelah selfie terkirim.</p></div>`,
       EU.btn('Unduh QR', `EU.downloadQR('${esc(s.id)}')`, 'bg-slate-200 hover:bg-slate-300') + EU.btn('Tutup', 'EU.closeModal()'));
     const cv = EU.$('qr-cv'); EU.drawQR(cv, s.code);
     // jumlah hadir ikut bergerak selama QR ditampilkan
@@ -70,6 +70,46 @@
       setTimeout(look, 180);
     };
     look();
+  };
+
+  // ---- selfie crew: selesai (true) hanya kalau server sudah menerima fotonya
+  EU.takeSelfie = (title, send) => new Promise((done) => {
+    EU.openModal('Selfie Absen', `<p class="text-xs text-slate-600 text-center mb-3"><strong>${esc(title)}</strong><br>Pastikan wajahmu kelihatan jelas.</p>
+      <div class="relative mx-auto w-full max-w-[320px] aspect-square rounded-2xl overflow-hidden bg-bkBlack"><video id="sf-v" playsinline muted class="w-full h-full object-cover" style="transform:scaleX(-1)"></video><img id="sf-img" alt="Hasil selfie" class="absolute inset-0 w-full h-full object-cover hidden"></div>
+      <p id="sf-msg" role="status" class="text-xs text-slate-600 text-center mt-3">Menyiapkan kamera…</p><p class="text-[11px] text-slate-500 text-center mt-1">Selfie hanya bisa dilihat Store Trainer outletmu dan Master Trainer.</p>
+      <input id="sf-file" type="file" accept="image/*" capture="user" class="sr-only" tabindex="-1" aria-hidden="true">`, '<div id="sf-act" class="w-full flex gap-2 justify-center"></div>');
+    const v = EU.$('sf-v'), img = EU.$('sf-img'), file = EU.$('sf-file'), act = EU.$('sf-act'), msg = EU.$('sf-msg'); let stream, data, url, over = false, busy = false;
+    const alive = () => v.isConnected && EU.modalOpen(), stop = () => { if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; };
+    const end = (ok) => { if (over) return; over = true; clearInterval(watch); stop(); if (url) URL.revokeObjectURL(url); if (ok && alive()) EU.closeModal(); done(ok); };
+    const watch = setInterval(() => { if (!alive() && !busy) end(false); }, 300); // jendela ditutup: kamera langsung mati
+    const btns = (list) => { act.replaceChildren(...list.map(([t, fn, main]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = `px-5 py-3 rounded-xl text-sm font-bold ${main ? 'bg-bkOrange text-white' : 'bg-slate-200'}`; b.onclick = fn; return b; })); };
+    const show = async (blob) => {
+      try { data = await EU.shrinkPhoto(blob, 560, 45000); } catch (e) { return EU.toast(e.message, 'error'); }
+      if (!alive()) return; stop(); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); img.src = url; img.classList.remove('hidden'); msg.textContent = 'Sudah pas? Kirim untuk mencatat kehadiranmu.'; btns([['Ulangi', start], ['Kirim & Absen', submit, true]]);
+    };
+    const snap = () => { const n = Math.min(v.videoWidth, v.videoHeight); if (!n) return; const c = document.createElement('canvas'); c.width = c.height = Math.min(n, 720); c.getContext('2d').drawImage(v, (v.videoWidth - n) / 2, (v.videoHeight - n) / 2, n, n, 0, 0, c.width, c.height); c.toBlob((b) => b && show(b), 'image/jpeg', 0.9); };
+    const submit = async () => {
+      if (busy) return; busy = true; msg.textContent = 'Mengirim…'; act.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+      try { await send(data); busy = false; end(true); }
+      catch (e) { busy = false; if (!alive()) { EU.toast(e.message, 'error'); return end(false); } msg.textContent = e.offline ? 'Belum terkirim karena internet putus. Tekan Kirim lagi.' : e.message; btns([['Ulangi', start], ['Kirim & Absen', submit, true]]); }
+    };
+    const start = async () => {
+      stop(); img.classList.add('hidden'); msg.textContent = 'Menyiapkan kamera…'; btns([]);
+      try {
+        if (!navigator.mediaDevices) throw new Error('tidak ada kamera');
+        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }); if (!alive()) return s.getTracks().forEach((t) => t.stop());
+        stream = s; v.srcObject = s; await v.play(); msg.textContent = 'Lihat ke kamera, lalu ambil foto.'; btns([['Ambil Selfie', snap, true]]);
+      } catch (e) { stop(); if (!alive()) return; msg.textContent = 'Kamera tidak bisa dibuka di sini. Izinkan akses kamera, atau pakai kamera HP.'; btns([['Coba lagi', start], ['Pakai Kamera HP', () => file.click(), true]]); }
+    };
+    file.onchange = () => { if (file.files[0]) show(file.files[0]); file.value = ''; }; start();
+  });
+  // Selfie diperbesar di atas jendela sesi, supaya presensi yang sedang diisi tidak hilang
+  EU.zoomSelfie = (attId) => {
+    const a = Store.get('att', attId); if (!a || !a.photoId) return;
+    const d = document.createElement('div'); d.className = 'fixed inset-0 z-[70] bg-black/80 flex flex-col items-center justify-center gap-3 p-4'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Selfie absen');
+    d.innerHTML = `<img data-file="${esc(a.photoId)}" alt="Selfie absen" class="max-w-full max-h-[75vh] rounded-2xl bg-slate-100"><div class="text-white text-sm font-bold text-center">${esc((EU.staffById(a.staffId) || {}).name || a.staffId)}<div class="text-xs font-normal">${a.checkIn ? `Absen ${EU.fmtDate(a.checkIn)} ${EU.fmtTime(a.checkIn)}` : ''}</div></div><button type="button" class="px-5 py-2.5 rounded-xl bg-white text-bkBlack text-xs font-bold">Tutup</button>`;
+    const off = () => { d.remove(); document.removeEventListener('keydown', key); }, key = (e) => { if (e.key === 'Escape') off(); };
+    d.onclick = off; document.addEventListener('keydown', key); document.body.appendChild(d); EU.hydrateFiles(d); d.querySelector('button').focus();
   };
 
   // ---- foto absensi trainer
