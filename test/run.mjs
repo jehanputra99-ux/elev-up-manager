@@ -22,10 +22,8 @@ try {
   const r1 = await M.put(crew('BK-9001', 'Budi', A), crew('BK-9002', 'Sari', A), crew('BK-9003', 'Tono', A), crew('BK-9004', 'Dewi', B)); T('tambah crew', r1.s === 200, r1);
   { const os = (await M.all()).m.outlets; T('atur Store Trainer', (await M.put(['outlets', { ...os[A], storeTrainerIds: ['BK-9001'] }, os[A]._s], ['outlets', { ...os[B], storeTrainerIds: ['BK-9004'] }, os[B]._s])).s === 200); }
   T('crew tanpa outlet sah ditolak', (await M.put(crew('BK-9', 'Zed', 'OUT-X'))).s === 400);
-  await M.call('master-add', { id: 'BK-0500', name: 'Bos Dua' });
-  T('ID Master Trainer tidak bisa dipakai crew', (await M.put(crew('BK-0500', 'Bentrok', A))).s === 400 && (await M.put(crew('bk-0500', 'Bentrok', A))).s === 400 && !(await M.all()).m.staff['BK-0500']);
-  T('kode Master Trainer tetap bisa dibuat', (await M.call('codes', { ids: ['BK-0500'] })).j.codes?.length === 1); await M.call('master-remove', { id: 'BK-0500' });
-  T('setelah dicabut, ID bisa dipakai crew', (await M.put(crew('BK-0500', 'Crew', A))).s === 200);
+  T('ID Master Trainer tidak bisa dipakai crew', (await M.put(crew('MT-01', 'Bentrok', A))).s === 400 && (await M.put(crew('mt-01', 'Bentrok', A))).s === 400 && !(await M.all()).m.staff['MT-01']);
+  T('tidak bisa menambah / membuat kode Master Trainer', (await M.call('master-add', { id: 'MT-9', name: 'xx' })).s === 404 && (await M.call('codes', { ids: ['MT-01'] })).s === 400);
   const codes = Object.fromEntries((await M.call('codes', { ids: ['BK-9001', 'BK-9002', 'BK-9003', 'BK-9004'] })).j.codes.map((c) => [c.id, c.code]));
   const inn = async (id) => { const c = new C(); const r = await c.call('activate', { id, code: codes[id].toLowerCase(), key: hexOf(id) }); T('aktivasi ' + id, r.s === 200, r); c.role = r.j.me?.role; return c; };
   T('kode salah', (await new C().call('activate', { id: 'BK-9002', code: 'AAAAA-AAAAA', key: hexOf('z') })).s === 401);
@@ -39,7 +37,7 @@ try {
   await STB.put(ses('SB', B, { expected: ['BK-9004'] }));
   T('trainer tidak bisa ubah sesi outlet lain', (await ST.put(['sessions', { ...ses('SB', B)[1], outletId: A }, (await M.all()).m.sessions.SB._s])).s === 403);
   T('trainer tidak bisa ubah crew/outlet/materi/soal', (await Promise.all([ST.put(crew('BK-9001', 'X', A)), ST.put(['outlets', { id: A, name: 'x', areaId: 'JBR 1' }]), ST.put(['materi', { id: 'M', title: 'x' }]), ST.put(['quiz', { id: 'Q' }])])).every((r) => r.s === 403 || r.s === 409));
-  T('trainer tidak bisa kelola akun', (await ST.call('accounts')).s === 403 && (await ST.call('codes', { ids: ['BK-9002'], reset: true })).s === 403 && (await ST.call('master-add', { id: 'MT-9', name: 'xx' })).s === 403);
+  T('trainer tidak bisa kelola akun', (await ST.call('accounts')).s === 403 && (await ST.call('codes', { ids: ['BK-9002'], reset: true })).s === 403 && (await ST.call('master-remove', { id: 'MT-01' })).s === 403);
   T('trainer tidak bisa kirim pesan ke outlet lain', (await ST.put(['inbox', { id: 'I1', to: 'outlet:' + B, subject: 'x', ts: 'x' }])).s === 403);
   const v = await ST.all(), txt = JSON.stringify(v.docs); T('trainer hanya melihat outletnya', !v.m.sessions.SB && !v.m.staff['BK-9004'] && !/BK-9004@x/.test(txt) && v.m.belts['BK-9004'].name === 'Dewi' && !v.m.belts['BK-9004'].email && !v.m.quiz);
   T('trainer lain tidak melihat S1', !(await STB.all()).m.sessions.S1);
@@ -113,6 +111,10 @@ try {
   T('logout', (await S2.call('logout', {})).s === 200 && (await S2.call('me')).s === 401);
   // pemulihan backup
   const rs = await M.put(['audit', { id: 'OLD1', action: 'Lama', by: 'Orang Lama', ts: '2025-01-01T00:00:00Z', target: '', detail: '' }, 0, { restore: true }]); T('restore audit lama', rs.s === 200 && (await M.all()).m.audit.OLD1.by === 'Orang Lama');
+  // Master Trainer hanya satu: setup ulang (butuh SETUP_KEY) memindahkan hak, akun yang lama langsung mati
+  { const M2 = new C(), seq = async (c) => (await c.call('me')).s; await M2.call('setup', { id: 'MT-02', name: 'Baru', key: hexOf('m2'), code: KEY });
+    T('hanya satu Master Trainer yang berlaku', (await seq(M2)) === 200 && (await seq(M)) === 401 && (await new C().call('login', { id: 'MT-01', key: hexOf('m') })).s === 403 && (await M.put(crew('BK-7777', 'X', A))).s === 401);
+    await M.call('setup', { id: 'MT-01', name: 'Bos', key: hexOf('m'), code: KEY }); T('hak kembali, akun lain bisa dihapus', (await seq(M)) === 200 && (await seq(M2)) === 401 && (await M.call('master-remove', { id: 'MT-02' })).s === 200); }
   // volume
   const big = Array.from({ length: 400 }, (_, i) => crew('BK-' + (3000 + i), 'Crew ' + i, B)); const t0 = Date.now(), br = await M.put(...big); T('400 crew sekali kirim', br.s === 200, br); console.log(`  400 crew: ${Date.now() - t0} ms`);
   const bc = await M.call('codes', { ids: big.map((b) => b[1].id) }); T('400 kode aktivasi', bc.j.codes?.length === 400, bc);

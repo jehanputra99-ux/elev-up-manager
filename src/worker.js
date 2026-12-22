@@ -16,9 +16,20 @@ const isKey = (k) => typeof k === 'string' && /^[0-9a-f]{64}$/.test(k);
 const cleanCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 // ---- akun
+// Master Trainer hanya satu, dicatat lewat ID akunnya (nama bisa ditiru). Akun Master Trainer lain tidak berlaku.
+const setOwner = (db, id) => db.prepare(`INSERT INTO settings (k, v) VALUES ('owner', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v`).bind(id).run();
+const ownerOf = async (db) => {
+  const r = await db.prepare(`SELECT v FROM settings WHERE k = 'owner'`).first(); if (r) return r.v;
+  // Database lama belum punya catatan ini: pakai satu-satunya akun yang aktif, atau pembuat aplikasi (setup pertama, butuh SETUP_KEY)
+  const on = (await db.prepare(`SELECT id FROM users WHERE role = 'master' AND hash IS NOT NULL`).all()).results.map((x) => x.id);
+  const first = on.length > 1 ? await db.prepare(`SELECT staff_id id FROM docs WHERE coll = 'audit' AND json_extract(data, '$.action') = 'Setup Master Trainer' ORDER BY seq LIMIT 1`).first() : null;
+  const id = on.length === 1 ? on[0] : first && on.includes(first.id) ? first.id : null;
+  if (id) await setOwner(db, id);
+  return id;
+};
 const account = async (db, u) => {
   if (!u) return null;
-  if (u.role === 'master') return { id: u.id, name: u.name, role: 'master_trainer', outletId: null };
+  if (u.role === 'master') return u.id !== (await ownerOf(db)) ? null : { id: u.id, name: u.name, role: 'master_trainer', outletId: null };
   const s = (await getDocs(db, [['staff', u.id]])).get('staff/' + u.id); if (!s || s.deleted || s.d.active === false) return null;
   const o = (await getDocs(db, [['outlets', s.d.outletId]])).get('outlets/' + s.d.outletId);
   // peran selalu dihitung dari daftar Store Trainer outlet yang terbaru
@@ -83,7 +94,7 @@ const PUBLIC = {
     const old = await user(db, id); need(!old || old.role === 'master', 'ID ini sudah dipakai crew. Pakai ID lain, misalnya MT-01.');
     need(!(await getDocs(db, [['staff', id]])).size, 'ID ini sudah dipakai crew. Pakai ID lain, misalnya MT-01.');
     await db.prepare(`INSERT INTO users (id, role, name) VALUES (?, 'master', ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name`).bind(id, name).run();
-    await setPassword(db, id, body.key);
+    await setPassword(db, id, body.key); await setOwner(db, id);
     if (!(await db.prepare(`SELECT 1 FROM docs WHERE coll = 'outlets' LIMIT 1`).first())) await save(db, OUTLETS.map((o) => ({ coll: 'outlets', id: o.id, d: o })), OUTLETS.map((o) => ['outlets', o.id, 0]));
     return enter(db, { id, name, role: 'master_trainer', outletId: null }, old ? 'Pemulihan Master Trainer' : 'Setup Master Trainer');
   },
@@ -113,7 +124,7 @@ const PRIVATE = {
   },
 };
 const MASTER = {
-  'GET accounts': async ({ db }) => ({ accounts: (await db.prepare('SELECT id, role, name, hash IS NOT NULL active, code_exp codeExp, last_login lastLogin FROM users').all()).results }),
+  'GET accounts': async ({ db, me }) => ({ owner: me.id, accounts: (await db.prepare('SELECT id, role, name, hash IS NOT NULL active, code_exp codeExp, last_login lastLogin FROM users').all()).results }),
   // Kode aktivasi sekali pakai. reset=true juga mematikan password & login lama.
   'POST codes': async ({ db, me, body }) => {
     const ids = [...new Set(Array.isArray(body.ids) ? body.ids : [])]; need(ids.length && ids.length <= 400 && ids.every(isId), 'Pilih crew dulu.');
@@ -123,7 +134,7 @@ const MASTER = {
     for (const id of ids) {
       const k = known.get(id), s = staff.get('staff/' + id);
       need(!(k && k.role === 'master' && s && !s.deleted), `ID ${id} dipakai Master Trainer dan crew sekaligus, jadi kodenya tidak dibuat. Hapus salah satunya dulu.`, 409);
-      if (!(k && k.role === 'master') && (!s || s.deleted || s.d.active === false || id !== id.toUpperCase())) continue;
+      if ((k && k.role === 'master') || (!s || s.deleted || s.d.active === false || id !== id.toUpperCase())) continue;
       if (k && k.a && !reset) continue;
       const code = pick(10), salt = token(8); rows.push([id, salt, await sha(salt + code)]); out.push({ id, code: code.slice(0, 5) + '-' + code.slice(5) });
     }
@@ -133,12 +144,6 @@ const MASTER = {
     if (reset) q.push(db.prepare('UPDATE users SET hash = NULL, salt = NULL WHERE id = ?').bind(ids[0]), db.prepare('DELETE FROM logins WHERE user_id = ?').bind(ids[0]));
     await db.batch(q); await save(db, [audit(me, reset ? 'Reset akun' : 'Kode aktivasi dibuat', ids.length === 1 ? ids[0] : out.length + ' akun', '')]);
     return { codes: out, days: CODE_DAYS };
-  },
-  'POST master-add': async ({ db, me, body }) => {
-    const id = upId(body.id), name = String(body.name || '').trim(); need(name.length >= 2 && name.length <= 100, 'Nama wajib diisi.');
-    need(!(await user(db, id)) && !(await getDocs(db, [['staff', id]])).size, 'ID ini sudah dipakai.');
-    await db.prepare(`INSERT INTO users (id, role, name) VALUES (?, 'master', ?)`).bind(id, name).run(); await save(db, [audit(me, 'Master Trainer ditambah', id, name)]);
-    return { ok: true };
   },
   'POST master-remove': async ({ db, me, body }) => {
     need(body.id !== me.id, 'Kamu tidak bisa mencabut akunmu sendiri.');

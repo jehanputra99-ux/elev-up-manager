@@ -27,6 +27,10 @@ Menu di dashboard Cloudflare bisa berganti nama, tapi alurnya sama.
 - **Banyak sekaligus:** *Pengaturan → Undang Crew (CSV/XLSX)*, lalu buat kodenya di *Akun Login*.
 - **Jadikan Store Trainer:** di daftar *Crew*, klik **Jadikan Store Trainer** di samping namanya. Akun dan passwordnya tetap sama. Klik lagi untuk mengembalikannya jadi crew biasa.
 
+## Hak Master Trainer
+
+Hanya ada **satu** Master Trainer. Cuma akun itu yang bisa mendaftarkan crew, membuat atau mereset akun, mengatur Store Trainer, dan menyetujui sesi, TNA, serta sabuk. Akun Master Trainer lain tidak berlaku dan tidak bisa masuk. Memindahkannya ke akun lain hanya lewat `SETUP_KEY` di Cloudflare (alamat aplikasi dengan akhiran `/?setup`).
+
 ## Kode aktivasi
 
 *Pengaturan → Akun Login* → pilih outlet → **Buat kode**. Kirim kode langsung ke orangnya. Mereka membuka alamat aplikasi, memilih **Aktifkan akun**, lalu membuat password sendiri. Kode berlaku 14 hari dan sekali pakai. Lupa password: klik **Reset** di halaman yang sama.
@@ -50,7 +54,7 @@ Folder `dist/` dibuat otomatis, jangan diedit. Menjalankan di komputer sendiri: 
 
 ## Kalau ada masalah
 
-- **Master Trainer lupa password dan tidak ada Master Trainer lain:** pasang lagi `SETUP_KEY`, buka alamat aplikasi dengan akhiran `/?setup`, isi ID yang sama dengan password baru, lalu hapus lagi `SETUP_KEY`.
+- **Master Trainer lupa password:** pasang lagi `SETUP_KEY`, buka alamat aplikasi dengan akhiran `/?setup`, isi ID yang sama dengan password baru, lalu hapus lagi `SETUP_KEY`.
 - **Data terhapus tidak sengaja:** D1 punya *Time Travel* untuk kembali ke titik mana pun dalam 7 hari terakhir (paket gratis). Tetap unduh backup JSON tiap minggu.
 
 ## Batas paket gratis Cloudflare (dicek Desember 2026)
