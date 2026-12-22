@@ -1,0 +1,98 @@
+// Tes server: hak akses, keamanan, konflik. Jalankan: npm test
+import { spawn } from 'node:child_process'; import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+const dir = mkdtempSync(join(tmpdir(), 'eu-')), port = 8790, base = `http://localhost:${port}`, KEY = 'kode-setup-untuk-tes';
+const srv = spawn('npx', ['wrangler', 'dev', '--port', port, '--local', '--persist-to', dir, '--var', 'SETUP_KEY:' + KEY], { detached: true, stdio: 'ignore' });
+const stop = () => { try { process.kill(-srv.pid); } catch {} rmSync(dir, { recursive: true, force: true }); };
+let ok = 0, bad = 0; const T = (n, c, i) => { if (c) ok++; else { bad++; console.log('GAGAL', n, i === undefined ? '' : JSON.stringify(i).slice(0, 300)); } };
+const hexOf = (s) => Buffer.from(await0(s)).toString('hex'); function await0(s) { return s.padEnd(32, '.').slice(0, 32); }
+class C { async call(path, body, o = {}) { const r = await fetch(base + '/api/' + path, { method: o.method || (body === undefined ? 'GET' : 'POST'), headers: { ...(o.noOrigin ? {} : { origin: o.origin || base }), ...(this.ck ? { cookie: this.ck } : {}) }, body: body === undefined ? undefined : o.raw ? body : JSON.stringify(body) });
+  const sc = r.headers.get('set-cookie'); if (sc) this.ck = sc.split(';')[0]; const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t; } return { s: r.status, j, sc }; }
+  put(...ops) { return this.call('write', { ops: ops.map(([coll, data, base, x]) => ({ coll, id: data.id, data, base: base ?? 0, ...x })) }); }
+  async all(since = 0, scope = '') { const { j } = await this.call(`sync?since=${since}&scope=${encodeURIComponent(scope)}`); const m = {}; j.docs.forEach((d) => { (m[d.c] = m[d.c] || {})[d.i] = { ...d.d, _s: d.s }; }); return { ...j, m }; } }
+try {
+  for (let i = 0; i < 60; i++) { try { if ((await fetch(base + '/api/status')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
+  const M = new C(), anon = new C(), day = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10), A = 'OUT-KRANGGAN', B = 'OUT-BUAH_BATU';
+  T('setup kode salah', (await M.call('setup', { id: 'MT-01', name: 'Bos', key: hexOf('m'), code: 'x' })).s === 401);
+  const su = await M.call('setup', { id: 'mt-01', name: 'Bos', key: hexOf('m'), code: KEY }); T('setup', su.s === 200 && su.j.me.role === 'master_trainer', su);
+  T('cookie aman', /HttpOnly/.test(su.sc) && /Secure/.test(su.sc) && /SameSite=Strict/.test(su.sc));
+  T('tanpa login ditolak', (await anon.call('sync')).s === 401 && (await anon.call('write', { ops: [] })).s === 401 && (await anon.call('accounts')).s === 401);
+  T('asal situs lain ditolak', (await M.call('write', { ops: [] }, { origin: 'https://jahat.id' })).s === 403 && (await M.call('write', { ops: [] }, { noOrigin: true })).s === 403);
+  T('outlet awal terisi', Object.keys((await M.all()).m.outlets).length === 31);
+  const crew = (id, name, o) => ['staff', { id, name, outletId: o, workType: 'Barista', belt: 'Putih', email: id + '@x.id', active: true }];
+  const r1 = await M.put(crew('BK-9001', 'Budi', A), crew('BK-9002', 'Sari', A), crew('BK-9003', 'Tono', A), crew('BK-9004', 'Dewi', B)); T('tambah crew', r1.s === 200, r1);
+  { const os = (await M.all()).m.outlets; T('atur Store Trainer', (await M.put(['outlets', { ...os[A], storeTrainerIds: ['BK-9001'] }, os[A]._s], ['outlets', { ...os[B], storeTrainerIds: ['BK-9004'] }, os[B]._s])).s === 200); }
+  T('crew tanpa outlet sah ditolak', (await M.put(crew('BK-9', 'Zed', 'OUT-X'))).s === 400);
+  const codes = Object.fromEntries((await M.call('codes', { ids: ['BK-9001', 'BK-9002', 'BK-9003', 'BK-9004'] })).j.codes.map((c) => [c.id, c.code]));
+  const inn = async (id) => { const c = new C(); const r = await c.call('activate', { id, code: codes[id].toLowerCase(), key: hexOf(id) }); T('aktivasi ' + id, r.s === 200, r); c.role = r.j.me?.role; return c; };
+  T('kode salah', (await new C().call('activate', { id: 'BK-9002', code: 'AAAAA-AAAAA', key: hexOf('z') })).s === 401);
+  const ST = await inn('BK-9001'), S = await inn('BK-9002'), S2 = await inn('BK-9003'), STB = await inn('BK-9004');
+  T('peran', ST.role === 'store_trainer' && S.role === 'staff' && STB.role === 'store_trainer', [ST.role, S.role, STB.role]);
+  T('kode sekali pakai', (await new C().call('activate', { id: 'BK-9002', code: codes['BK-9002'], key: hexOf('z') })).s === 401);
+  const ses = (id, o, x) => ['sessions', { id, title: 'Sesi ' + id, category: 'Mandatory', outletId: o, batch: 'Batch 1', date: day, durationHours: 2, trainerName: 'Budi', trainerLevel: 'Store', code: 'BK-' + id, status: 'Terjadwal', proof: 'Kode Sesi', expected: ['BK-9001', 'BK-9002'], ...x }];
+  // Store Trainer
+  T('trainer buat sesi', (await ST.put(ses('S1', A, { status: 'Terverifikasi', trainerLevel: 'Master', expected: ['BK-9001', 'BK-9002', 'BK-9004'] }))).s === 200);
+  let m = await M.all(); const s1 = m.m.sessions.S1; T('server memaksa status, level & peserta', s1.status === 'Terjadwal' && s1.trainerLevel === 'Store' && s1.expected.length === 2 && s1.areaId === 'JBR 1', s1);
+  await STB.put(ses('SB', B, { expected: ['BK-9004'] }));
+  T('trainer tidak bisa ubah sesi outlet lain', (await ST.put(['sessions', { ...ses('SB', B)[1], outletId: A }, (await M.all()).m.sessions.SB._s])).s === 403);
+  T('trainer tidak bisa ubah crew/outlet/materi/soal', (await Promise.all([ST.put(crew('BK-9001', 'X', A)), ST.put(['outlets', { id: A, name: 'x', areaId: 'JBR 1' }]), ST.put(['materi', { id: 'M', title: 'x' }]), ST.put(['quiz', { id: 'Q' }])])).every((r) => r.s === 403 || r.s === 409));
+  T('trainer tidak bisa kelola akun', (await ST.call('accounts')).s === 403 && (await ST.call('codes', { ids: ['BK-9002'], reset: true })).s === 403 && (await ST.call('master-add', { id: 'MT-9', name: 'xx' })).s === 403);
+  T('trainer tidak bisa kirim pesan ke outlet lain', (await ST.put(['inbox', { id: 'I1', to: 'outlet:' + B, subject: 'x', ts: 'x' }])).s === 403);
+  const v = await ST.all(), txt = JSON.stringify(v.docs); T('trainer hanya melihat outletnya', !v.m.sessions.SB && !v.m.staff['BK-9004'] && !/BK-9004@x/.test(txt) && v.m.belts['BK-9004'].name === 'Dewi' && !v.m.belts['BK-9004'].email && !v.m.quiz);
+  T('trainer lain tidak melihat S1', !(await STB.all()).m.sessions.S1);
+  // crew
+  const sv = await S.all(); T('crew melihat sesinya tanpa kode', sv.m.sessions.S1 && !('code' in sv.m.sessions.S1) && Object.keys(sv.m.staff).join() === 'BK-9002' && !sv.m.audit && !sv.m.tna, sv.m);
+  T('crew bukan peserta tidak melihat sesi', !(await S2.all()).m.sessions);
+  T('crew tidak bisa menulis', (await S.put(['att', { id: 'S1__BK-9002', sid: 'S1', staffId: 'BK-9002', status: 'Hadir', score: 100 }])).s === 403);
+  T('check-in kode salah / bukan peserta', (await S.call('checkin', { code: 'BK-NGASAL' })).s === 404 && (await S2.call('checkin', { code: 'BK-S1' })).s === 404);
+  T('post-test sebelum check-in ditolak', (await S.call('quiz-start', { sid: 'S1' })).s === 400);
+  await M.put(['quiz', { id: 'Q1', kategori: 'Mandatory', topik: 'x', level: 'Dasar', tipe: 'PG', pertanyaan: 'Satu?', opsiA: 'a', opsiB: 'b', jawaban: 'B', bobot: 1, aktif: true }], ['quiz', { id: 'Q2', kategori: 'Mandatory', topik: 'x', level: 'Dasar', tipe: 'MULTI', pertanyaan: 'Dua?', opsiA: 'a', opsiB: 'b', opsiC: 'c', jawaban: 'C,A', bobot: 3, aktif: true }]);
+  T('check-in', (await S.call('checkin', { code: 'bk-s1' })).s === 200); T('check-in dobel ditolak', (await S.call('checkin', { code: 'BK-S1' })).s === 400);
+  const q = await S.call('quiz-start', { sid: 'S1' }); T('soal tanpa kunci', q.s === 200 && q.j.questions.length === 2 && !/key|jawaban|bobot/.test(JSON.stringify(q.j)), q);
+  T('soal tidak diacak ulang', JSON.stringify((await S.call('quiz-start', { sid: 'S1' })).j) === JSON.stringify(q.j));
+  T('jawaban kurang ditolak', (await S.call('quiz-submit', { sid: 'S1', answers: [['A']] })).s === 400);
+  const sub = await S.call('quiz-submit', { sid: 'S1', answers: q.j.questions.map((x) => (x.tipe === 'MULTI' ? ['A', 'C'] : ['A'])) }); T('skor berbobot = 75', sub.j.score === 75, sub);
+  T('post-test kedua ditolak', (await S.call('quiz-submit', { sid: 'S1', answers: [['B'], ['B']] })).s === 400);
+  T('trainer melihat skor', (await ST.all()).m.att['S1__BK-9002'].score === 75); T('crew lain tidak melihat skor', !(await S2.all()).m.att);
+  // konflik & pengajuan
+  const cur = (await ST.all()).m.sessions.S1;
+  T('versi basi ditolak', (await ST.put(['att', { id: 'S1__BK-9002', sid: 'S1', staffId: 'BK-9002', status: 'Hadir', score: 10 }, 0])).s === 409);
+  T('trainer tidak bisa verifikasi sendiri', (await ST.put(['sessions', { ...cur, status: 'Terverifikasi' }, cur._s])).s === 403);
+  T('ajukan', (await ST.put(['sessions', { ...cur, status: 'Pending', title: 'DIGANTI', durationHours: 12 }, cur._s])).s === 200);
+  m = await M.all(); T('kolom lain tidak ikut berubah', m.m.sessions.S1.title === 'Sesi S1' && m.m.sessions.S1.durationHours === 2 && m.m.sessions.S1.status === 'Pending');
+  T('presensi terkunci setelah diajukan', (await ST.put(['att', { id: 'S1__BK-9001', sid: 'S1', staffId: 'BK-9001', status: 'Hadir' }])).s === 403);
+  const atomic = await M.put(['tna', { id: 'T1', topic: 'uji', outletId: A, priority: 'Low', status: 'Pending', date: day }], ['att', { id: 'NIHIL__BK-9001', sid: 'NIHIL', staffId: 'BK-9001', status: 'Hadir' }]); T('satu gagal, semua batal', atomic.s === 400 && !(await M.all()).m.tna);
+  const race = await Promise.all([1, 2, 3, 4].map((n) => M.put(['sessions', { ...m.m.sessions.S1, notes: 'n' + n }, m.m.sessions.S1._s]))); T('balapan simpan: hanya satu menang', race.filter((r) => r.s === 200).length === 1 && race.every((r) => [200, 409].includes(r.s)), race.map((r) => r.s));
+  const c2 = (await M.all()).m.sessions.S1; T('verifikasi', (await M.put(['sessions', { ...c2, status: 'Terverifikasi', reviewedBy: 'palsu' }, c2._s])).s === 200);
+  const c3 = (await ST.all()).m.sessions.S1; T('nama verifikator dari server', c3.reviewedBy === 'Bos'); T('sesi terverifikasi terkunci', (await ST.put(['sessions', { ...c3, notes: 'x' }, c3._s])).s === 403);
+  // sinkron bertahap
+  const b0 = await ST.all(); await M.put(crew('BK-0200', 'Baru', A)); const b1 = await ST.all(b0.seq, b0.scope); T('sinkron hanya kirim perubahan', !b1.full && b1.m.staff['BK-0200'] && !b1.m.outlets && b1.docs.length <= 3, b1);
+  const b2 = await ST.all(b1.seq, b1.scope); T('tanpa perubahan = kosong', b2.docs.length === 0 && b2.changed.length === 0);
+  let sari = (await M.all()).m.staff['BK-9002']; await M.put(['certs', { id: 'C1', staffId: 'BK-9002', certType: 'Halal Awareness', belt: 'Putih', issued: day, expires: '2030-01-01' }]);
+  await M.put(['staff', { ...sari, outletId: B }, sari._s]); const b3 = await ST.all(b2.seq, b2.scope); T('crew pindah outlet: hilang dari outlet lama', b3.changed.some((c) => c.join() === 'staff,BK-9002') && !b3.m.staff && !b3.m.certs);
+  T('dan muncul di outlet baru beserta sertifikatnya', (await STB.all()).m.certs?.C1 && (await STB.all()).m.staff['BK-9002']);
+  T('crew pindah tetap melihat riwayatnya', (await S.all()).m.sessions?.S1 && (await S.all()).m.att['S1__BK-9002']);
+  const cur1 = (await M.all()).m.sessions.SB; await M.put(['sessions', { id: 'SB', deleted: true }, cur1._s]); T('sesi dihapus tidak bisa dihidupkan trainer', !(await STB.all()).m.sessions?.SB && (await STB.put(ses('SB', B, { expected: ['BK-9004'] }))).s >= 400);
+  const o = (await M.all()).m.outlets[A]; await M.put(['outlets', { ...o, storeTrainerIds: ['BK-9003'] }, o._s]); T('peran dicabut langsung berlaku', (await ST.call('me')).j.me.role === 'staff' && (await S2.call('me')).j.me.role === 'store_trainer' && (await ST.all(b3.seq, b3.scope)).full);
+  // audit
+  const au = Object.values((await M.all()).m.audit); T('audit mencatat', au.some((a) => a.action === 'Check-in') && au.some((a) => a.action === 'Post-test') && au.some((a) => a.action === 'Login' || a.action === 'Aktivasi akun'));
+  T('audit tidak bisa diubah', (await M.put(['audit', { ...au[0], action: 'x' }, au[0]._s])).s === 403 && (await M.put(['audit', { id: au[0].id, deleted: true }, au[0]._s])).s === 403);
+  await S2.put(['audit', { id: 'AUDX', action: 'Tes', by: 'Bos', role: 'master_trainer', target: '', detail: '' }]); T('pelaku audit tidak bisa dipalsukan', (await M.all()).m.audit.AUDX.by === 'Tono');
+  // file
+  const bytes = Buffer.alloc(1_500_000, 7), nf = (await M.call('file-new', { name: 'a.pdf', type: 'application/pdf', size: bytes.length })).j, b64 = bytes.toString('base64'); T('file dipotong', nf.chunks === 3, nf);
+  for (let n = 0; n < nf.chunks; n++) await M.call(`file?id=${nf.id}&n=${n}`, b64.slice(n * nf.chunk, (n + 1) * nf.chunk), { method: 'PUT', raw: true });
+  let back = ''; for (let n = 0; n < nf.chunks; n++) back += (await S2.call(`file?id=${nf.id}&n=${n}`)).j; T('file utuh kembali', back === b64); T('crew tidak bisa buka file, trainer tidak bisa unggah', (await S.call('file?id=' + nf.id)).s === 403 && (await S2.call('file-new', { type: 'application/pdf', size: 5 })).s === 403);
+  T('jenis file dibatasi', (await M.call('file-new', { type: 'text/html', size: 5 })).s === 400);
+  // akun
+  T('ganti password butuh yang lama', (await S.call('password', { old: hexOf('salah'), key: hexOf('baru') })).s === 401); const other = new C(); await other.call('login', { id: 'bk-0070', key: hexOf('BK-9002') });
+  T('ganti password', (await S.call('password', { old: hexOf('BK-9002'), key: hexOf('baru') })).s === 200 && (await S.call('me')).s === 200); T('perangkat lain keluar', (await other.call('me')).s === 401);
+  await M.call('codes', { ids: ['BK-9002'], reset: true }); T('reset mematikan sesi & password', (await S.call('me')).s === 401 && (await new C().call('login', { id: 'BK-9002', key: hexOf('baru') })).s === 401);
+  sari = (await M.all()).m.staff['BK-9004']; await M.put(['staff', { ...sari, active: false }, sari._s]); T('crew nonaktif langsung keluar', (await STB.call('me')).s === 401 && (await new C().call('login', { id: 'BK-9004', key: hexOf('BK-9004') })).s === 403);
+  for (let i = 0; i < 5; i++) await new C().call('login', { id: 'BK-9003', key: hexOf('tebak' + i) }); T('dikunci setelah 5 kali salah', (await new C().call('login', { id: 'BK-9003', key: hexOf('BK-9003') })).s === 429);
+  T('logout', (await S2.call('logout', {})).s === 200 && (await S2.call('me')).s === 401);
+  // pemulihan backup
+  const rs = await M.put(['audit', { id: 'OLD1', action: 'Lama', by: 'Orang Lama', ts: '2025-01-01T00:00:00Z', target: '', detail: '' }, 0, { restore: true }]); T('restore audit lama', rs.s === 200 && (await M.all()).m.audit.OLD1.by === 'Orang Lama');
+  // volume
+  const big = Array.from({ length: 400 }, (_, i) => crew('BK-' + (3000 + i), 'Crew ' + i, B)); const t0 = Date.now(), br = await M.put(...big); T('400 crew sekali kirim', br.s === 200, br); console.log(`  400 crew: ${Date.now() - t0} ms`);
+  const bc = await M.call('codes', { ids: big.map((b) => b[1].id) }); T('400 kode aktivasi', bc.j.codes?.length === 400, bc);
+} catch (e) { bad++; console.log(e); } finally { stop(); }
+console.log(`${ok} lolos, ${bad} gagal`); process.exit(bad ? 1 : 0);

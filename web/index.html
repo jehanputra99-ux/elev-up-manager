@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elev-Up Manager — PT. Bagi Kopi Indonesia</title>
+  <meta name="description" content="Manajemen training Bagi Kopi: jadwal, absensi, sertifikasi sabuk, dan materi." />
+  <meta name="theme-color" content="#0076F9" />
+  <meta name="robots" content="noindex" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="Elev-Up" />
+  <link rel="stylesheet" href="/css/fonts.css" />
+  <link rel="stylesheet" href="/css/tailwind.css" />
+  <link rel="stylesheet" href="/css/presenter.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Satoshi', 'DM Sans', system-ui, sans-serif;
+      background-color: #EEF6FB;
+      color: #191919;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    /* Subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #EEF6FB; }
+    ::-webkit-scrollbar-thumb { background: #D3D5D7; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #A5A8AB; }
+
+    /* Sidebar Supergraphic Pattern */
+    .bk-supergraphic {
+      position: absolute; bottom: 52px; left: 0; right: 0; height: 140px;
+      pointer-events: none; overflow: hidden; z-index: 0;
+      background-image: var(--pat-sidebar); background-size: var(--pat-sidebar-size);
+      -webkit-mask-image: linear-gradient(to top, #000 10%, transparent); mask-image: linear-gradient(to top, #000 10%, transparent);
+    }
+    .bk-grp-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s ease; }
+    .bk-grp-body > div { overflow: hidden; }
+    .bk-grp.open .bk-grp-body { grid-template-rows: 1fr; }
+    .bk-chev { transition: transform .25s ease; opacity: .8; }
+    .bk-grp.open .bk-chev { transform: rotate(180deg); }
+    .nav-active { background: rgba(0, 58, 141, 0.55); font-weight: 700; }
+    .subnav-active { background: rgba(0, 58, 141, 0.4); color: #FFFFFF !important; font-weight: 700; }
+    h1, h2, h3 { font-family: 'Satoshi', 'DM Sans', system-ui, sans-serif; }
+    #topbar-subtitle, .font-serif { font-family: 'Lora', Georgia, serif; }
+
+    /* Kartu: bar aksen atas bergantian biru → oranye → kuning → merah (urutan guideline) */
+    /* Kartu: satu warna aksen per halaman (ikut warna hero), garis atas mengikuti lengkung kartu */
+    #main-content { --accent: #0076F9; }
+    .bk-card { position: relative; box-shadow: 0 1px 2px rgba(25,25,25,.04), 0 4px 14px -6px rgba(0,58,141,.10) !important; }
+    .bk-card::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; border-top: 3px solid var(--accent); pointer-events: none; }
+    /* Dropdown seragam: tinggi, garis, panah, dan fokus sama di semua halaman */
+    select { -webkit-appearance: none; appearance: none; height: 34px; padding: 0 34px 0 14px !important; border: 1px solid #D3D5D7 !important; border-radius: 9999px !important; background-color: #fff !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%237C7F83' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E") !important;
+      background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 14px !important; font-size: 12px !important; font-weight: 600; color: #191919; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+    select:hover:not(:disabled) { border-color: #A5A8AB !important; }
+    select:focus { outline: none; border-color: #0076F9 !important; box-shadow: 0 0 0 3px rgba(0,118,249,.15); }
+    select:disabled { cursor: default; background-color: #F7F7F8 !important; color: #5B5E62; opacity: 1 !important; }
+    select[multiple] { height: auto; padding: 6px 10px !important; border-radius: 12px !important; background-image: none !important; }
+    .bk-chip { padding: 6px 14px; border-radius: 9999px; font-size: 12px; font-weight: 600; border: 1px solid #D3D5D7; background: #fff; color: #3E4043; transition: all .15s; }
+    .bk-chip:hover:not(:disabled) { border-color: #0076F9; color: #0076F9; }
+    .bk-chip.on { background: #0076F9; border-color: #0076F9; color: #fff; }
+    .bk-chip:disabled { opacity: .55; cursor: default; }
+    .bk-card > h2:first-child::before, .bk-card > div > h2:first-child::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); margin-right: 8px; vertical-align: 1px; }
+    /* Kartu KPI: blok warna penuh (halaman 13–14 guideline) */
+    .bk-kpis > .bk-card { border-color: transparent; box-shadow: none; }
+    .bk-kpis > .bk-card::before { display: none; }
+    .bk-kpis > .bk-card:nth-child(4n+1) { background: #0076F9; color: #fff; }
+    .bk-kpis > .bk-card:nth-child(4n+2) { background: #F47920; color: #fff; }
+    .bk-kpis > .bk-card:nth-child(4n+3) { background: #EFB918; color: #191919; }
+    .bk-kpis > .bk-card:nth-child(4n+4) { background: #003A8D; color: #fff; }
+    .bk-kpis > .bk-card [class*="text-"]:not([class*="rounded-full"]) { color: inherit !important; }
+    .bk-kpis > .bk-card .text-slate-500, .bk-kpis > .bk-card .text-slate-600 { opacity: .88; }
+    .bk-kpis > .bk-card .bg-slate-100 { background: rgba(255,255,255,.35); }
+    .bk-kpis > .bk-card .bg-bkBlue { background: #fff; }
+    .bk-kpis > .bk-card:nth-child(4n+3) .bg-bkBlue { background: #0076F9; }
+    .bk-hero h1 { font-family: 'Satoshi', 'DM Sans', system-ui, sans-serif; letter-spacing: -0.01em; }
+
+    /* Print styles for Export to PDF */
+    @media print {
+      body { background: #FFFFFF !important; }
+      #sidebar, #topbar, #toast-container, #inbox-drawer, #presenter, .no-print { display: none !important; }
+      #main-wrapper { margin-left: 0 !important; padding: 0 !important; }
+      #main-content { padding: 0 !important; }
+      .print-card { box-shadow: none !important; border: 1px solid #E2E8F0 !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex bg-bkBg text-bkBlack">
+
+  <!-- BOOT -->
+  <div id="login" class="fixed inset-0 z-[90] bg-bkBg overflow-y-auto hidden"></div>
+  <div id="boot" class="fixed inset-0 z-[70] bg-bkBlue flex flex-col items-center justify-center gap-3 text-sm text-white"><svg role="img" aria-label="bagi kopi" xmlns="http://www.w3.org/2000/svg" viewBox="1062 576 618 144" width="190" height="44" fill="#FFFFFF" style="display:block"><path d="M 1157.33 648.04 L 1146.28 648.04 C 1145.70 648.04 1145.24 647.37 1145.26 646.57 L 1145.65 631.47 C 1145.68 630.33 1146.37 629.44 1147.18 629.48 L 1157.49 630.01 C 1157.97 630.03 1158.35 630.57 1158.37 631.25 L 1158.80 645.89 C 1158.84 647.07 1158.17 648.04 1157.33 648.04 M 1102.67 647.58 C 1102.67 648.18 1102.30 648.66 1101.85 648.68 L 1090.03 649.16 C 1089.42 649.18 1088.91 648.51 1088.92 647.70 L 1089.19 633.35 C 1089.21 632.32 1089.81 631.46 1090.58 631.35 L 1096.13 630.58 C 1096.19 630.58 1096.24 630.57 1096.29 630.57 L 1101.35 630.57 C 1102.22 630.57 1102.92 631.52 1102.91 632.68 Z M 1127.36 580.5 L 1122.27 581.08 L 1067.41 608.73 L 1068.06 627.36 L 1067.97 683.13 C 1067.97 684.41 1068.84 685.52 1070.08 685.83 L 1096.10 692.29 C 1103.17 692.29 1109.61 686.40 1114.51 680.05 C 1119.25 673.91 1128.49 673.91 1133.22 680.05 C 1138.12 686.40 1144.57 692.29 1151.63 692.29 L 1176.78 688 C 1178.11 687.77 1179.09 686.62 1179.10 685.28 L 1179.76 608.45 Z M 1127.36 580.5 "/><path d="M 1247.36 674.53 C 1255.09 674.53 1259.96 669.13 1259.96 661.30 C 1259.96 653.46 1255.09 648.06 1247.36 648.06 C 1239.74 648.06 1234.44 653.35 1234.44 661.30 C 1234.44 669.24 1239.74 674.53 1247.36 674.53 M 1218.03 688.08 L 1218.03 608.25 L 1234.34 608.25 L 1234.34 641.28 C 1237.51 636.52 1244.50 633.35 1252.13 633.35 C 1266.95 633.35 1276.37 644.89 1276.37 662.14 C 1276.37 678.55 1265.89 689.46 1250.86 689.46 C 1243.44 689.46 1237.09 686.18 1234.23 681.31 L 1233.39 688.08 Z M 1218.03 688.08 "/><path d="M 1318.09 668.28 L 1318.09 665.42 L 1309.83 666.17 C 1302.74 666.80 1300.20 668.39 1300.20 671.78 C 1300.20 675.59 1302.53 677.39 1307.51 677.39 C 1313.75 677.39 1318.09 674.32 1318.09 668.28 M 1283.58 672.52 C 1283.58 662.78 1290.46 656.74 1303.16 655.79 L 1317.99 654.63 L 1317.99 653.78 C 1317.99 648.59 1314.81 645.84 1308.99 645.84 C 1302.10 645.84 1298.40 648.48 1298.40 653.25 L 1284.85 653.25 C 1284.85 641.28 1294.69 633.45 1309.83 633.45 C 1325.19 633.45 1333.87 642.03 1333.87 657.17 L 1333.87 688.08 L 1319.47 688.08 L 1318.41 681.10 C 1316.72 685.97 1309.73 689.46 1301.79 689.46 C 1290.57 689.46 1283.58 682.89 1283.58 672.52 "/><path d="M 1371.56 673.26 C 1378.98 673.26 1383.95 668.07 1383.95 660.24 C 1383.95 652.51 1378.98 647.53 1371.46 647.53 C 1364.26 647.53 1359.28 652.72 1359.28 660.24 C 1359.28 667.86 1364.36 673.26 1371.56 673.26 M 1368.28 633.34 C 1375.48 633.34 1381.20 636.10 1384.06 640.44 L 1384.90 635.14 L 1400.26 635.14 L 1400.26 684.69 C 1400.26 703.65 1389.35 715.08 1371.25 715.08 C 1355.05 715.08 1344.14 705.87 1342.66 690.83 L 1359.17 690.83 C 1359.49 696.76 1363.94 700.26 1371.14 700.26 C 1378.98 700.26 1383.95 695.60 1383.95 688.08 L 1383.95 681.20 C 1380.77 685.01 1374.85 687.45 1367.96 687.45 C 1353.14 687.45 1342.87 676.54 1342.87 660.66 C 1342.87 644.57 1353.35 633.34 1368.28 633.34 "/><path d="M 1412.54 635.14 L 1428.85 635.14 L 1428.85 688.08 L 1412.54 688.08 Z M 1411.27 617.57 C 1411.27 612.38 1415.40 608.36 1420.59 608.36 C 1425.67 608.36 1429.80 612.38 1429.80 617.57 C 1429.80 622.76 1425.67 626.89 1420.59 626.89 C 1415.40 626.89 1411.27 622.76 1411.27 617.57 "/><path d="M 1466.98 688.08 L 1466.98 608.25 L 1483.29 608.25 L 1483.29 654.20 L 1500.44 635.14 L 1520.88 635.14 L 1500.97 656.11 L 1520.24 688.08 L 1501.39 688.08 L 1489.54 668.28 L 1483.29 674.85 L 1483.29 688.08 Z M 1466.98 688.08 "/><path d="M 1551.26 674.74 C 1558.78 674.74 1563.97 669.45 1563.97 661.40 C 1563.97 653.46 1558.78 648.17 1551.26 648.17 C 1543.64 648.17 1538.46 653.46 1538.46 661.40 C 1538.46 669.45 1543.64 674.74 1551.26 674.74 M 1551.26 633.56 C 1568.10 633.56 1580.38 644.78 1580.38 661.51 C 1580.38 678.24 1568.10 689.35 1551.26 689.35 C 1534.33 689.35 1522.05 678.24 1522.05 661.51 C 1522.05 644.78 1534.33 633.56 1551.26 633.56 "/><path d="M 1619.14 674.85 C 1626.86 674.85 1631.73 669.45 1631.73 661.62 C 1631.73 653.78 1626.86 648.38 1619.14 648.38 C 1611.51 648.38 1606.22 653.67 1606.22 661.62 C 1606.22 669.55 1611.51 674.85 1619.14 674.85 M 1589.81 635.14 L 1605.16 635.14 L 1606.01 641.60 C 1608.97 636.73 1615.64 633.45 1623.16 633.45 C 1637.87 633.45 1648.14 643.72 1648.14 660.76 C 1648.14 677.5 1639.04 689.57 1623.26 689.57 C 1615.96 689.57 1609.18 686.81 1606.11 682.79 L 1606.11 713.5 L 1589.81 713.5 Z M 1589.81 635.14 "/><path d="M 1657.57 635.14 L 1673.88 635.14 L 1673.88 688.08 L 1657.57 688.08 Z M 1656.30 617.57 C 1656.30 612.38 1660.43 608.36 1665.62 608.36 C 1670.70 608.36 1674.83 612.38 1674.83 617.57 C 1674.83 622.76 1670.70 626.89 1665.62 626.89 C 1660.43 626.89 1656.30 622.76 1656.30 617.57 "/></svg><div style="font-family:'Lora',Georgia,serif">Memuat Elev-Up Manager…</div></div>
+
+  <!-- MOBILE SIDEBAR BACKDROP -->
+  <div id="mobile-backdrop" onclick="EU.toggleSidebar(false)" class="fixed inset-0 bg-black/40 z-30 hidden lg:hidden"></div>
+
+  <!-- FIXED LEFT SIDEBAR (Medium Blue #0076F9 — Bagi Kopi Brand Guideline) -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-bkBlue text-white z-40 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 select-none shadow-lg">
+    <!-- Top Brand Header: logo horizontal putih (guideline hal. 4, 8) + descriptor Lora (hal. 5) -->
+    <div class="px-6 pt-7 pb-4 relative z-10">
+      <svg role="img" aria-label="bagi kopi" xmlns="http://www.w3.org/2000/svg" viewBox="1062 576 618 144" width="158" height="37" fill="#FFFFFF" style="display:block"><path d="M 1157.33 648.04 L 1146.28 648.04 C 1145.70 648.04 1145.24 647.37 1145.26 646.57 L 1145.65 631.47 C 1145.68 630.33 1146.37 629.44 1147.18 629.48 L 1157.49 630.01 C 1157.97 630.03 1158.35 630.57 1158.37 631.25 L 1158.80 645.89 C 1158.84 647.07 1158.17 648.04 1157.33 648.04 M 1102.67 647.58 C 1102.67 648.18 1102.30 648.66 1101.85 648.68 L 1090.03 649.16 C 1089.42 649.18 1088.91 648.51 1088.92 647.70 L 1089.19 633.35 C 1089.21 632.32 1089.81 631.46 1090.58 631.35 L 1096.13 630.58 C 1096.19 630.58 1096.24 630.57 1096.29 630.57 L 1101.35 630.57 C 1102.22 630.57 1102.92 631.52 1102.91 632.68 Z M 1127.36 580.5 L 1122.27 581.08 L 1067.41 608.73 L 1068.06 627.36 L 1067.97 683.13 C 1067.97 684.41 1068.84 685.52 1070.08 685.83 L 1096.10 692.29 C 1103.17 692.29 1109.61 686.40 1114.51 680.05 C 1119.25 673.91 1128.49 673.91 1133.22 680.05 C 1138.12 686.40 1144.57 692.29 1151.63 692.29 L 1176.78 688 C 1178.11 687.77 1179.09 686.62 1179.10 685.28 L 1179.76 608.45 Z M 1127.36 580.5 "/><path d="M 1247.36 674.53 C 1255.09 674.53 1259.96 669.13 1259.96 661.30 C 1259.96 653.46 1255.09 648.06 1247.36 648.06 C 1239.74 648.06 1234.44 653.35 1234.44 661.30 C 1234.44 669.24 1239.74 674.53 1247.36 674.53 M 1218.03 688.08 L 1218.03 608.25 L 1234.34 608.25 L 1234.34 641.28 C 1237.51 636.52 1244.50 633.35 1252.13 633.35 C 1266.95 633.35 1276.37 644.89 1276.37 662.14 C 1276.37 678.55 1265.89 689.46 1250.86 689.46 C 1243.44 689.46 1237.09 686.18 1234.23 681.31 L 1233.39 688.08 Z M 1218.03 688.08 "/><path d="M 1318.09 668.28 L 1318.09 665.42 L 1309.83 666.17 C 1302.74 666.80 1300.20 668.39 1300.20 671.78 C 1300.20 675.59 1302.53 677.39 1307.51 677.39 C 1313.75 677.39 1318.09 674.32 1318.09 668.28 M 1283.58 672.52 C 1283.58 662.78 1290.46 656.74 1303.16 655.79 L 1317.99 654.63 L 1317.99 653.78 C 1317.99 648.59 1314.81 645.84 1308.99 645.84 C 1302.10 645.84 1298.40 648.48 1298.40 653.25 L 1284.85 653.25 C 1284.85 641.28 1294.69 633.45 1309.83 633.45 C 1325.19 633.45 1333.87 642.03 1333.87 657.17 L 1333.87 688.08 L 1319.47 688.08 L 1318.41 681.10 C 1316.72 685.97 1309.73 689.46 1301.79 689.46 C 1290.57 689.46 1283.58 682.89 1283.58 672.52 "/><path d="M 1371.56 673.26 C 1378.98 673.26 1383.95 668.07 1383.95 660.24 C 1383.95 652.51 1378.98 647.53 1371.46 647.53 C 1364.26 647.53 1359.28 652.72 1359.28 660.24 C 1359.28 667.86 1364.36 673.26 1371.56 673.26 M 1368.28 633.34 C 1375.48 633.34 1381.20 636.10 1384.06 640.44 L 1384.90 635.14 L 1400.26 635.14 L 1400.26 684.69 C 1400.26 703.65 1389.35 715.08 1371.25 715.08 C 1355.05 715.08 1344.14 705.87 1342.66 690.83 L 1359.17 690.83 C 1359.49 696.76 1363.94 700.26 1371.14 700.26 C 1378.98 700.26 1383.95 695.60 1383.95 688.08 L 1383.95 681.20 C 1380.77 685.01 1374.85 687.45 1367.96 687.45 C 1353.14 687.45 1342.87 676.54 1342.87 660.66 C 1342.87 644.57 1353.35 633.34 1368.28 633.34 "/><path d="M 1412.54 635.14 L 1428.85 635.14 L 1428.85 688.08 L 1412.54 688.08 Z M 1411.27 617.57 C 1411.27 612.38 1415.40 608.36 1420.59 608.36 C 1425.67 608.36 1429.80 612.38 1429.80 617.57 C 1429.80 622.76 1425.67 626.89 1420.59 626.89 C 1415.40 626.89 1411.27 622.76 1411.27 617.57 "/><path d="M 1466.98 688.08 L 1466.98 608.25 L 1483.29 608.25 L 1483.29 654.20 L 1500.44 635.14 L 1520.88 635.14 L 1500.97 656.11 L 1520.24 688.08 L 1501.39 688.08 L 1489.54 668.28 L 1483.29 674.85 L 1483.29 688.08 Z M 1466.98 688.08 "/><path d="M 1551.26 674.74 C 1558.78 674.74 1563.97 669.45 1563.97 661.40 C 1563.97 653.46 1558.78 648.17 1551.26 648.17 C 1543.64 648.17 1538.46 653.46 1538.46 661.40 C 1538.46 669.45 1543.64 674.74 1551.26 674.74 M 1551.26 633.56 C 1568.10 633.56 1580.38 644.78 1580.38 661.51 C 1580.38 678.24 1568.10 689.35 1551.26 689.35 C 1534.33 689.35 1522.05 678.24 1522.05 661.51 C 1522.05 644.78 1534.33 633.56 1551.26 633.56 "/><path d="M 1619.14 674.85 C 1626.86 674.85 1631.73 669.45 1631.73 661.62 C 1631.73 653.78 1626.86 648.38 1619.14 648.38 C 1611.51 648.38 1606.22 653.67 1606.22 661.62 C 1606.22 669.55 1611.51 674.85 1619.14 674.85 M 1589.81 635.14 L 1605.16 635.14 L 1606.01 641.60 C 1608.97 636.73 1615.64 633.45 1623.16 633.45 C 1637.87 633.45 1648.14 643.72 1648.14 660.76 C 1648.14 677.5 1639.04 689.57 1623.26 689.57 C 1615.96 689.57 1609.18 686.81 1606.11 682.79 L 1606.11 713.5 L 1589.81 713.5 Z M 1589.81 635.14 "/><path d="M 1657.57 635.14 L 1673.88 635.14 L 1673.88 688.08 L 1657.57 688.08 Z M 1656.30 617.57 C 1656.30 612.38 1660.43 608.36 1665.62 608.36 C 1670.70 608.36 1674.83 612.38 1674.83 617.57 C 1674.83 622.76 1670.70 626.89 1665.62 626.89 C 1660.43 626.89 1656.30 622.76 1656.30 617.57 "/></svg>
+      <div class="mt-2 text-[13px] font-medium text-white/90" style="font-family:'Lora',Georgia,serif">Elev-Up Manager</div>
+    </div>
+
+    <!-- Navigation Menu -->
+    <nav id="sidebar-nav" class="flex-1 overflow-y-auto px-3 py-2 space-y-1 relative z-10 text-[13px]"></nav>
+
+    <!-- Pola logogram (guideline hal. 22) -->
+    <div class="bk-supergraphic"></div>
+
+    <!-- Clean Footer (No extra logo/icon) -->
+    <div class="px-5 py-4 relative z-10 border-t border-white/10">
+      <button type="button" data-install class="hidden w-full mb-2 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-[12px] font-bold">Pasang aplikasi di HP ini</button>
+      <p class="text-[11px] font-medium tracking-wide text-white/90 text-center">© PT. BAGI KOPI INDONESIA</p>
+    </div>
+  </aside>
+
+  <!-- MAIN WRAPPER -->
+  <div id="main-wrapper" class="flex-1 flex flex-col min-h-screen lg:ml-64 w-full min-w-0">
+
+    <!-- TOP BAR -->
+    <header id="topbar" class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 sm:px-7 py-3 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="EU.toggleSidebar(true)" class="lg:hidden p-2 rounded-lg text-bkBlue hover:bg-blue-50 shrink-0" aria-label="Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="min-w-0">
+          <h1 id="topbar-title" class="text-[15px] sm:text-base font-extrabold uppercase tracking-wide text-bkBlack truncate">HOME</h1>
+          <p id="topbar-subtitle" class="text-[11px] text-slate-500 truncate">Ringkasan Nasional • Master Trainer</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 sm:gap-4 shrink-0 ml-auto">
+
+        <button id="pw-btn" onclick="EU.openChangePw()" class="hidden text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg">Password</button>
+        <button id="logout-btn" onclick="EU.logout()" class="hidden text-xs font-semibold text-bkRed bg-bkRedTint hover:bg-[#F2BDB5] px-3 py-1.5 rounded-lg">Keluar</button>
+        <span id="mode-pill" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">ONLINE</span>
+        <!-- Notification Bell -->
+        <button onclick="EU.toggleInbox(true)" class="relative p-2 rounded-full border border-slate-200 hover:bg-slate-100 transition" title="Inbox">
+          <svg class="w-5 h-5 text-bkBlack" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+          </svg>
+          <span id="inbox-unread-badge" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-bkRed text-white text-[10px] font-bold flex items-center justify-center hidden">0</span>
+        </button>
+
+        <!-- Profile Block -->
+        <div class="flex items-center gap-2.5">
+          <div class="text-right leading-tight hidden sm:block">
+            <div id="profile-name" class="text-[13px] font-bold text-bkBlack">Master Trainer</div>
+            <div id="profile-role" class="text-[11px] font-medium text-slate-500">Human Resource Development (HR)</div>
+          </div>
+          <div id="profile-avatar" class="w-10 h-10 rounded-full bg-bkBlue text-white font-bold text-xs flex items-center justify-center ring-2 ring-blue-100 shrink-0">
+            MT
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE CONTENT -->
+    <main id="main-content" class="flex-1 p-4 sm:p-6 lg:p-7 w-full max-w-[1440px] mx-auto"></main>
+  </div>
+
+  <!-- INBOX SIMULASI DRAWER -->
+  <div id="inbox-backdrop" onclick="EU.toggleInbox(false)" class="fixed inset-0 bg-black/30 z-40 hidden"></div>
+  <aside id="inbox-drawer" class="fixed inset-y-0 right-0 w-full max-w-md bg-white z-50 shadow-2xl transform translate-x-full transition-transform duration-200 flex flex-col">
+    <div class="px-5 py-4 bg-bkBlue text-white flex items-center justify-between">
+      <div>
+        <h3 class="text-base font-bold">Inbox</h3>
+        <p class="text-[11px] text-white/80">Notifikasi verifikasi, TNA &amp; sesi</p>
+      </div>
+      <button onclick="EU.toggleInbox(false)" class="p-1.5 rounded-lg hover:bg-white/15">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="inbox-list" class="flex-1 overflow-y-auto p-4 space-y-3 bg-bkBg"></div>
+    <div class="p-3 border-t border-slate-200 bg-white flex justify-between items-center">
+      <button onclick="EU.markAllRead()" class="text-xs font-semibold text-bkBlue hover:underline">Tandai semua dibaca</button>
+      <span class="text-[10px] text-slate-400">Notifikasi dari aktivitas sistem</span>
+    </div>
+  </aside>
+
+  <!-- PRESENTER (materi) -->
+  <div id="presenter" class="fixed inset-0 z-[80] hidden"></div>
+
+  <!-- UNIVERSAL MODAL -->
+  <div id="modal-overlay" class="fixed inset-0 bg-black/45 z-50 hidden items-center justify-center p-4">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-bkBlue text-white flex items-center justify-between shrink-0">
+        <h3 id="modal-title" class="text-base font-bold">Modal Title</h3>
+        <button onclick="EU.closeModal()" class="p-1 rounded-lg hover:bg-white/15">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modal-body" class="p-6 overflow-y-auto flex-1 text-sm"></div>
+      <div id="modal-footer" class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 shrink-0"></div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2"></div>
+
+  <div id="update-bar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[95] bg-bkBlack text-white rounded-full shadow-2xl pl-5 pr-2 py-2 text-xs font-semibold flex items-center gap-3 whitespace-nowrap"><span>Versi baru tersedia</span><button id="update-btn" class="px-4 py-1.5 rounded-full bg-bkBlue">Muat ulang</button></div>
+
+  <script src="vendor/chart.js"></script>
+  <script src="vendor/papaparse.js"></script>
+  <script>window.EU = {};</script>
+  <script src="js/store.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/brand.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/views1.js"></script>
+  <script src="js/views2.js"></script>
+  <script src="js/materi.js"></script>
+  <script src="js/dev.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/accounts.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

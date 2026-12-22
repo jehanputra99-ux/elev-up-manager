@@ -1,0 +1,216 @@
+/* Elev-Up Manager — core: helpers, derived metrics. Penyimpanan data ada di store.js */
+(function () {
+  const EU = window.EU, Store = EU.Store;
+
+  EU.MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  EU.CATEGORIES = ['Mandatory', 'Generic & External', 'Outlet Technical', 'Certification'];
+  // label tampilan (bahasa outlet); nilai yang tersimpan di data tetap seperti di atas
+  EU.CAT_LABEL = { Mandatory: 'Wajib', 'Generic & External': 'Umum & Eksternal', 'Outlet Technical': 'Teknis Outlet', Certification: 'Sertifikasi Sabuk' };
+  EU.cat = (c) => EU.CAT_LABEL[c] || c;
+  EU.catOpts = () => EU.CATEGORIES.map((c) => [c, EU.cat(c)]);
+  EU.WORK_TYPES = ['Barista', 'Kitchen', 'Waiters', 'Head Store (HS)', 'AHS', 'New Hire / Trainee'];
+  EU.BELTS = ['Putih', 'Kuning', 'Merah', 'Hitam'];
+  EU.EXPIRY_WARN_DAYS = 90; // "Segera Habis" jika sisa masa berlaku <= 90 hari
+  EU.PASS_SCORE = 70;
+
+  EU.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  EU.pad = (n) => String(n).padStart(2, '0');
+  EU.isoDate = (d) => `${d.getFullYear()}-${EU.pad(d.getMonth() + 1)}-${EU.pad(d.getDate())}`;
+  EU.today = () => EU.isoDate(new Date());
+  // Cap waktu UTC (berakhiran Z) diubah ke jam lokal; nilai lain memang sudah lokal.
+  const toLocal = (iso) => {
+    if (!/T.*Z$/.test(String(iso))) return iso;
+    const d = new Date(iso);
+    return isNaN(d) ? iso : `${EU.isoDate(d)}T${EU.pad(d.getHours())}:${EU.pad(d.getMinutes())}`;
+  };
+  EU.fmtDate = (iso) => {
+    if (!iso) return '-';
+    iso = toLocal(iso);
+    const p = String(iso).slice(0, 10).split('-');
+    if (p.length < 3) return iso;
+    return `${+p[2]} ${EU.MONTHS[+p[1] - 1]} ${p[0]}`;
+  };
+  EU.fmtTime = (iso) => { iso = toLocal(iso); return iso && iso.length >= 16 ? iso.slice(11, 16) : '-'; };
+  EU.addMonths = (iso, n) => {
+    const d = new Date(iso + 'T00:00:00');
+    d.setMonth(d.getMonth() + n);
+    return EU.isoDate(d);
+  };
+  EU.daysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+  EU.uid = (p) => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  EU.sum = (a, f) => a.reduce((x, y) => x + (f ? f(y) : y), 0);
+  EU.avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  EU.round = (n, d = 0) => (n == null ? null : Math.round(n * 10 ** d) / 10 ** d);
+  EU.csvCell = (v) => {
+    let s = String(v == null ? '' : v);
+    if (/^[=+\-@]/.test(s)) s = "'" + s; // cegah formula injection di Excel
+    return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  EU.toCSV = (rows) => rows.map((r) => r.map(EU.csvCell).join(',')).join('\n');
+
+  // ------------------------------------------------------------------ AUDIT & INBOX
+  // Pelaku & waktu diisi ulang oleh server; aktivitas crew dicatat server sendiri
+  EU.audit = (action, target, detail) => {
+    if (EU.state.role === 'staff') return;
+    const u = EU.state.user, by = u ? (u.account ? `${u.name} (${u.account})` : u.name) : 'sistem';
+    Store.put('audit', { id: EU.uid('AUD'), ts: new Date().toISOString(), by, role: EU.state.role, action, target, detail: detail || '' });
+  };
+  EU.notify = (to, subject, body) => {
+    Store.put('inbox', { id: EU.uid('MSG'), to, subject, body, ts: new Date().toISOString(), by: EU.state.user ? EU.state.user.name : 'sistem' });
+  };
+
+  // ------------------------------------------------------------------ STATE / SCOPE
+  EU.state = {
+    role: 'master_trainer', // master_trainer | store_trainer | staff | none
+    user: { name: 'Master Trainer', subtitle: 'Human Resource Development (HR)', initials: 'MT' },
+    outletId: null, staffId: null,
+    filters: { year: String(new Date().getFullYear()), month: 'ALL', area: 'ALL' },
+  };
+  EU.outlet = (id) => Store.get('outlets', id);
+  EU.staffById = (id) => Store.get('staff', id);
+  EU.outletName = (id) => (EU.outlet(id) || {}).name || id;
+  EU.areaOf = (outletId) => (EU.outlet(outletId) || {}).areaId;
+  EU.activeStaff = () => Store.all('staff').filter((s) => s.active !== false);
+  EU.trainerIds = (o) => (o ? (Array.isArray(o.storeTrainerIds) ? o.storeTrainerIds : (o.storeTrainerId ? [o.storeTrainerId] : [])) : []);
+  EU.trainerNames = (o) => EU.trainerIds(o).map((id) => EU.staffById(id)).filter(Boolean).map((s) => s.name);
+  EU.staffOfOutlet = (oid) => EU.activeStaff().filter((s) => s.outletId === oid);
+
+  EU.canSeeSession = (s) => {
+    const st = EU.state;
+    if (st.role === 'master_trainer') return true;
+    if (st.role === 'store_trainer') return s.outletId === st.outletId;
+    if (st.role === 'staff') return s.expected.includes(st.staffId);
+    return false;
+  };
+  EU.scopedOutlets = () => {
+    const st = EU.state;
+    const all = Store.all('outlets').filter((o) => o.active !== false);
+    return st.role === 'master_trainer' ? all : all.filter((o) => o.id === st.outletId);
+  };
+  EU.scopedStaff = () => {
+    const st = EU.state;
+    if (st.role === 'master_trainer') return EU.activeStaff();
+    if (st.role === 'store_trainer') return EU.staffOfOutlet(st.outletId);
+    return EU.activeStaff().filter((s) => s.id === st.staffId);
+  };
+
+  // sessions yang lolos scope + filter global (tahun, bulan, area)
+  EU.sessions = (opts = {}) => {
+    const f = EU.state.filters;
+    return Store.all('sessions').filter((s) => {
+      if (!EU.canSeeSession(s)) return false;
+      if (!opts.ignoreFilters) {
+        if (f.year !== 'ALL' && s.date.slice(0, 4) !== f.year) return false;
+        if (f.month !== 'ALL' && +s.date.slice(5, 7) - 1 !== +f.month) return false;
+        if (f.area !== 'ALL' && s.areaId !== f.area) return false;
+      }
+      if (opts.category && s.category !== opts.category) return false;
+      if (opts.status && !opts.status.includes(s.status)) return false;
+      return true;
+    }).sort((a, b) => (a.date < b.date ? 1 : -1));
+  };
+
+  // ------------------------------------------------------------------ ATTENDANCE
+  EU.attOfSession = (sid) => Store.all('att').filter((a) => a.sid === sid);
+  EU.attRow = (sid, staffId) => Store.get('att', sid + '__' + staffId);
+  EU.sessionStats = (s) => {
+    const rows = EU.attOfSession(s.id);
+    const attended = rows.filter((r) => r.status === 'Hadir').length;
+    const scores = rows.filter((r) => r.score != null).map((r) => r.score);
+    return { attended, expected: s.expected.length, recorded: rows.length, avgScore: EU.avg(scores), scored: scores.length };
+  };
+  EU.isRecorded = (s) => ['Pending', 'Terverifikasi', 'Ditolak'].includes(s.status);
+  EU.isCounted = (s) => s.status === 'Terverifikasi'; // jam & skor resmi hanya dari sesi terverifikasi
+
+  // ------------------------------------------------------------------ KPI
+  EU.kpiHome = () => {
+    const sess = EU.sessions();
+    const rec = sess.filter((s) => s.status === 'Pending' || s.status === 'Terverifikasi');
+    let att = 0, exp = 0;
+    rec.forEach((s) => { const k = EU.sessionStats(s); att += k.attended; exp += k.expected; });
+    let hours = 0;
+    sess.filter(EU.isCounted).forEach((s) => { hours += EU.sessionStats(s).attended * s.durationHours; });
+    const outletIds = new Set(EU.scopedOutlets().filter((o) => EU.state.filters.area === 'ALL' || o.areaId === EU.state.filters.area).map((o) => o.id));
+    return { outlets: outletIds.size, hours, att, exp, pct: exp ? Math.round((att / exp) * 100) : null, pending: sess.filter((s) => s.status === 'Pending').length, rejected: sess.filter((s) => s.status === 'Ditolak').length };
+  };
+  EU.byArea = () => {
+    const sess = EU.sessions().filter((s) => s.status === 'Pending' || s.status === 'Terverifikasi');
+    return Store.seed.areas.map((a) => {
+      let att = 0, exp = 0;
+      sess.filter((s) => s.areaId === a.id).forEach((s) => { const k = EU.sessionStats(s); att += k.attended; exp += k.expected; });
+      return { area: a.id, att, exp };
+    });
+  };
+  EU.hoursByMonth = (year) => {
+    const out = Array(12).fill(0);
+    const f = EU.state.filters;
+    EU.sessions({ ignoreFilters: true }).filter((s) => EU.isCounted(s) && s.date.slice(0, 4) === year && (f.area === 'ALL' || s.areaId === f.area))
+      .forEach((s) => { out[+s.date.slice(5, 7) - 1] += EU.sessionStats(s).attended * s.durationHours; });
+    return out;
+  };
+  EU.batchStats = (year, monthIdx) => {
+    const area = EU.state.filters.area;
+    const sess = EU.sessions({ ignoreFilters: true }).filter((s) => EU.isCounted(s) && (area === 'ALL' || s.areaId === area) && s.date.slice(0, 4) === year && +s.date.slice(5, 7) - 1 === monthIdx);
+    return ['Batch 1', 'Batch 2'].map((b) => {
+      const ss = sess.filter((s) => s.batch === b);
+      const scores = [];
+      ss.forEach((s) => EU.attOfSession(s.id).forEach((r) => { if (r.score != null) scores.push(r.score); }));
+      return { batch: b, sessions: ss.length, scored: scores.length, avg: EU.avg(scores) };
+    });
+  };
+
+  // jam & skor per karyawan (hanya sesi terverifikasi)
+  EU.staffHours = (staffId, year) => {
+    const res = { Mandatory: 0, 'Generic & External': 0, 'Outlet Technical': 0, Certification: 0, total: 0, scores: [] };
+    EU.attAll().forEach((a) => {
+      if (a.staffId !== staffId) return;
+      const s = Store.get('sessions', a.sid);
+      if (!s || !EU.isCounted(s) || (year && year !== 'ALL' && s.date.slice(0, 4) !== year)) return;
+      if (a.status === 'Hadir') { res[s.category] += s.durationHours; res.total += s.durationHours; if (a.score != null) res.scores.push(a.score); }
+    });
+    res.avgScore = EU.avg(res.scores);
+    return res;
+  };
+  EU.attAll = () => Store.all('att');
+
+  // ------------------------------------------------------------------ CERTS / BELT
+  EU.certStatus = (c) => {
+    const t = EU.today();
+    if (c.expires < t) return 'Kedaluwarsa';
+    if (EU.daysBetween(t, c.expires) <= EU.EXPIRY_WARN_DAYS) return 'Segera Habis';
+    return 'Aktif';
+  };
+  EU.certsScoped = () => {
+    const ids = new Set(EU.scopedStaff().map((s) => s.id));
+    const f = EU.state.filters;
+    return Store.all('certs').filter((c) => {
+      if (!ids.has(c.staffId)) return false;
+      const st = EU.staffById(c.staffId);
+      if (!st) return false;
+      if (f.area !== 'ALL' && EU.areaOf(st.outletId) !== f.area) return false;
+      return true;
+    });
+  };
+  EU.beltCounts = () => {
+    const f = EU.state.filters;
+    const list = EU.scopedStaff().filter((s) => f.area === 'ALL' || EU.areaOf(s.outletId) === f.area);
+    const out = { Putih: 0, Kuning: 0, Merah: 0, Hitam: 0 };
+    list.forEach((s) => { const b = s.belt || 'Putih'; out[b] = (out[b] || 0) + 1; });
+    return out;
+  };
+
+  // ------------------------------------------------------------------ TRAINER ACHIEVEMENT
+  EU.trainerStats = () => {
+    const levels = { Master: { sessions: 0, hours: 0, people: new Set() }, Store: { sessions: 0, hours: 0, people: new Set() }, Buddy: { sessions: 0, hours: 0, people: new Set() } };
+    const per = {};
+    EU.sessions().filter(EU.isCounted).forEach((s) => {
+      const L = levels[s.trainerLevel]; if (!L) return;
+      L.sessions++; L.hours += s.durationHours; L.people.add(s.trainerName);
+      const k = s.trainerName + '|' + s.trainerLevel;
+      per[k] = per[k] || { name: s.trainerName, level: s.trainerLevel, sessions: 0, hours: 0, attended: 0 };
+      per[k].sessions++; per[k].hours += s.durationHours; per[k].attended += EU.sessionStats(s).attended;
+    });
+    return { levels, rows: Object.values(per).sort((a, b) => b.hours - a.hours) };
+  };
+
+})();

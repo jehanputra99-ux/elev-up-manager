@@ -1,0 +1,23 @@
+{
+  "name": "elev-up-manager",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node test/run.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/lora": "^5.3.1",
+    "chart.js": "^4.4.1",
+    "jszip": "^3.10.1",
+    "papaparse": "^5.4.1",
+    "pdfjs-dist": "^3.11.174",
+    "tailwindcss": "^3.4.19",
+    "wrangler": "^4.176.2",
+    "xlsx": "^0.18.5"
+  }
+}

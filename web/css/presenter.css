@@ -1,0 +1,45 @@
+/* Elev-Up Manager — presenter (materi). Mandiri dari Tailwind. */
+.pz{height:100%;display:flex;flex-direction:column;background-color:#0076F9;background-image:var(--pat-white);background-size:var(--pat-white-size);color:#fff;font-family:Satoshi,'DM Sans',system-ui,sans-serif;user-select:none}
+.pz-bar{background:#003A8D;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px}
+.pz-bar .t{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:48%}
+.pz-bar .r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pz-btn{border:0;border-radius:999px;padding:6px 14px;font:700 12px Satoshi,'DM Sans',system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.16);cursor:pointer}
+.pz-btn:hover{background:rgba(255,255,255,.28)}
+.pz-btn.on{background:#fff;color:#0076F9}
+.pz-btn.red{background:#CA3625}
+.pz-btn.big{padding:9px 22px;font-size:14px}
+.pz-btn.go{background:#F47920}
+.pz-btn:disabled{opacity:.3;cursor:default}
+.pz-stage{flex:1;min-height:0;overflow:auto;display:flex;padding:clamp(16px,4vh,40px) clamp(20px,5vw,72px)}
+.pz-inner{margin:auto;width:100%;max-width:1240px}
+.pz-slide{display:grid;gap:clamp(24px,4vw,56px);align-items:center;--t:clamp(1.7rem,min(4.2vw,7.2vh),3.8rem);--b:clamp(1.05rem,min(2.5vw,4.2vh),2.3rem)}
+.pz-slide.has-img{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
+.pz-slide[data-tier="2"]{--t:clamp(1.6rem,min(3.6vw,6.4vh),3.2rem);--b:clamp(1rem,min(2vw,3.6vh),1.9rem)}
+.pz-slide[data-tier="3"]{--t:clamp(1.5rem,min(3.1vw,5.6vh),2.7rem);--b:clamp(.95rem,min(1.65vw,3.1vh),1.55rem)}
+.pz-slide[data-tier="4"]{--t:clamp(1.4rem,min(2.7vw,5vh),2.3rem);--b:clamp(.9rem,min(1.4vw,2.7vh),1.3rem)}
+.pz-title{font-size:var(--t);font-weight:800;line-height:1.15;margin:0 0 clamp(14px,3vh,30px);padding-left:.5em;border-left:.14em solid #fff;text-wrap:balance}
+.pz-list{list-style:none;margin:0 0 1em;padding:0;display:grid;gap:.5em;font-size:var(--b);line-height:1.3}
+.pz-slide[data-tier="4"] .pz-list.many{grid-template-columns:1fr 1fr;column-gap:3em}
+.pz-list li{display:flex;gap:.6em}
+.pz-list li::before{content:"";flex:none;width:.42em;height:.42em;border-radius:50%;background:#fff;margin-top:.5em}
+.pz-sub{font-size:calc(var(--b)*.82);opacity:.88;line-height:1.4;margin:0 0 .8em}
+.pz-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:clamp(10px,1.6vw,20px);margin:0 0 1em;font-size:var(--b)}
+.pz-card{background:#0059BA;border:1px solid rgba(255,255,255,.25);border-radius:1em;padding:.9em 1.1em}
+.pz-num{display:inline-flex;align-items:center;justify-content:center;width:1.9em;height:1.9em;border-radius:50%;background:#fff;color:#0076F9;font-weight:800;font-size:.8em;margin-bottom:.45em}
+.pz-card h3{margin:0;font-size:1.05em;font-weight:700;line-height:1.25}
+.pz-card p{margin:.35em 0 0;font-size:.78em;line-height:1.4;opacity:.9}
+.pz-img{display:flex;align-items:center;justify-content:center}
+.pz-img img{max-width:100%;max-height:60vh;border-radius:18px;background:rgba(255,255,255,.06);object-fit:contain}
+.pz-center{text-align:center;max-width:620px;margin:0 auto}
+.pz-center h2{font-size:2rem;font-weight:800;margin:0 0 12px}
+.pz-center a{display:inline-block;margin:6px;padding:12px 26px;border-radius:999px;background:#fff;color:#0076F9;font-weight:700;text-decoration:none}
+.pz-center a.alt{background:rgba(255,255,255,.16);color:#fff}
+.pz-notes{background:#fff;color:#191919;padding:12px 24px;font-size:14px;max-height:30vh;overflow:auto;line-height:1.5}
+.pz-notes b{display:block;font-size:10px;text-transform:uppercase;color:#CA3625;margin-bottom:4px}
+.pz-foot{background:#003A8D;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pz-dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:50%}
+.pz-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25)}
+.pz-dots i.seen{background:rgba(255,255,255,.7)}
+.pz-dots i.cur{background:#fff}
+.pz canvas{max-width:100%;max-height:100%;background:#fff;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+@media (max-width:900px){.pz-slide.has-img{grid-template-columns:1fr}.pz-stage{padding:16px}}

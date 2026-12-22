@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env*
+*backup*.json
+*store_trainer*.json
+kode_aktivasi*.csv

@@ -1,0 +1,49 @@
+# Panduan Elev-Up Manager (Cloudflare + PWA)
+
+## Pasang pertama kali
+
+1. **Taruh kode di GitHub.** Kode ada di repository ini. Jangan pernah mengunggah `.dev.vars`, file backup, daftar crew, atau kode aktivasi, apalagi kalau repository-nya public.
+2. **Hubungkan ke Cloudflare.** Di dashboard Cloudflare buka *Workers & Pages* → *Create* → impor repository tadi.
+   - Nama Worker harus `elev-up-manager` (sama dengan `name` di `wrangler.jsonc`).
+   - Build command: kosongkan. Deploy command: `npx wrangler deploy`.
+   - Database D1 dibuat otomatis saat deploy pertama. Tabelnya dibuat sendiri oleh aplikasi.
+3. **Pasang kode setup.** Di Worker: *Settings* → *Variables and Secrets* → tambah **Secret** bernama `SETUP_KEY`. Isinya kalimat acak minimal 12 karakter. Jangan dibagikan ke siapa pun.
+4. **Buat Master Trainer.** Buka alamat aplikasinya (`https://elev-up-manager.<nama-akun>.workers.dev`), isi `SETUP_KEY`, ID (misalnya `MT-01`), nama, dan password.
+5. **Hapus `SETUP_KEY`** dari Cloudflare setelah berhasil. Pasang lagi hanya kalau perlu pemulihan (lihat bawah).
+
+Menu di dashboard Cloudflare bisa berganti nama, tapi alurnya sama.
+
+## Pindahkan data dari versi Claude
+
+0. Kalau punya file `Elev-Up_store_trainer_awal.json`, pulihkan **lebih dulu** lewat menu yang sama di versi baru. Isinya daftar Store Trainer per outlet, yang sengaja tidak ditaruh di kode.
+1. Di versi lama: *Pengaturan → Data & Developer → Unduh backup (JSON)*.
+2. Di versi baru: *Pengaturan → Data & Developer → Pulihkan dari backup*.
+3. PDF dan gambar materi tidak ikut di backup, jadi unggah ulang. Password lama tidak ikut; semua orang membuat password baru.
+4. Setelah pindah, berhenti memakai versi lama supaya data tidak terpecah dua.
+
+## Undang crew
+
+*Pengaturan → Akun Login* → pilih outlet → **Buat kode**. Kirim kode langsung ke orangnya. Mereka membuka alamat aplikasi, memilih **Aktifkan akun**, lalu membuat password sendiri. Kode berlaku 14 hari dan sekali pakai. Lupa password: klik **Reset** di halaman yang sama.
+
+Pasang di HP: Android/Chrome lewat tombol *Pasang aplikasi*; iPhone lewat Safari → Bagikan → *Tambah ke Layar Utama*.
+
+## Mengubah aplikasi
+
+Ubah file di GitHub (folder `web/` untuk tampilan, `src/` untuk server). Cloudflare menayangkan versi baru otomatis, dan semua HP mendapat tulisan **"Versi baru tersedia — Muat ulang"**. Kalau versi baru bermasalah, kembalikan lewat tab *Deployments* di Cloudflare.
+
+Folder `dist/` dibuat otomatis, jangan diedit. Menjalankan di komputer sendiri: `npm install`, buat file `.dev.vars` berisi `SETUP_KEY=...`, lalu `npm run dev`. Tes server: `npm test`.
+
+## Kalau ada masalah
+
+- **Master Trainer lupa password dan tidak ada Master Trainer lain:** pasang lagi `SETUP_KEY`, buka alamat aplikasi dengan akhiran `/?setup`, isi ID yang sama dengan password baru, lalu hapus lagi `SETUP_KEY`.
+- **Data terhapus tidak sengaja:** D1 punya *Time Travel* untuk kembali ke titik mana pun dalam 7 hari terakhir (paket gratis). Tetap unduh backup JSON tiap minggu.
+
+## Batas paket gratis Cloudflare (dicek Desember 2026)
+
+100.000 permintaan/hari · database maksimal 500 MB · 5 juta baris dibaca/hari · 100.000 baris ditulis/hari. Tiap data yang disimpan memakan sekitar 6 baris tulis karena ikut mengisi indeks. PDF dan gambar disimpan di database yang sama (maks. 20 MB per file), jadi kompres PDF besar atau pakai tautan Google Slides.
+
+## Yang perlu diketahui
+
+- Saat offline, data terakhir tetap bisa dilihat, tapi perubahan tidak bisa disimpan.
+- Salinan data tersimpan di HP sampai pengguna menekan **Keluar**. Di HP bersama, selalu tekan Keluar.
+- Data orang lain muncul paling lambat sekitar 45 detik, atau saat aplikasi dibuka lagi.

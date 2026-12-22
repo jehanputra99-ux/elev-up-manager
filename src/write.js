@@ -1,0 +1,135 @@
+// Pemeriksaan tulis: setiap perubahan dicek ulang di server, apa pun yang dikirim HP.
+import { need, Fail, today } from './util.js';
+import { getDocs, queryDocs, save } from './db.js';
+
+const CATS = ['Mandatory', 'Generic & External', 'Outlet Technical', 'Certification'], BELTS = ['Putih', 'Kuning', 'Merah', 'Hitam'];
+const COLLS = ['sessions', 'staff', 'certs', 'tna', 'att', 'outlets', 'inbox', 'audit', 'materi', 'quiz'];
+const S_STATUS = ['Terjadwal', 'Pending', 'Terverifikasi', 'Ditolak'], A_STATUS = ['Hadir', 'Izin', 'Tidak Hadir'];
+export const isId = (v) => typeof v === 'string' && /^[\w.-]{1,80}$/.test(v);
+const str = (v, max = 300) => typeof v === 'string' && v.length <= max;
+const opt = (v, max) => v == null || str(v, max);
+const date = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
+const num = (v, a, b) => typeof v === 'number' && v >= a && v <= b;
+const ids = (v) => Array.isArray(v) && v.length <= 1000 && v.every(isId);
+
+const SHAPE = {
+  sessions: (d) => str(d.title) && d.title.trim().length >= 3 && CATS.includes(d.category) && isId(d.outletId) && date(d.date) && num(d.durationHours, 0.25, 24) && S_STATUS.includes(d.status) && ids(d.expected)
+    && opt(d.batch, 40) && opt(d.trainerName) && opt(d.trainerLevel, 20) && opt(d.code, 40) && opt(d.proof, 100) && opt(d.notes, 2000) && opt(d.materiId, 80) && (d.presentations == null || Array.isArray(d.presentations)),
+  att: (d) => isId(d.sid) && isId(d.staffId) && d.id === d.sid + '__' + d.staffId && A_STATUS.includes(d.status) && (d.score == null || (num(d.score, 0, 100) && d.status === 'Hadir')) && opt(d.checkIn, 40),
+  staff: (d) => str(d.name) && d.name.trim() && isId(d.outletId) && (d.belt == null || BELTS.includes(d.belt)) && opt(d.workType, 60) && opt(d.email) && (d.active == null || typeof d.active === 'boolean'),
+  certs: (d) => isId(d.staffId) && str(d.certType, 100) && date(d.issued) && date(d.expires) && opt(d.belt, 20),
+  tna: (d) => str(d.topic) && d.topic.trim().length >= 3 && isId(d.outletId) && ['Low', 'Medium', 'High'].includes(d.priority) && ['Pending', 'Approved', 'Rejected'].includes(d.status) && date(d.date),
+  outlets: (d) => str(d.name) && d.name.trim() && str(d.areaId, 40) && d.areaId && (d.storeTrainerIds == null || ids(d.storeTrainerIds)),
+  inbox: (d) => str(d.to, 100) && str(d.subject) && opt(d.body, 2000) && str(d.ts, 40),
+  audit: (d) => str(d.action) && opt(d.target) && opt(d.detail, 2000),
+  materi: (d) => str(d.title) && CATS.includes(d.category) && ['slide', 'pdf', 'link'].includes(d.type) && ['Published', 'Draft', 'Archived'].includes(d.status) && (d.slides == null || Array.isArray(d.slides)) && (!d.linkUrl || /^https:\/\//.test(d.linkUrl)),
+  quiz: (d) => CATS.includes(d.kategori) && str(d.pertanyaan, 3000) && str(d.jawaban, 20),
+};
+const LABEL = { sessions: 'Sesi', att: 'Presensi', staff: 'Crew', certs: 'Sertifikat', tna: 'TNA', outlets: 'Outlet', inbox: 'Pesan', audit: 'Audit', materi: 'Materi', quiz: 'Soal' };
+const trainers = (o) => (Array.isArray(o.storeTrainerIds) ? o.storeTrainerIds : o.storeTrainerId ? [o.storeTrainerId] : []);
+export const isTrainerOf = (o, id) => !!o && trainers(o).includes(id);
+
+export const write = async (db, me, ops) => {
+  need(me.role !== 'staff', 'Akunmu tidak bisa mengubah data ini.', 403);
+  need(Array.isArray(ops) && ops.length > 0 && ops.length <= 400, 'Permintaan tidak valid.');
+  const master = me.role === 'master_trainer', keys = [], seen = new Set();
+  const want = (c, id) => { const k = c + '/' + id; if (isId(id) && !seen.has(k)) { seen.add(k); keys.push([c, id]); } };
+  ops.forEach((o) => {
+    need(o && COLLS.includes(o.coll) && isId(o.id) && o.data && typeof o.data === 'object' && !Array.isArray(o.data), 'Permintaan tidak valid.');
+    want(o.coll, o.id);
+    if (o.coll === 'att') want('sessions', o.id.split('__')[0]);
+    if (o.coll === 'certs') want('staff', o.data.staffId);
+    if (o.data.outletId) want('outlets', o.data.outletId);
+  });
+  const cur = await getDocs(db, keys);
+  // salinan kerja: operasi berikutnya dalam satu kiriman melihat hasil operasi sebelumnya
+  const now = new Map(); cur.forEach((v, k) => now.set(k, v.deleted ? null : v.d));
+  const at = (c, id) => now.get(c + '/' + id) || null;
+  const out = new Map();
+  const put = (coll, id, d, idx) => { d = { ...d, id, _ts: Date.now() }; now.set(coll + '/' + id, d.deleted ? null : d); out.set(coll + '/' + id, { coll, id, d, ...idx }); };
+  let crew = null; const outletCrew = async () => (crew = crew || (await queryDocs(db, `coll = 'staff' AND outlet_id = ?`, me.outletId)).filter((r) => r.d.active !== false).map((r) => r.id));
+
+  for (const op of ops) {
+    const { coll, id } = op, prev = at(coll, id), stored = cur.get(coll + '/' + id), restore = master && op.restore === true;
+    if (coll === 'audit' && stored) { if (restore) continue; throw new Fail(403, 'Jejak audit tidak bisa diubah atau dihapus.'); }
+    if (op.base != null && !out.has(coll + '/' + id) && op.base !== (stored ? stored.seq : 0)) throw new Fail(409, `${LABEL[coll]} ini baru saja diubah orang lain. Data terbaru sudah dimuat, silakan ulangi.`);
+    let d = { ...op.data, id };
+    if (!master && stored && stored.deleted && coll !== 'att') throw new Fail(403, 'Data ini sudah dihapus Master Trainer.');
+
+    if (d.deleted) {
+      if (!stored) continue;
+      if (!master) {
+        const s = coll === 'att' && at('sessions', id.split('__')[0]);
+        need(s && s.outletId === me.outletId && ['Terjadwal', 'Ditolak'].includes(s.status), 'Hanya Master Trainer yang bisa menghapus data ini.', 403);
+      }
+      const o = stored.d; put(coll, id, { deleted: true }, { outlet: coll === 'att' ? (at('sessions', o.sid) || {}).outletId : o.outletId, staff: o.staffId, ref: coll === 'att' ? o.sid : null });
+      continue;
+    }
+
+    if (!master) d = await asTrainer(coll, d, prev);
+    need(SHAPE[coll](d), `${LABEL[coll]} ${id} tidak lengkap atau isinya tidak valid.`);
+
+    if (coll === 'sessions') {
+      const o = at('outlets', d.outletId); need(o, 'Outlet tidak ditemukan.'); d.areaId = o.areaId;
+      d.code = String(d.code || '').toUpperCase();
+      if (master && !restore && (!prev || prev.status !== d.status) && ['Terverifikasi', 'Ditolak'].includes(d.status)) { d.reviewedBy = me.name; d.reviewedAt = today(); }
+      put(coll, id, d, { outlet: d.outletId, ref: d.code });
+      // sesi pindah outlet: hak baca presensinya ikut pindah
+      if (prev && prev.outletId !== d.outletId) (await queryDocs(db, `coll = 'att' AND ref = ?`, id)).forEach((r) => { if (!out.has('att/' + r.id)) { cur.set('att/' + r.id, r); put('att', r.id, r.d, { outlet: d.outletId, staff: r.d.staffId, ref: id }); } });
+    } else if (coll === 'att') {
+      const s = at('sessions', d.sid); need(s, 'Sesi tidak ditemukan.');
+      put(coll, id, d, { outlet: s.outletId, staff: d.staffId, ref: d.sid });
+    } else if (coll === 'staff') {
+      need(at('outlets', d.outletId), 'Outlet tidak ditemukan.'); put(coll, id, d, { outlet: d.outletId });
+      if (prev && prev.outletId !== d.outletId) (await queryDocs(db, `coll = 'certs' AND staff_id = ?`, id)).forEach((r) => { if (!out.has('certs/' + r.id)) { cur.set('certs/' + r.id, r); put('certs', r.id, r.d, { outlet: d.outletId, staff: id }); } });
+    } else if (coll === 'certs') {
+      const s = at('staff', d.staffId); need(s, 'Crew tidak ditemukan.'); put(coll, id, d, { outlet: s.outletId, staff: d.staffId });
+    } else if (coll === 'tna') { need(at('outlets', d.outletId), 'Outlet tidak ditemukan.'); put(coll, id, d, { outlet: d.outletId }); }
+    else if (coll === 'materi') put(coll, id, d, { ref: d.status });
+    else if (coll === 'inbox') put(coll, id, restore ? d : { ...d, by: me.name, ts: new Date().toISOString() }, { ref: d.to });
+    else if (coll === 'audit') put(coll, id, restore ? { ...d, restored: true } : { ...d, by: me.name, byId: me.id, role: me.role, ts: new Date().toISOString() }, { staff: restore ? d.byId : me.id });
+    else put(coll, id, d);
+  }
+
+  // Store Trainer hanya mengirim kolom yang memang boleh ia ubah; sisanya diambil dari data resmi.
+  async function asTrainer(coll, d, prev) {
+    const oid = me.outletId, no = (m) => { throw new Fail(403, m || 'Hanya Master Trainer yang bisa mengubah data ini.'); };
+    if (coll === 'audit') return d;
+    if (coll === 'inbox') { if (prev || !['role:master_trainer', 'outlet:' + oid].includes(d.to)) no(); return d; }
+    if (coll === 'tna') { if (prev) no(); return { id: d.id, topic: d.topic, outletId: oid, requesterId: me.id, requesterName: me.name, priority: d.priority, status: 'Pending', date: today() }; }
+    if (coll === 'att') {
+      const s = at('sessions', d.sid);
+      if (!s || s.outletId !== oid) no('Sesi ini bukan milik outletmu.');
+      if (!['Terjadwal', 'Ditolak'].includes(s.status)) no('Sesi sudah diajukan, presensinya terkunci.');
+      if (!s.expected.includes(d.staffId)) no('Orang ini tidak terdaftar di sesi.');
+      return { id: d.id, sid: d.sid, staffId: d.staffId, status: d.status, checkIn: d.checkIn || null, score: d.score == null ? null : d.score };
+    }
+    if (coll !== 'sessions') no();
+    if (!prev) {
+      const mine = await outletCrew();
+      return { id: d.id, title: d.title, category: d.category, outletId: oid, batch: ['Batch 1', 'Batch 2'].includes(d.batch) ? d.batch : 'Batch 1', date: d.date, durationHours: d.durationHours, trainerId: null, trainerName: d.trainerName,
+        trainerLevel: d.trainerLevel === 'Buddy' ? 'Buddy' : 'Store', code: d.code, status: 'Terjadwal', proof: d.proof, notes: d.notes, materiId: d.materiId || null, expected: (Array.isArray(d.expected) ? d.expected : []).filter((x) => mine.includes(x)), createdBy: me.name };
+    }
+    if (prev.outletId !== oid) no('Sesi ini bukan milik outletmu.');
+    if (prev.status === 'Terverifikasi') no('Sesi sudah terverifikasi dan tidak bisa diubah.');
+    const next = { ...prev, materiId: isId(d.materiId) ? d.materiId : null };
+    if (Array.isArray(d.presentations)) next.presentations = d.presentations.slice(-10).map((p) => ({ at: String(p.at || '').slice(0, 40), by: me.name, materiId: String(p.materiId || '').slice(0, 80), title: String(p.title || '').slice(0, 300), version: +p.version || 0, viewed: +p.viewed || 0, total: +p.total || 0, seconds: +p.seconds || 0 }));
+    if (d.status !== prev.status) {
+      if (d.status !== 'Pending') no('Status ini hanya bisa diubah Master Trainer.');
+      need(prev.date <= today(), 'Sesi belum berlangsung.');
+      const rows = new Map((await queryDocs(db, `coll = 'att' AND ref = ?`, d.id)).map((r) => [r.id, r.d]));
+      out.forEach((w) => { if (w.coll === 'att') rows.set(w.id, w.d); });
+      need([...rows.values()].some((r) => !r.deleted && r.sid === d.id && r.status === 'Hadir'), 'Belum ada peserta Hadir. Isi presensi dulu.');
+      Object.assign(next, { status: 'Pending', submittedBy: me.name, submittedAt: today(), rejectReason: null });
+    }
+    return next;
+  }
+
+  const codes = [...out.values()].filter((w) => w.coll === 'sessions' && !w.d.deleted && w.ref && !(cur.get('sessions/' + w.id) || { d: {} }).d.code);
+  if (codes.length) {
+    const dup = await db.prepare(`SELECT 1 FROM json_each(?1) j CROSS JOIN docs d ON d.coll = 'sessions' AND d.ref = json_extract(j.value, '$[0]') AND d.id <> json_extract(j.value, '$[1]') WHERE d.deleted = 0 LIMIT 1`).bind(JSON.stringify(codes.map((w) => [w.ref, w.id]))).first();
+    need(!dup, 'Kode sesi bentrok, coba simpan lagi.', 409);
+  }
+  const checks = [...new Map([...keys.map(([c, id]) => [c + '/' + id, [c, id]]), ...[...out.values()].map((w) => [w.coll + '/' + w.id, [w.coll, w.id]])]).entries()].map(([k, [c, id]]) => [c, id, (cur.get(k) || { seq: 0 }).seq]);
+  return save(db, [...out.values()], checks);
+};

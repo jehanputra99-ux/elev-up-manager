@@ -1,0 +1,207 @@
+/* Elev-Up Manager — app: identity, router, navigation, charts, boot */
+(function () {
+  const EU = window.EU;
+  const { esc, Store } = EU;
+  const V = EU.views;
+  let activeView = 'home';
+  const charts = {};
+
+  // ------------------------------------------------------------------ charts
+  EU.chart = (key, canvasId, cfg) => {
+    const el = document.getElementById(canvasId);
+    if (!el || !window.Chart) return;
+    charts[key] = new Chart(el, cfg);
+  };
+  const destroyCharts = () => { Object.values(charts).forEach((c) => { try { c.destroy(); } catch (e) {} }); Object.keys(charts).forEach((k) => delete charts[k]); };
+  EU.chartOpts = ({ legend, yTitle, xTitle }) => ({
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: legend ? { position: 'top', labels: { boxWidth: 10, font: { size: 11, family: "Satoshi, 'DM Sans', system-ui, sans-serif" } } } : { display: false } },
+    scales: {
+      y: { beginAtZero: true, ticks: { precision: 0 }, title: yTitle ? { display: true, text: yTitle, font: { size: 11, weight: '600' } } : undefined },
+      x: { grid: { display: false }, title: xTitle ? { display: true, text: xTitle, font: { size: 11, weight: '600' } } : undefined },
+    },
+  });
+
+  // ------------------------------------------------------------------ views registry
+  const VIEWS = {
+    home: { t: 'BERANDA', s: () => (EU.state.role === 'master_trainer' ? 'Ringkasan Nasional • Master Trainer' : 'Ringkasan Outlet • ' + (EU.state.user.subtitle || '')), r: () => V.home(), i: () => V.homeInit(), roles: ['master_trainer', 'store_trainer'] },
+    tna: { t: 'KEBUTUHAN TRAINING (TNA)', s: () => 'Pengajuan kebutuhan training dari outlet', r: () => V.tna(), roles: ['master_trainer', 'store_trainer'] },
+    plan_annual: { t: 'RENCANA TRAINING TAHUNAN', s: () => 'Rencana pelatihan tahunan dari data sesi', r: () => V.planAnnual(), roles: ['master_trainer', 'store_trainer'] },
+    plan_monthly: { t: 'KALENDER TRAINING', s: () => 'Kalender training bulanan • maksimal 2 batch per bulan', r: () => V.planMonthly(), roles: ['master_trainer', 'store_trainer', 'staff'] },
+    attendance_mandatory: { t: 'ABSENSI TRAINING WAJIB', s: () => 'Rekap peserta • detail absensi', r: () => V.attendance('Mandatory'), i: () => V.attendanceInit('Mandatory'), roles: ['master_trainer', 'store_trainer'] },
+    attendance_generic: { t: 'ABSENSI TRAINING UMUM & EKSTERNAL', s: () => 'Rekap peserta • detail absensi', r: () => V.attendance('Generic & External'), i: () => V.attendanceInit('Generic & External'), roles: ['master_trainer', 'store_trainer'] },
+    attendance_technical: { t: 'ABSENSI TRAINING TEKNIS OUTLET', s: () => 'Rekap peserta • detail absensi', r: () => V.attendance('Outlet Technical'), i: () => V.attendanceInit('Outlet Technical'), roles: ['master_trainer', 'store_trainer'] },
+    attendance_certification: { t: 'SERTIFIKASI & SABUK CREW', s: () => 'Putih → Kuning → Merah → Hitam & sertifikasi', r: () => V.certification(), roles: ['master_trainer', 'store_trainer'] },
+    hour_staff: { t: 'JAM TRAINING CREW', s: () => 'Jam training & skor asesmen per crew', r: () => V.staffHours(), roles: ['master_trainer', 'store_trainer'] },
+    hour_trainer: { t: 'PERFORMA TRAINER', s: () => 'Performa 3 level trainer Bagi Kopi', r: () => V.trainer(), i: () => V.trainerInit(), roles: ['master_trainer', 'store_trainer'] },
+    materi: { t: 'MATERI TRAINING', s: () => (EU.state.role === 'master_trainer' ? 'Pustaka materi • upload, terbitkan, pantau pemakaian' : 'Presentasikan materi dari Master Trainer'), r: () => V.materi(), roles: ['master_trainer', 'store_trainer'] },
+    materi_edit: { t: 'EDITOR MATERI', s: () => 'Susun slide, unggah PDF, atau tautkan deck', r: () => V.materiEdit(), roles: ['master_trainer'] },
+    report: { t: 'LAPORAN & EXPORT', s: () => 'Export data, sumber data & jejak audit', r: () => V.report(), roles: ['master_trainer', 'store_trainer'] },
+    master_editor: { t: 'PENGATURAN', s: () => 'Outlet, crew, data & developer, undang massal & akun login', r: () => V.masterEditor(), i: () => { if (EU.ui.masterTab === 'access') V.me_accessInit(); }, roles: ['master_trainer'] },
+    quiz_bank: { t: 'BANK SOAL POST-TEST', s: () => 'Kerangka soal per kategori, topik & level', r: () => V.quizBank(), roles: ['master_trainer'] },
+    belts: { t: 'SABUK CREW', s: () => 'Sabuk seluruh crew • terbuka untuk semua', r: () => V.belts(), roles: ['master_trainer', 'store_trainer', 'staff'] },
+    staff_dashboard: { t: 'BERANDA SAYA', s: () => 'Portal Crew • ' + (EU.state.user.subtitle || ''), r: () => V.staffDashboard(), roles: ['staff'] },
+    staff_schedule: { t: 'JADWAL TRAINING', s: () => 'Jadwal training outlet', r: () => V.planMonthly(), roles: ['staff'] },
+    staff_checkin: { t: 'ABSEN & POST-TEST', s: () => 'Absen pakai kode sesi & kerjakan post-test', r: () => V.staffCheckin(), roles: ['staff'] },
+    staff_certificate: { t: 'SERTIFIKAT SABUK SAYA', s: () => 'Sertifikat sabuk crew', r: () => V.staffCertificate(), roles: ['staff'] },
+  };
+  const homeFor = (role) => (role === 'staff' ? 'staff_dashboard' : 'home');
+
+  // ------------------------------------------------------------------ navigation
+  const navBtn = (v, label, icon) => `<button onclick="EU.go('${v}')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left font-bold tracking-wide transition ${activeView === v ? 'nav-active' : 'hover:bg-white/10'}">${icon}<span>${label}</span></button>`;
+  const sub = (v, label) => `<button onclick="EU.go('${v}')" class="w-full text-left px-3 py-1.5 rounded-lg text-[12px] transition ${activeView === v ? 'subnav-active' : 'text-white/80 hover:text-white hover:bg-white/10'}">${label}</button>`;
+  // grup menu bisa dibuka-tutup (accordion); status disimpan di browser, grup halaman aktif selalu terbuka
+  let navOpen = {};
+  try { navOpen = JSON.parse(localStorage.getItem('eu_nav_open') || '{}') || {}; } catch (e) {}
+  const chev = '<svg class="bk-chev w-4 h-4 ml-auto shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>';
+  const grp = (label, icon, items) => {
+    const key = label.replace(/\W+/g, '_'), hasActive = items.includes('subnav-active');
+    const open = typeof navOpen[key] === 'boolean' ? navOpen[key] : hasActive;
+    return `<div class="pt-1 bk-grp ${open ? 'open' : ''}" data-grp="${key}"><button onclick="EU.toggleNavGroup('${key}')" aria-expanded="${open}" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left font-bold tracking-wide text-white/95 transition hover:bg-white/10 ${hasActive && !open ? 'nav-active' : ''}">${icon}<span>${label}</span>${chev}</button>
+      <div class="bk-grp-body"><div><div class="pl-9 space-y-0.5 pt-0.5 pb-1">${items}</div></div></div></div>`;
+  };
+  EU.toggleNavGroup = (key) => {
+    const el = document.querySelector(`.bk-grp[data-grp="${key}"]`); if (!el) return;
+    const open = !el.classList.contains('open');
+    el.classList.toggle('open', open); el.querySelector('button').setAttribute('aria-expanded', open);
+    el.querySelector('button').classList.toggle('nav-active', !open && !!el.querySelector('.subnav-active'));
+    navOpen[key] = open; try { localStorage.setItem('eu_nav_open', JSON.stringify(navOpen)); } catch (e) {}
+  };
+  function renderSidebar() {
+    const I = EU.icons, nav = EU.$('sidebar-nav'), role = EU.state.role;
+    if (role === 'staff') { nav.innerHTML = navBtn('staff_dashboard', 'BERANDA SAYA', I.home) + navBtn('staff_schedule', 'JADWAL TRAINING', I.cal) + navBtn('staff_checkin', 'ABSEN &amp; POST-TEST', I.users) + navBtn('staff_certificate', 'SERTIFIKAT SABUK', I.report) + navBtn('belts', 'SABUK CREW', I.users); return; }
+    if (role === 'none') { nav.innerHTML = ''; return; }
+    nav.innerHTML = navBtn('home', 'BERANDA', I.home) + navBtn('tna', 'KEBUTUHAN TRAINING', I.tna)
+      + grp('JADWAL TRAINING', I.cal, sub('plan_annual', 'Rencana Tahunan') + sub('plan_monthly', 'Kalender Training'))
+      + grp('ABSENSI TRAINING', I.users, sub('attendance_mandatory', 'Wajib') + sub('attendance_generic', 'Umum &amp; Eksternal') + sub('attendance_technical', 'Teknis Outlet') + sub('attendance_certification', 'Sertifikasi Sabuk'))
+      + navBtn('materi', 'MATERI TRAINING', I.book)
+      + (role === 'master_trainer' ? navBtn('quiz_bank', 'BANK SOAL', I.tna) : '')
+      + grp('JAM TRAINING', I.clock, sub('hour_staff', 'Jam Training Crew') + sub('hour_trainer', 'Performa Trainer'))
+      + navBtn('belts', 'SABUK CREW', I.users)
+      + `<div class="pt-1">${navBtn('report', 'LAPORAN', I.report)}</div>`
+      + (role === 'master_trainer' ? `<div class="pt-2 mt-2 border-t border-white/15">${navBtn('master_editor', 'PENGATURAN', I.gear)}</div>` : '');
+  }
+  EU.go = (v) => {
+    activeView = v;
+    try { history.replaceState(null, '', '#' + v.replace(/_/g, '-')); } catch (e) {}
+    EU.toggleSidebar(false); EU.render();
+    window.scrollTo(0, 0); // halaman baru selalu mulai dari atas
+  };
+  EU.toggleSidebar = (open) => { EU.$('sidebar').classList.toggle('-translate-x-full', !open); EU.$('mobile-backdrop').classList.toggle('hidden', !open); };
+
+  // ------------------------------------------------------------------ hero halaman (blok warna brand + logogram)
+  const HERO = {
+    home: ['Beranda', 'blue'], tna: ['Kebutuhan Training', 'orange'], plan_annual: ['Jadwal Training', 'orange'], plan_monthly: ['Jadwal Training', 'orange'],
+    attendance_mandatory: ['Absensi', 'blue'], attendance_generic: ['Absensi', 'blue'], attendance_technical: ['Absensi', 'blue'], attendance_certification: ['Absensi', 'yellow'],
+    hour_staff: ['Jam Training', 'navy'], hour_trainer: ['Jam Training', 'navy'], materi: ['Materi Training', 'orange'], materi_edit: ['Materi Training', 'orange'],
+    report: ['Laporan', 'ink'], belts: ['Sabuk Crew', 'yellow'], quiz_bank: ['Materi Training', 'orange'], master_editor: ['Pengaturan', 'navy'], staff_dashboard: ['Portal Crew', 'blue'], staff_schedule: ['Portal Crew', 'orange'], staff_checkin: ['Portal Crew', 'blue'], staff_certificate: ['Portal Crew', 'yellow'],
+  };
+  const TONE = {
+    blue: { bg: '#0076F9', to: '#0059BA', fg: '#FFFFFF', shape: 'rgba(0,45,110,.28)', dot: '#FFFFFF' },
+    orange: { bg: '#F47920', to: '#D9661A', fg: '#FFFFFF', shape: 'rgba(120,58,12,.26)', dot: '#FFFFFF' },
+    yellow: { bg: '#EFB918', to: '#E0A912', fg: '#191919', shape: 'rgba(107,80,0,.16)', dot: '#FFFFFF' },
+    navy: { bg: '#003A8D', to: '#002D6E', fg: '#FFFFFF', shape: 'rgba(0,118,249,.30)', dot: '#FFFFFF' },
+    ink: { bg: '#2A2B2D', to: '#191919', fg: '#FFFFFF', shape: 'rgba(255,255,255,.07)', dot: '#FFFFFF' },
+  };
+  const ACR = { Tna: 'TNA', Hr: 'HR', Hs: 'HS', Ahs: 'AHS', Csv: 'CSV', Pdf: 'PDF' };
+  const pretty = (t) => t.toLowerCase().replace(/(^|[\s(&-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Tna|Hr|Hs|Ahs|Csv|Pdf)\b/g, (m) => ACR[m]);
+  EU.hero = (key, def) => {
+    const h = HERO[key]; if (!h) return '';
+    const t = TONE[h[1]];
+    try { EU.$('main-content').style.setProperty('--accent', h[1] === 'ink' ? '#191919' : t.bg); } catch (e) {}
+    return `<section class="bk-hero relative overflow-hidden rounded-3xl mb-6 px-6 py-6 sm:px-9 sm:py-8" style="background:linear-gradient(115deg, ${t.bg} 0%, ${t.bg} 45%, ${t.to} 100%);color:${t.fg}">
+      <div class="absolute inset-0 pointer-events-none" style="background-image:${EU.housePattern(t.dot, 0.07, 22)};background-size:${EU.housePatternSize(22)};-webkit-mask-image:linear-gradient(90deg,#000 0%,rgba(0,0,0,.35) 70%);mask-image:linear-gradient(90deg,#000 0%,rgba(0,0,0,.35) 70%)"></div>
+      ${EU.house(t.shape, 'absolute pointer-events-none hidden md:block w-[92px] right-[calc(5%+168px)] -bottom-[14px]')}
+      ${EU.house(t.shape, 'absolute pointer-events-none w-[130px] sm:w-[170px] right-[5%] -bottom-[28px]')}
+      <div class="relative max-w-2xl">
+        <div class="text-[10.5px] font-bold tracking-[.22em] uppercase" style="opacity:.9">${esc(h[0])}</div>
+        <h1 class="mt-1.5 text-[26px] sm:text-[34px] font-bold leading-[1.05]">${esc(pretty(def.t))}</h1>
+        <p class="mt-2 text-[14px] leading-snug" style="font-family:'Lora',Georgia,serif;opacity:.95">${esc(def.s())}</p>
+      </div></section>`;
+  };
+
+  // ------------------------------------------------------------------ render
+  let pending = null;
+  EU.render = () => {
+    destroyCharts();
+    const role = EU.state.role, st = EU.state;
+    const def = VIEWS[activeView];
+    if (role !== 'none' && (!def || !def.roles.includes(role))) activeView = homeFor(role);
+    renderSidebar();
+    const mc = EU.$('main-content');
+    const u = st.user;
+    EU.$('profile-name').textContent = u.name; EU.$('profile-role').textContent = u.subtitle; EU.$('profile-avatar').textContent = u.initials;
+    const pill = EU.$('mode-pill');
+    pill.textContent = Store.offline ? 'OFFLINE' : 'ONLINE';
+    pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold ' + (Store.offline ? 'bg-amber-100 text-amber-700' : 'hidden sm:inline-block bg-emerald-100 text-emerald-700');
+    pill.title = Store.offline ? 'Menampilkan data terakhir. Perubahan tidak bisa disimpan.' : 'Tersambung ke server';
+    EU.$('logout-btn').classList.toggle('hidden', !EU.authId);
+    EU.$('pw-btn').classList.toggle('hidden', !EU.authId);
+    if (role === 'none') { mc.innerHTML = ''; return; }
+    const d = VIEWS[activeView];
+    EU.$('topbar-title').textContent = d.t; EU.$('topbar-subtitle').textContent = d.s();
+    const heroHtml = EU.hero(activeView, d);
+    EU.$('topbar-title').parentElement.classList.toggle('hidden', !!heroHtml);
+    try { mc.innerHTML = heroHtml + (EU.sampleBanner ? EU.sampleBanner() : '') + d.r(); if (d.i) d.i(); EU.hydrateFiles(mc); } catch (e) { console.error(e); mc.innerHTML = `<div class="p-6 bg-white rounded-2xl text-sm text-bkRed">Terjadi kesalahan render: ${esc(e.message)}</div>`; }
+    EU.updateInboxBadge();
+  };
+  // Re-render saat data berubah, kecuali pengguna sedang mengetik di kolom input halaman
+  EU.onStoreChange = () => {
+    clearTimeout(pending);
+    pending = setTimeout(() => {
+      if (!EU.booted) return;
+      applyAccount();
+      if (activeView === 'materi_edit' || EU.$('presenter').childElementCount) { EU.updateInboxBadge(); return; }
+      const a = document.activeElement;
+      const typing = a && a.tagName === 'INPUT' && ['text', 'search', 'number', 'date'].includes(a.type) && !EU.modalOpen() && EU.$('main-content').contains(a);
+      if (typing) { EU.updateInboxBadge(); return; }
+      EU.render();
+    }, 60);
+  };
+
+  // ------------------------------------------------------------------ akun & peran (ditentukan server)
+  const ini = (n) => String(n || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  function applyAccount() {
+    const me = Store.me, st = EU.state; if (!me) return;
+    const o = me.outletId && EU.outlet(me.outletId), s = EU.staffById(me.id), was = st.role;
+    st.role = me.role; st.outletId = me.outletId || null; st.staffId = me.role === 'master_trainer' ? null : me.id;
+    st.user = { name: me.name, initials: ini(me.name), subtitle: me.role === 'master_trainer' ? 'Master Trainer • Pengelola & Developer' : me.role === 'store_trainer' ? 'Store Trainer — ' + (o ? o.name : '') : `${(s && s.workType) || 'Crew'} — ${o ? o.name : ''}` };
+    if (me.role !== 'master_trainer') st.filters.area = o ? o.areaId : 'ALL'; else if (was !== me.role) st.filters.area = 'ALL';
+    EU.authId = me.id;
+  }
+  EU.authId = null;
+  EU.enter = async (me, areas, snap) => { // dipanggil setelah login atau saat aplikasi dibuka
+    EU.ui.hoursOutlet = 'ALL'; EU.ui.hoursQ = ''; EU.ui.draft = null;
+    await Store.start(me, areas, snap); if (!Store.me) return;
+    applyAccount(); const h = (location.hash || '').slice(1).replace(/-/g, '_');
+    activeView = VIEWS[h] && VIEWS[h].roles.includes(me.role) ? h : homeFor(me.role);
+    EU.booted = true; EU.$('boot').classList.add('hidden'); EU.hideLogin(); EU.go(activeView);
+  };
+  EU.leave = async (msg) => {
+    Store.stop(); EU.booted = false; EU.authId = null; EU.state.role = 'none'; EU.closeModal(); EU.toggleInbox(false); if (EU.$('presenter').childElementCount) EU.closePresenter();
+    EU.$('main-content').innerHTML = ''; EU.$('sidebar-nav').innerHTML = ''; await Store.forget(); // hapus salinan data dari HP
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    EU.showLogin(); if (msg) EU.toast(msg, 'warning');
+  };
+  EU.logout = async () => { await Store.idle(); try { await EU.api('logout', {}); } catch (e) { if (e.offline) return EU.toast('Butuh internet untuk keluar.', 'warning'); } EU.leave(); };
+
+  // ------------------------------------------------------------------ boot
+  EU.booted = false;
+  async function boot() {
+    if (window.Chart) Chart.defaults.font.family = "'DM Sans', system-ui, sans-serif";
+    Store.onChange = EU.onStoreChange;
+    Store.onAccount = () => { applyAccount(); if (EU.booted) EU.render(); };
+    Store.onWriteError = (e) => EU.toast(e.message, 'error');
+    Store.onExpired = () => { if (Store.me) EU.leave('Sesi login berakhir. Silakan masuk lagi.'); };
+    const snap = await Store.snapshot();
+    try {
+      const r = await EU.api('me'); await EU.enter(r.me, r.areas, snap);
+    } catch (e) {
+      if (e.status === 401) { await Store.forget(); EU.$('boot').classList.add('hidden'); return EU.showLogin(); }
+      if (snap && snap.me) { Store.offline = true; return EU.enter(snap.me, snap.areas, snap); }
+      EU.$('boot').innerHTML = `<div class="text-sm p-6 text-center">${esc(e.offline ? 'Tidak bisa terhubung ke server. Cek internet kamu.' : e.message)}<br><button onclick="location.reload()" class="mt-4 px-5 py-2 rounded-full bg-white text-bkBlue font-bold text-xs">Coba lagi</button></div>`;
+    }
+  }
+  window.addEventListener('hashchange', () => { const h = (location.hash || '').slice(1).replace(/-/g, '_'); if (EU.booted && VIEWS[h] && h !== activeView) { activeView = h; EU.render(); } });
+  window.addEventListener('DOMContentLoaded', boot);
+})();
