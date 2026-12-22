@@ -48,7 +48,7 @@
           <tbody class="divide-y divide-slate-200">${todo.length ? todo.map((s) => `<tr class="hover:bg-blue-50/40">
             <td class="px-4 py-3 font-semibold">${esc(s.title)}</td>
             <td class="px-4 py-3 text-slate-600">${esc(s.areaId)} • ${esc(EU.outletName(s.outletId))} • ${esc(s.batch)}</td>
-            <td class="px-4 py-3 whitespace-nowrap text-slate-600">${EU.fmtDate(s.date)}</td>
+            <td class="px-4 py-3 whitespace-nowrap text-slate-600">${EU.when(s)}</td>
             <td class="px-4 py-3">${EU.statusBadge(s.status)}</td>
             <td class="px-4 py-3 text-center"><button onclick="EU.openSession('${s.id}')" class="px-3.5 py-1.5 rounded-full bg-bkBlue hover:bg-bkBlueDark text-white text-[11px] font-semibold whitespace-nowrap">Buka Sesi</button></td></tr>`).join('') : EU.empty('Semua training sudah diselesaikan.', 5)}</tbody></table></div>
       </div>
@@ -58,7 +58,7 @@
           <div class="space-y-3">${batches.map((b) => `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
             <div><div class="text-sm font-bold">${b.batch}</div><div class="text-[11px] text-slate-500">${b.sessions} sesi • ${b.scored} peserta dinilai</div></div>
             <div class="text-right"><div class="text-2xl font-extrabold text-bkBlue">${b.avg == null ? '-' : Math.round(b.avg)}</div><div class="text-[10px] text-slate-500">Rata-rata</div></div></div>`).join('')}</div></div>
-        <button onclick="EU.go('attendance')" class="mt-5 w-full py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-bkBlue text-xs font-bold">Buka Attendance Tracker</button>
+        <button onclick="EU.go('attendance')" class="mt-5 w-full py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-bkBlue text-xs font-bold">Buka Daftar Absensi</button>
       </div>
     </div>`;
   };
@@ -101,7 +101,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><h2 class="text-sm font-bold tracking-wider uppercase">DETAIL ABSENSI</h2>
         <div class="no-print flex flex-wrap items-center gap-2">
           ${isMaster() ? `<button onclick="EU.openAddSession('${category}')" class="px-4 py-2 rounded-full bg-bkBlueLight hover:bg-bkBlue text-white text-xs font-semibold">+ Jadwalkan Sesi</button>` : ''}
-          <button onclick="EU.exportSessions('${category}')" class="px-4 py-2 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold">Export CSV</button>
+          <button onclick="EU.exportSessions('${category}')" class="px-4 py-2 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold">Unduh CSV</button>
         </div></div>
       <div class="no-print flex flex-wrap gap-2 mb-4" role="group" aria-label="Status sesi">
         ${[['ALL', 'Semua Status'], ['TODO', 'Belum Selesai'], ['Terjadwal', 'Terjadwal'], ['Ditolak', 'Dikembalikan'], ['Terverifikasi', 'Selesai']].map(([k, l]) => `<button type="button" onclick="EU.ui.attStatus='${k}'; EU.render()" aria-pressed="${st === k}" class="bk-chip ${st === k ? 'on' : ''}">${l}</button>`).join('')}
@@ -113,7 +113,7 @@
           return `<tr class="hover:bg-blue-50/40">
             <td class="px-4 py-3.5 font-semibold">${esc(r.title)}${category ? '' : `<div class="text-[10px] font-medium text-slate-500">${esc(EU.cat(r.category))}</div>`}</td><td class="px-4 py-3.5 text-slate-700">${esc(r.trainerName)}<div class="text-[10px] text-slate-400">${esc(r.trainerLevel)}</div></td>
             <td class="px-4 py-3.5"><div class="font-bold">${esc(r.areaId)}</div><div class="text-[11px] text-slate-500">Bagi Kopi ${esc(EU.outletName(r.outletId))}</div></td>
-            <td class="px-4 py-3.5 text-center whitespace-nowrap">${esc(r.batch)}</td><td class="px-4 py-3.5 text-center whitespace-nowrap">${EU.fmtDate(r.date)}</td>
+            <td class="px-4 py-3.5 text-center whitespace-nowrap">${esc(r.batch)}</td><td class="px-4 py-3.5 text-center whitespace-nowrap">${EU.when(r)}</td>
             <td class="px-4 py-3.5 text-center font-bold text-bkBlue">${EU.isRecorded(r) ? `${k.attended}/${k.expected}` : `<span class="text-slate-400 font-medium">–/${k.expected}</span>`}</td>
             <td class="px-4 py-3.5 text-center">${EU.statusBadge(r.status)}</td>
             <td class="px-4 py-3.5 text-center"><button onclick="EU.openSession('${r.id}')" class="p-1.5 rounded-lg hover:bg-blue-100" title="Lihat detail">${EU.icons.report}</button></td></tr>`;
@@ -149,10 +149,10 @@
   };
 
   EU.exportSessions = (category) => {
-    const rows = [['ID', 'Judul Training', 'Kategori', 'Trainer', 'Level Trainer', 'Area', 'Outlet', 'Batch', 'Tanggal', 'Durasi (jam)', 'Hadir', 'Terjadwal', 'Rata-rata Skor', 'Status']];
+    const rows = [['ID', 'Judul Training', 'Kategori', 'Trainer', 'Level Trainer', 'Area', 'Outlet', 'Batch', 'Tanggal', 'Jam Mulai', 'Durasi (jam)', 'Hadir', 'Terjadwal', 'Rata-rata Skor', 'Status']];
     EU.sessions({ category }).forEach((r) => {
       const k = EU.sessionStats(r);
-      rows.push([r.id, r.title, r.category, r.trainerName, r.trainerLevel, r.areaId, EU.outletName(r.outletId), r.batch, r.date, r.durationHours, EU.isRecorded(r) ? k.attended : '', k.expected, k.avgScore == null ? '' : EU.round(k.avgScore, 1), EU.statusLabel(r.status)]);
+      rows.push([r.id, r.title, r.category, r.trainerName, r.trainerLevel, r.areaId, EU.outletName(r.outletId), r.batch, r.date, r.startTime || '', r.durationHours, EU.isRecorded(r) ? k.attended : '', k.expected, k.avgScore == null ? '' : EU.round(k.avgScore, 1), EU.statusLabel(r.status)]);
     });
     EU.exportCSV(`attendance_${(category || 'semua').replace(/\W+/g, '_').toLowerCase()}.csv`, rows);
   };
@@ -171,16 +171,16 @@
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mb-4">
         <div class="p-3 bg-slate-50 rounded-xl border"><div class="text-slate-500">Area / Outlet</div><div class="font-bold mt-0.5">${esc(s.areaId)} • ${esc(EU.outletName(s.outletId))}</div></div>
         <div class="p-3 bg-slate-50 rounded-xl border"><div class="text-slate-500">Trainer</div><div class="font-bold mt-0.5">${esc(s.trainerName)} <span class="font-normal text-slate-400">(${esc(s.trainerLevel)})</span></div></div>
-        <div class="p-3 bg-slate-50 rounded-xl border"><div class="text-slate-500">Tanggal / Batch / Durasi</div><div class="font-bold mt-0.5">${EU.fmtDate(s.date)} • ${esc(s.batch)} • ${s.durationHours} jam</div></div>
+        <div class="p-3 bg-slate-50 rounded-xl border"><div class="text-slate-500">Waktu</div><div class="font-bold mt-0.5">${EU.when(s)} • ${s.durationHours} jam</div>${isMaster() ? `<div class="text-slate-500">${esc(s.batch)}</div>` : ''}</div>
         <div class="p-3 bg-slate-50 rounded-xl border"><div class="text-slate-500">Status</div><div class="mt-0.5">${EU.statusBadge(s.status)}</div></div>
       </div>
-      <div class="text-xs text-slate-600 bg-blue-50/50 p-3 rounded-xl border border-blue-100 mb-3"><strong>${esc(EU.cat(s.category))}</strong> — ${esc(s.notes || '')}<br>Bukti: <strong>${esc(s.proof)}</strong>${showCode ? ` • Kode absen: <strong class="font-mono text-bkBlue">${esc(s.code)}</strong>` : ''}</div>
+      <div class="text-xs text-slate-600 bg-blue-50/50 p-3 rounded-xl border border-blue-100 mb-3"><strong>${esc(EU.cat(s.category))}</strong>${s.notes ? ` — ${esc(s.notes)}` : ''}${showCode ? `<br>Kode absen: <strong class="font-mono text-bkBlue">${esc(s.code)}</strong>` : ''}</div>
       ${showCode ? EU.sessionTools(s) : ''}
       ${s.status === 'Ditolak' ? `<div class="text-xs bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-xl mb-3"><strong>Dikembalikan oleh ${esc(s.reviewedBy || 'Master Trainer')}:</strong> ${esc(s.rejectReason || '-')}</div>` : ''}
       ${s.status === 'Terverifikasi' && (s.reviewedBy || s.submittedBy) ? `<div class="text-[11px] text-slate-500 mb-3">Diselesaikan oleh ${esc(s.reviewedBy || s.submittedBy)} pada ${EU.fmtDate(s.reviewedBy ? s.reviewedAt : s.submittedAt)}.</div>` : ''}
       ${EU.state.role === 'staff' ? '' : EU.sessionMateriBlock(s, (isMaster() || (isStoreTr() && s.outletId === EU.state.outletId)) && s.status !== 'Terverifikasi')}
       <div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full text-left text-xs">
-        <thead><tr class="bg-slate-100 font-bold"><th class="px-3 py-2">Peserta</th><th class="px-3 py-2">Jabatan</th><th class="px-3 py-2">Presensi</th><th class="px-3 py-2">Check-in</th>${showCode ? '<th class="px-3 py-2">Selfie</th>' : ''}<th class="px-3 py-2">Nilai Post-Test</th></tr></thead>
+        <thead><tr class="bg-slate-100 font-bold"><th class="px-3 py-2">Peserta</th><th class="px-3 py-2">Jabatan</th><th class="px-3 py-2">Kehadiran</th><th class="px-3 py-2">Jam Absen</th>${showCode ? '<th class="px-3 py-2">Selfie</th>' : ''}<th class="px-3 py-2">Nilai Post-Test</th></tr></thead>
         <tbody class="divide-y divide-slate-100">${rows.map((p) => { const r = att(p.id); const cur = r ? r.status : 'Belum Absen';
           // Sudah absen dengan foto (selfie crew, atau foto trainer kalau ia juga peserta): langsung Hadir, tidak ada yang perlu dipilih
           const own = (s.photos || []).filter((x) => x.byId === p.id).pop(), pic = r && r.photoId ? r.photoId : own && cur === 'Hadir' ? own.id : null, manual = edit && !pic;
@@ -192,7 +192,7 @@
           <td class="px-3 py-2">${r && r.score != null ? `<strong>${r.score}</strong>${edit && s.status !== 'Terverifikasi' ? ` <button type="button" onclick="EU.resetScore('${esc(r.id)}')" class="ml-1.5 text-[11px] font-semibold text-bkBlue underline">Ulangi</button>` : ''}` : '<span class="text-slate-500">Belum</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
     let foot = `<button onclick="EU.closeModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-200 hover:bg-slate-300">Tutup</button>`;
     if (edit && s.status !== 'Terverifikasi') foot += EU.btn('Selesaikan Training', `EU.finishSession('${s.id}')`);
-    if (isMaster()) foot = EU.btn('Edit Sesi', `EU.openRecord('sessions','${s.id}')`, 'bg-bkOrange text-white hover:opacity-90') + ' ' + foot;
+    if (isMaster()) foot = EU.btn(s.status === 'Terverifikasi' ? 'Edit Data' : 'Ubah Jadwal', `EU.openEditSession('${s.id}')`, 'bg-bkOrange text-white hover:opacity-90') + ' ' + foot;
     if (isMaster() && s.status === 'Terverifikasi') foot += EU.btn('Kembalikan ke Trainer…', `EU.openReject('${s.id}')`, 'bg-bkRed text-white hover:opacity-90');
     EU.openModal(s.title, body, `<div class="flex flex-wrap gap-2 justify-end">${foot}</div>`, true); EU.hydrateFiles(EU.$('modal-body'));
   };
@@ -240,59 +240,96 @@
   };
 
   // ------------------------------------------------------------ add / schedule session
-  EU.openAddSession = (defCat, pre) => { // hanya Master Trainer yang menjadwalkan; server juga menolaknya
-    if (!isMaster()) return;
-    pre = pre || {};
-    const outlets = EU.scopedOutlets();
-    const titles = [...new Set(Store.all('sessions').map((s) => s.title))].sort();
-    const defOutlet = pre.outletId || outlets[0].id;
-    // Trainer utama outlet; tanpa itu, pengguna sendiri
-    const trainerOf = (oid) => { const id = EU.trainerIds(EU.outlet(oid))[0], s = id && EU.staffById(id); return s ? s.name : ''; };
-    const defTrainer = trainerOf(defOutlet);
+  // Satu formulir untuk membuat dan mengubah jadwal. Hanya Master Trainer; server juga menolak yang lain.
+  const trainerOf = (oid) => { const id = EU.trainerIds(EU.outlet(oid))[0], s = id && EU.staffById(id); return s ? s.name : ''; }; // trainer utama outlet
+  const attended = (sid) => new Set(EU.attOfSession(sid).filter((a) => a.status).map((a) => a.staffId));
+  const pickList = (people, on, lock) => people.map((p) => `<label class="flex items-center gap-3 px-3 py-2.5 border-b border-slate-100 last:border-0 cursor-pointer"><input type="checkbox" value="${esc(p.id)}" ${on(p) ? 'checked' : ''} ${lock.has(p.id) ? 'disabled' : ''} class="w-4 h-4"><span class="flex-1 min-w-0"><span class="block font-semibold">${esc(p.name)}</span><span class="block text-[11px] text-slate-500">${esc(p.workType || '')}${lock.has(p.id) ? ' • sudah tercatat di absensi' : ''}</span></span></label>`).join('') || '<p class="p-3 text-slate-500">Outlet ini belum punya crew aktif.</p>';
+  const picked = () => [...document.querySelectorAll('#ns-people input:checked')].map((x) => x.value);
+  const count = () => { EU.$('ns-count').textContent = `${picked().length} dari ${document.querySelectorAll('#ns-people input').length} orang`; };
+  const sessionForm = (d, ses) => {
+    const outlets = EU.scopedOutlets(), titles = [...new Set(Store.all('sessions').map((s) => s.title))].sort(), lock = ses ? attended(ses.id) : new Set();
+    const crewOf = (oid) => { const l = EU.staffOfOutlet(oid).slice(); if (ses) ses.expected.forEach((id) => { const p = EU.staffById(id); if (p && !l.some((x) => x.id === id)) l.push(p); }); return l.sort((a, b) => a.name.localeCompare(b.name)); };
+    const mats = EU.materiPublished().map((m) => [m.id, `${m.title} (${EU.cat(m.category)})`]), old = d.materiId && !mats.some(([id]) => id === d.materiId) && Store.get('materi', d.materiId); if (old) mats.push([old.id, old.title]);
     const body = `<div class="space-y-3 text-xs">
-      ${EU.field('Judul Training', `<input id="ns-title" list="ns-titles" value="${esc(pre.title || '')}" class="${EU.inputCls}" placeholder="Contoh: Kalibrasi Espresso"><datalist id="ns-titles">${titles.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>`)}
-      <div class="grid grid-cols-2 gap-3">${EU.field('Kategori', `<select id="ns-cat" class="${EU.inputCls}">${EU.options(EU.catOpts(), defCat || 'Generic & External')}</select>`)}
-        ${EU.field('Batch', `<select id="ns-batch" class="${EU.inputCls}"><option>Batch 1</option><option>Batch 2</option></select>`)}</div>
-      <div class="grid grid-cols-2 gap-3">${EU.field('Outlet', `<select id="ns-outlet" class="${EU.inputCls}">${EU.options(outlets.map((o) => [o.id, `${o.areaId} — ${o.name}`]), defOutlet)}</select>`)}
-        ${EU.field('Tanggal', `<input id="ns-date" type="date" value="${pre.date || EU.today()}" class="${EU.inputCls}">`)}</div>
-      <div class="grid grid-cols-3 gap-3">${EU.field('Durasi (jam)', `<input id="ns-dur" type="number" min="1" max="12" value="2" class="${EU.inputCls}">`)}
-        ${EU.field('Trainer', `<input id="ns-trainer" value="${esc(defTrainer || EU.state.user.name)}" class="${EU.inputCls}">`)}
-        ${EU.field('Level Trainer', `<select id="ns-tlevel" class="${EU.inputCls}">${EU.options(['Master', 'Store', 'Buddy'], !defTrainer ? 'Master' : 'Store')}</select>`)}</div>
-      ${EU.field('Bukti Kehadiran', `<select id="ns-proof" class="${EU.inputCls}"><option>Kode Sesi</option><option>Foto Dokumentasi</option></select>`)}
-      ${EU.field('Materi training (opsional)', `<select id="ns-materi" class="${EU.inputCls}"><option value="">— Tanpa materi —</option>${EU.options(EU.materiPublished().map((m) => [m.id, `${m.title} (${m.category})`]))}</select>`)}
-      ${EU.field('Catatan', `<input id="ns-notes" class="${EU.inputCls}">`)}
-      <p class="text-[11px] text-slate-500">Peserta terjadwal = seluruh karyawan aktif outlet (${'<span id="ns-count"></span>'}). Sesi dibuat berstatus <strong>Terjadwal</strong>; di hari sesi, crew absen dengan selfie dan Store Trainer menjalankan trainingnya.</p></div>`;
-    EU.openModal('Jadwalkan Sesi Training', body, EU.btnCancel + EU.btn('Simpan', 'EU.saveNewSession()'));
-    const upd = () => { const o = EU.$('ns-outlet').value; EU.$('ns-count').textContent = EU.staffOfOutlet(o).length + ' orang'; };
+      ${EU.field('Judul Training', `<input id="ns-title" list="ns-titles" value="${esc(d.title || '')}" class="${EU.inputCls}" placeholder="Contoh: Kalibrasi Espresso"><datalist id="ns-titles">${titles.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>`)}
+      <div class="grid grid-cols-2 gap-3">${EU.field('Outlet', `<select id="ns-outlet" ${ses ? 'disabled' : ''} class="${EU.inputCls}">${EU.options(outlets.map((o) => [o.id, `${o.areaId} — ${o.name}`]), d.outletId)}</select>`)}
+        ${EU.field('Kategori', `<select id="ns-cat" class="${EU.inputCls}">${EU.options(EU.catOpts(), d.category)}</select>`)}</div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">${EU.field('Tanggal', `<input id="ns-date" type="date" value="${esc(d.date)}" ${lock.size ? 'disabled' : ''} class="${EU.inputCls}">`)}
+        ${EU.field('Jam mulai (WIB)', `<input id="ns-start" type="time" value="${esc(d.startTime || '')}" class="${EU.inputCls}">`)}
+        ${EU.field('Durasi (jam)', `<input id="ns-dur" type="number" min="0.5" max="12" step="0.5" value="${esc(d.durationHours)}" class="${EU.inputCls}">`)}</div>
+      ${lock.size ? '<p class="text-[11px] text-slate-500">Tanggal tidak bisa diubah karena sudah ada yang tercatat di absensi.</p>' : ''}
+      <div class="grid grid-cols-2 gap-3">${EU.field('Nama trainer', `<input id="ns-trainer" value="${esc(d.trainerName)}" class="${EU.inputCls}">`)}
+        ${EU.field('Jenis trainer', `<select id="ns-tlevel" class="${EU.inputCls}">${EU.options([['Master', 'Master Trainer'], ['Store', 'Store Trainer'], ['Buddy', 'Buddy']], d.trainerLevel)}</select>`)}</div>
+      ${EU.field('Materi (boleh dikosongkan)', `<select id="ns-materi" class="${EU.inputCls}"><option value="">Tanpa materi</option>${EU.options(mats, d.materiId)}</select>`)}
+      <details class="rounded-xl border border-slate-200" ${ses ? 'open' : ''}><summary class="px-3 py-2.5 cursor-pointer font-semibold">Peserta: <span id="ns-count"></span></summary><div id="ns-people" onchange="EU.nsCount()" class="max-h-56 overflow-y-auto border-t border-slate-200"></div></details>
+      <div class="grid grid-cols-2 gap-3">${EU.field('Batch asesmen', `<select id="ns-batch" class="${EU.inputCls}">${EU.options(['Batch 1', 'Batch 2'], d.batch)}</select>`)}
+        ${EU.field('Catatan', `<input id="ns-notes" value="${esc(d.notes || '')}" class="${EU.inputCls}">`)}</div>
+      <p class="text-[11px] text-slate-500">Setelah disimpan, Store Trainer dan peserta mendapat pemberitahuan di aplikasi.</p></div>`;
+    EU.openModal(ses ? 'Ubah Jadwal' : 'Jadwalkan Training', body, `<div class="flex flex-wrap gap-2 w-full justify-end">${ses ? EU.btn('Batalkan training', `EU.cancelSession('${esc(ses.id)}')`, 'bg-bkRed text-white hover:opacity-90 mr-auto') : ''}${EU.btnCancel}${EU.btn('Simpan', ses ? `EU.saveSessionEdit('${esc(ses.id)}')` : 'EU.saveNewSession()')}</div>`);
+    const fill = () => { EU.$('ns-people').innerHTML = pickList(crewOf(EU.$('ns-outlet').value), (p) => !ses || ses.expected.includes(p.id), lock); count(); };
     let autoName = EU.val('ns-trainer');
     EU.$('ns-outlet').onchange = () => {
-      upd();
-      if (EU.val('ns-trainer') !== autoName) return; // sudah diketik manual: jangan ditimpa
-      const t = trainerOf(EU.$('ns-outlet').value);
-      EU.$('ns-trainer').value = autoName = t || EU.state.user.name;
-      EU.$('ns-tlevel').value = !t ? 'Master' : 'Store';
+      fill(); if (EU.val('ns-trainer') !== autoName) return; // sudah diketik manual: jangan ditimpa
+      const t = trainerOf(EU.$('ns-outlet').value); EU.$('ns-trainer').value = autoName = t || EU.state.user.name; EU.$('ns-tlevel').value = t ? 'Store' : 'Master';
     };
-    upd();
+    fill();
+  };
+  EU.nsCount = count;
+  // Isi formulir yang sudah diperiksa, atau null (alasannya sudah ditampilkan)
+  const readForm = () => {
+    const bad = (m) => { EU.toast(m, 'warning'); return null; }, f = { title: EU.val('ns-title'), category: EU.val('ns-cat'), date: EU.val('ns-date'), startTime: EU.val('ns-start').slice(0, 5), durationHours: +EU.val('ns-dur'), batch: EU.val('ns-batch'),
+      trainerName: EU.val('ns-trainer') || EU.state.user.name, trainerLevel: EU.val('ns-tlevel'), notes: EU.val('ns-notes'), materiId: EU.val('ns-materi') || null, expected: picked() };
+    if (f.title.length < 3) return bad('Judul training wajib diisi.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) return bad('Tanggal wajib diisi.');
+    if (!/^\d{2}:\d{2}$/.test(f.startTime)) return bad('Jam mulai wajib diisi, supaya crew tahu harus datang jam berapa.');
+    if (!(f.durationHours >= 0.5 && f.durationHours <= 12)) return bad('Durasi 0,5 sampai 12 jam.');
+    return f.expected.length ? f : bad('Pilih minimal satu peserta.');
+  };
+  const withTrainer = (ses) => { ses = { ...ses, trainerId: null }; const tk = EU.trainerKeyer()(ses); return EU.staffById(tk) ? { ...ses, trainerId: tk } : ses; }; // supaya masuk portofolio orang yang tepat
+  // Store Trainer sudah mendapat pesan outlet, jadi tidak dikirimi dua kali
+  const tellCrew = (s, ids, subject, body, link) => { const tr = EU.trainerIds(EU.outlet(s.outletId)); ids.filter((id) => !tr.includes(id)).forEach((id) => EU.notify('staff:' + id, subject, body, link)); };
+  const brief = (s) => `${EU.when(s)} • ${EU.outletName(s.outletId)} • Trainer: ${s.trainerName}`;
+
+  EU.openAddSession = (defCat, pre) => {
+    if (!isMaster()) return; pre = pre || {};
+    const outletId = pre.outletId || EU.scopedOutlets()[0].id, t = trainerOf(outletId);
+    sessionForm({ title: pre.title, category: defCat || 'Generic & External', outletId, date: pre.date || EU.today(), durationHours: 2, trainerName: t || EU.state.user.name, trainerLevel: t ? 'Store' : 'Master', batch: 'Batch 1' });
   };
   EU.saveNewSession = () => {
-    const title = EU.val('ns-title'), date = EU.val('ns-date'), outletId = EU.val('ns-outlet');
-    const dur = +EU.val('ns-dur');
-    if (title.length < 3) return EU.toast('Judul training wajib diisi.', 'warning');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return EU.toast('Tanggal tidak valid.', 'warning');
-    if (!(dur >= 1 && dur <= 12)) return EU.toast('Durasi 1–12 jam.', 'warning');
-    const o = EU.outlet(outletId); if (!o) return;
-    const expected = EU.staffOfOutlet(outletId).map((s) => s.id);
-    if (!expected.length) return EU.toast('Outlet ini belum punya karyawan aktif.', 'warning');
+    const f = readForm(), outletId = EU.val('ns-outlet'), o = EU.outlet(outletId); if (!f || !o) return;
     let code; const codes = new Set(Store.all('sessions').map((s) => s.code));
-    do { code = `BK-${date.slice(0, 4)}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`; } while (codes.has(code));
-    const ses = { id: EU.uid('SES'), title, category: EU.val('ns-cat'), outletId, areaId: o.areaId, batch: EU.val('ns-batch'), date, durationHours: dur,
-      trainerId: null, trainerName: EU.val('ns-trainer') || EU.state.user.name, trainerLevel: EU.val('ns-tlevel'), code, status: 'Terjadwal',
-      proof: EU.val('ns-proof'), notes: EU.val('ns-notes'), materiId: EU.val('ns-materi') || null, expected, createdBy: EU.state.user.name };
-    const tk = EU.trainerKeyer()(ses); if (EU.staffById(tk)) ses.trainerId = tk; // supaya masuk portofolio orang yang tepat
+    do { code = `BK-${f.date.slice(0, 4)}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`; } while (codes.has(code));
+    const ses = withTrainer({ id: EU.uid('SES'), ...f, outletId, areaId: o.areaId, code, status: 'Terjadwal', proof: 'Selfie Crew', createdBy: EU.state.user.name });
     Store.put('sessions', ses);
-    EU.audit('Sesi dijadwalkan', ses.id, `${title} • ${o.name} • ${date}`);
-    EU.notify('outlet:' + outletId, 'Sesi baru: ' + title, `${EU.fmtDate(date)} • ${ses.batch} • ${dur} jam`, 'sessions/' + ses.id);
-    EU.closeModal(); EU.toast('Sesi dijadwalkan. Store Trainer sudah diberi tahu.');
+    EU.audit('Sesi dijadwalkan', ses.id, `${f.title} • ${o.name} • ${EU.when(ses)}`);
+    EU.notify('outlet:' + outletId, 'Sesi baru: ' + f.title, brief(ses), 'sessions/' + ses.id);
+    if (f.date >= EU.today()) tellCrew(ses, f.expected, 'Training untukmu: ' + f.title, brief(ses), 'sessions/' + ses.id);
+    EU.closeModal(); EU.toast('Training dijadwalkan. Store Trainer dan peserta sudah diberi tahu.');
+  };
+  EU.openEditSession = (id) => {
+    const s = Store.get('sessions', id); if (!s || !isMaster()) return;
+    if (s.status === 'Terverifikasi') return EU.openRecord('sessions', id); // koreksi data training yang sudah selesai
+    sessionForm(s, s);
+  };
+  EU.saveSessionEdit = (id) => {
+    const s = Store.get('sessions', id), f = isMaster() && s && readForm(); if (!f) return;
+    const n = withTrainer({ ...s, ...f }), link = 'sessions/' + id, moved = EU.when(s) !== EU.when(n), named = s.title !== n.title || s.trainerName !== n.trainerName;
+    const plus = n.expected.filter((x) => !s.expected.includes(x)), minus = s.expected.filter((x) => !n.expected.includes(x)), stay = n.expected.filter((x) => s.expected.includes(x));
+    Store.put('sessions', n); EU.audit('Jadwal diubah', id, `${n.title} • ${EU.when(n)}${plus.length ? ` • +${plus.length} peserta` : ''}${minus.length ? ` • -${minus.length} peserta` : ''}`);
+    const tell = moved || named || plus.length || minus.length, soon = n.date >= EU.today();
+    if (tell) EU.notify('outlet:' + s.outletId, 'Jadwal berubah: ' + n.title, `Sekarang ${brief(n)} • ${n.expected.length} peserta`, link);
+    if (soon && (moved || named)) tellCrew(n, stay, 'Jadwal berubah: ' + n.title, `Sekarang ${brief(n)}`, link);
+    if (soon) { tellCrew(n, plus, 'Training untukmu: ' + n.title, brief(n), link); tellCrew(n, minus, 'Kamu tidak jadi ikut: ' + n.title, `Training ${EU.when(n)} tidak lagi ada di jadwalmu.`); }
+    EU.closeModal(); EU.toast(tell ? 'Jadwal diubah. Yang terkait sudah diberi tahu.' : 'Perubahan disimpan.');
+  };
+  EU.cancelSession = (id) => {
+    const s = Store.get('sessions', id); if (!s || !isMaster()) return; const rows = EU.attOfSession(id);
+    if (!confirm(`Batalkan training "${s.title}"?${rows.length ? ` ${rows.length} catatan absen ikut terhapus.` : ''} Jadwalnya dihapus dan tidak bisa dikembalikan.`)) return;
+    rows.forEach((a) => Store.put('att', { id: a.id, deleted: true })); Store.put('sessions', { id, deleted: true });
+    EU.audit('Training dibatalkan', id, `${s.title} • ${EU.when(s)}`);
+    const body = `Training ${EU.when(s)} di ${EU.outletName(s.outletId)} tidak jadi dilaksanakan.`; EU.notify('outlet:' + s.outletId, 'Training dibatalkan: ' + s.title, body);
+    if (s.date >= EU.today()) tellCrew(s, s.expected, 'Training dibatalkan: ' + s.title, body);
+    EU.closeModal(); EU.toast('Training dibatalkan. Yang terkait sudah diberi tahu.');
   };
 
   // =================================================================== CERTIFICATION
@@ -311,7 +348,7 @@
         <div class="no-print flex flex-wrap gap-2 items-center">
           <select onchange="EU.ui.certStatus=this.value; EU.render()" class="px-3 py-1.5 rounded-full border border-slate-300 text-xs font-semibold bg-white">${EU.options([['ALL', 'Semua Status'], 'Aktif', 'Segera Habis', 'Kedaluwarsa'], q)}</select>
           ${isMaster() ? `<button onclick="EU.openAddCert()" class="px-4 py-2 rounded-full bg-bkBlue hover:bg-bkBlueDark text-white text-xs font-semibold">+ Update Belt / Sertifikat</button>` : ''}
-          <button onclick="EU.exportCerts()" class="px-4 py-2 rounded-full border border-slate-300 bg-white text-xs font-semibold">Export CSV</button></div></div>
+          <button onclick="EU.exportCerts()" class="px-4 py-2 rounded-full border border-slate-300 bg-white text-xs font-semibold">Unduh CSV</button></div></div>
       <p class="text-[11px] text-slate-500 mb-3">Status dihitung otomatis dari tanggal berakhir: Kedaluwarsa bila lewat, Segera Habis bila sisa ≤ ${EU.EXPIRY_WARN_DAYS} hari.</p>
       <div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full text-left border-collapse text-xs">
         <thead><tr class="bg-bkBlueLight text-white font-bold">${th('Karyawan')}${th('Jenis Sertifikat')}${th('Level Belt', 'text-center')}${th('Terbit', 'text-center')}${th('Berakhir', 'text-center')}${th('Status', 'text-center')}${isMaster() ? th('', 'text-center') : ''}</tr></thead>
@@ -320,7 +357,7 @@
           <td class="px-4 py-3.5">${esc(c.certType)}</td><td class="px-4 py-3.5 text-center">${EU.beltBadge(c.belt)}</td>
           <td class="px-4 py-3.5 text-center whitespace-nowrap">${EU.fmtDate(c.issued)}</td><td class="px-4 py-3.5 text-center whitespace-nowrap">${EU.fmtDate(c.expires)}</td>
           <td class="px-4 py-3.5 text-center">${EU.certBadge(c.status)}</td>${isMaster() ? `<td class="px-4 py-3.5 text-center">${EU.editBtn('certs', c.id)}</td>` : ''}</tr>`; }).join('') : EU.empty('Tidak ada sertifikat.', 7)}</tbody></table></div>
-      ${shown.length > 200 ? `<p class="text-[11px] text-slate-500 mt-2">Menampilkan 200 pertama — gunakan filter area/status atau Export CSV.</p>` : ''}
+      ${shown.length > 200 ? `<p class="text-[11px] text-slate-500 mt-2">Menampilkan 200 pertama — gunakan filter area/status atau Unduh CSV.</p>` : ''}
     </section>`;
   };
   EU.exportCerts = () => {
@@ -356,19 +393,19 @@
     const list = Store.all('tna').filter((t) => outletIds.has(t.outletId)).sort((a, b) => (a.date < b.date ? 1 : -1));
     const pc = { High: 'bg-red-100 text-bkRed', Medium: 'bg-amber-100 text-amber-700', Low: 'bg-slate-100 text-slate-600' };
     const sc = { Approved: 'bg-emerald-100 text-emerald-700', Pending: 'bg-amber-100 text-amber-700', Rejected: 'bg-rose-100 text-rose-700' };
-    return `<div class="flex justify-end mb-4"><button onclick="EU.openAddTNA()" class="px-4 py-2 rounded-full bg-bkBlue text-white text-xs font-semibold">+ Ajukan TNA</button></div>
+    return `<div class="flex justify-end mb-4"><button onclick="EU.openAddTNA()" class="px-4 py-2 rounded-full bg-bkBlue text-white text-xs font-semibold">+ Catat Usulan</button></div>
     <div class="${card} overflow-x-auto"><table class="w-full text-left border-collapse text-xs">
       <thead><tr class="bg-bkBlueLight text-white font-bold">${th('Topik')}${th('Outlet / Area')}${th('Pengaju')}${th('Tanggal')}${th('Prioritas', 'text-center')}${th('Status', 'text-center')}${th('Aksi', 'text-center')}</tr></thead>
       <tbody class="divide-y divide-slate-200">${list.length ? list.map((t) => { const rq = EU.staffById(t.requesterId); return `<tr data-row="${esc(t.id)}" class="hover:bg-blue-50/40">
         <td class="px-4 py-3 font-semibold">${esc(t.topic)}</td><td class="px-4 py-3">${esc(EU.outletName(t.outletId))} (${esc(EU.areaOf(t.outletId))})</td>
         <td class="px-4 py-3">${esc(rq ? rq.name : t.requesterName || '-')}</td><td class="px-4 py-3 whitespace-nowrap">${EU.fmtDate(t.date)}</td>
-        <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${pc[t.priority] || pc.Low}">${esc(t.priority)}</span></td>
-        <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${sc[t.status] || sc.Pending}">${esc(t.status)}</span></td>
-        <td class="px-4 py-3 text-center whitespace-nowrap">${isMaster() && t.status === 'Pending' ? `<button onclick="EU.decideTNA('${t.id}','Approved')" class="px-2.5 py-1 rounded-full bg-bkBlue text-white text-[10px] font-semibold">Approve</button> <button onclick="EU.decideTNA('${t.id}','Rejected')" class="px-2.5 py-1 rounded-full bg-slate-200 text-[10px] font-semibold">Tolak</button>` : (isMaster() && t.status === 'Approved' ? `<button onclick="EU.scheduleFromTNA('${t.id}')" class="px-2.5 py-1 rounded-full bg-bkOrange text-white text-[10px] font-semibold">Jadwalkan</button>` : '-')}${isMaster() ? ' <span class="text-slate-300">|</span> ' + EU.editBtn('tna', t.id) : ''}</td></tr>`; }).join('') : EU.empty('Belum ada pengajuan TNA.', 7)}</tbody></table></div>`;
+        <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${pc[t.priority] || pc.Low}">${esc({ High: 'Tinggi', Medium: 'Sedang', Low: 'Rendah' }[t.priority] || t.priority)}</span></td>
+        <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${sc[t.status] || sc.Pending}">${esc({ Pending: 'Menunggu', Approved: 'Disetujui', Rejected: 'Ditolak' }[t.status] || t.status)}</span></td>
+        <td class="px-4 py-3 text-center whitespace-nowrap">${isMaster() && t.status === 'Pending' ? `<button onclick="EU.decideTNA('${t.id}','Approved')" class="px-2.5 py-1 rounded-full bg-bkBlue text-white text-[10px] font-semibold">Setujui &amp; Jadwalkan</button> <button onclick="EU.decideTNA('${t.id}','Rejected')" class="px-2.5 py-1 rounded-full bg-slate-200 text-[10px] font-semibold">Tolak</button>` : (isMaster() && t.status === 'Approved' ? `<button onclick="EU.scheduleFromTNA('${t.id}')" class="px-2.5 py-1 rounded-full bg-bkOrange text-white text-[10px] font-semibold">Jadwalkan</button>` : '-')}${isMaster() ? ' <span class="text-slate-300">|</span> ' + EU.editBtn('tna', t.id) : ''}</td></tr>`; }).join('') : EU.empty('Belum ada usulan training.', 7)}</tbody></table></div>`;
   };
   EU.openAddTNA = () => {
     const outlets = EU.scopedOutlets();
-    EU.openModal(isStoreTr() ? 'Usulkan Training' : 'Ajukan Training Needs (TNA)', `<div class="space-y-3 text-xs">
+    EU.openModal(isStoreTr() ? 'Usulkan Training' : 'Catat Usulan Training', `<div class="space-y-3 text-xs">
       ${EU.field('Topik', `<input id="tna-topic" class="${EU.inputCls}" placeholder="Topik training…">`)}
       <div class="grid grid-cols-2 gap-3">${EU.field('Outlet', `<select id="tna-outlet" ${isStoreTr() ? 'disabled' : ''} class="${EU.inputCls}">${EU.options(outlets.map((o) => [o.id, `${o.areaId} — ${o.name}`]), isStoreTr() ? EU.state.outletId : null)}</select>`)}
         ${EU.field('Prioritas', `<select id="tna-prio" class="${EU.inputCls}">${EU.options([['High', 'Tinggi'], ['Medium', 'Sedang'], ['Low', 'Rendah']], 'Medium')}</select>`)}</div></div>`,
@@ -380,16 +417,16 @@
     const o = EU.outlet(outletId);
     const requesterId = isStoreTr() ? EU.state.staffId || (o && o.storeTrainerId) : null;
     const id = EU.uid('TNA'); Store.put('tna', { id, topic, outletId, requesterId, requesterName: EU.state.user.name, priority: EU.val('tna-prio'), status: 'Pending', date: EU.today() });
-    EU.audit('TNA diajukan', outletId, topic);
-    EU.notify('role:master_trainer', 'TNA baru: ' + topic, `Dari ${EU.outletName(outletId)} oleh ${EU.state.user.name}.`, 'tna/' + id);
-    EU.closeModal(); EU.toast(isStoreTr() ? 'Usulan terkirim ke Master Trainer.' : 'TNA diajukan.');
+    EU.audit('Usulan training dikirim', outletId, topic);
+    EU.notify('role:master_trainer', 'Usulan training: ' + topic, `Dari ${EU.outletName(outletId)} oleh ${EU.state.user.name}.`, 'tna/' + id);
+    EU.closeModal(); EU.toast(isStoreTr() ? 'Usulan terkirim ke Master Trainer.' : 'Usulan dicatat.');
   };
   EU.decideTNA = (id, status) => {
     const t = Store.get('tna', id); if (!t || !isMaster()) return;
     Store.put('tna', { ...t, status, decidedBy: EU.state.user.name });
-    EU.audit('TNA ' + status, id, t.topic);
-    EU.notify('outlet:' + t.outletId, `TNA ${status === 'Approved' ? 'disetujui' : 'ditolak'}: ${t.topic}`, status === 'Approved' ? 'Sesi akan dijadwalkan oleh Master Trainer.' : 'Silakan ajukan ulang dengan data pendukung.', 'tna/' + id);
-    EU.toast(status === 'Approved' ? 'TNA disetujui.' : 'TNA ditolak.');
+    EU.audit(status === 'Approved' ? 'Usulan disetujui' : 'Usulan ditolak', id, t.topic);
+    EU.notify('outlet:' + t.outletId, `Usulan ${status === 'Approved' ? 'disetujui' : 'ditolak'}: ${t.topic}`, status === 'Approved' ? 'Jadwalnya menyusul dari Master Trainer.' : 'Hubungi Master Trainer kalau training ini masih dibutuhkan.', 'tna/' + id);
+    EU.toast(status === 'Approved' ? 'Usulan disetujui. Lanjut isi jadwalnya.' : 'Usulan ditolak.'); if (status === 'Approved') EU.scheduleFromTNA(id);
   };
   EU.scheduleFromTNA = (id) => { const t = Store.get('tna', id); if (t) EU.openAddSession('Outlet Technical', { title: t.topic, outletId: t.outletId }); };
 })();

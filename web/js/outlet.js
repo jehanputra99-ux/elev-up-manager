@@ -6,12 +6,12 @@
   const none = (t) => `<p class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">${t}</p>`;
   const small = (t, act, cls = 'bg-slate-200 hover:bg-slate-300') => `<button type="button" onclick="${act}" class="px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap ${cls}">${t}</button>`;
   const sessions = () => EU.sessions({ ignoreFilters: true });
-  const byDate = (dir) => (a, b) => (a.date === b.date ? 0 : a.date < b.date ? -dir : dir);
-  const active = () => { const t = EU.today(); return sessions().filter(EU.isOverdue).sort((a, b) => (b.date === t) - (a.date === t) || byDate(-1)(a, b)); }; // hari ini dulu, lalu yang terlewat
+  const byDate = (dir) => (a, b) => dir * EU.byTime(a, b);
+  const active = () => { const t = EU.today(); return sessions().filter(EU.isOverdue).sort((a, b) => (b.date === t) - (a.date === t) || (a.date === t ? byDate(1) : byDate(-1))(a, b)); }; // hari ini dulu, lalu yang terlewat
   const isTrainer = (s, id) => EU.trainerIds(EU.outlet(s.outletId)).includes(id);
   // satu baris per peserta. Trainer yang ikut terdaftar tidak mengerjakan post-test.
   const people = (s) => s.expected.map((id) => ({ id, p: EU.staffById(id), a: EU.attRow(s.id, id) || {}, trainer: isTrainer(s, id) })).filter((x) => x.p);
-  const meta = (s) => `${EU.fmtDate(s.date)} • ${esc(EU.cat(s.category))} • ${s.durationHours} jam`;
+  const meta = (s) => `${EU.when(s)} • ${esc(EU.cat(s.category))} • ${s.durationHours} jam`;
   const year = () => EU.today().slice(0, 4);
   const pill = (t, tone) => `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${{ ok: 'bg-blue-100 text-bkBlue', bad: 'bg-rose-100 text-rose-700', wait: 'bg-amber-100 text-amber-800', off: 'bg-slate-100 text-slate-600' }[tone]}">${t}</span>`;
 
@@ -43,7 +43,7 @@
     const rows = done.flatMap((s) => people(s).filter((x) => !x.trainer)), hadir = rows.filter((x) => x.a.status === 'Hadir').length, sc = rows.filter((x) => x.a.score != null).map((x) => x.a.score);
     const next = all.filter((s) => s.status === 'Terjadwal' && s.date > t).sort(byDate(1))[0];
     const kpi = (l, v, u, n, go) => `<button type="button" onclick="${go}" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs font-semibold text-slate-500 uppercase">${l}</div><div class="flex items-baseline gap-2 mt-1"><span class="text-3xl font-extrabold">${v}</span><span class="text-xs font-bold">${u}</span></div><div class="text-[11px] text-slate-500 mt-2">${n}</div></button>`;
-    return `${box('Training Hari Ini', today.length ? `<div class="space-y-3">${today.map(stepCard).join('')}</div>` : none(`Tidak ada training hari ini.${next ? ` Berikutnya: <strong>${esc(next.title)}</strong>, ${EU.fmtDate(next.date)}.` : ' Jadwal dari Master Trainer akan muncul di sini.'}`))}
+    return `${box('Training Hari Ini', today.length ? `<div class="space-y-3">${today.map(stepCard).join('')}</div>` : none(`Tidak ada training hari ini.${next ? ` Berikutnya: <strong>${esc(next.title)}</strong>, ${EU.when(next)}.` : ' Jadwal dari Master Trainer akan muncul di sini.'}`))}
       ${late.length ? box('Belum Diselesaikan', `<div class="space-y-3">${late.map(stepCard).join('')}</div>`, 'Jam training ini belum dihitung sampai diselesaikan.') : ''}
       <h2 class="text-sm font-bold mb-3">Ringkasan Outlet ${y}</h2>
       <div class="bk-kpis grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">

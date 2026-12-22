@@ -35,6 +35,9 @@ try {
   T('hanya Master Trainer yang menjadwalkan', (await ST.put(ses('S1', A))).s === 403 && !(await M.all()).m.sessions && (await M.put(ses('S1', A))).s === 200);
   let m = await M.all(); const s1 = m.m.sessions.S1; T('trainer menerima jadwalnya, area dari server', s1.areaId === 'JBR 1' && (await ST.all()).m.sessions.S1.title === 'Sesi S1', s1);
   await M.put(ses('SB', B, { expected: ['BK-9004'] }));
+  { const c = (await M.all()).m.sessions.S1, bad = (await M.put(['sessions', { ...c, startTime: '25:00' }, c._s])).s, ok = (await M.put(['sessions', { ...c, startTime: '09:30' }, c._s])).s, t = (await ST.all()).m.sessions.S1;
+    T('jam mulai diperiksa server', bad === 400 && ok === 200 && t.startTime === '09:30', { bad, ok });
+    const r = await ST.put(['sessions', { ...t, startTime: '10:00', materiId: null }, t._s]); T('trainer tidak bisa mengubah jam', r.s === 200 && (await M.all()).m.sessions.S1.startTime === '09:30', r); }
   T('trainer tidak bisa ubah sesi outlet lain', (await ST.put(['sessions', { ...ses('SB', B)[1], outletId: A }, (await M.all()).m.sessions.SB._s])).s === 403);
   T('trainer tidak bisa ubah crew/outlet/materi/soal', (await Promise.all([ST.put(crew('BK-9001', 'X', A)), ST.put(['outlets', { id: A, name: 'x', areaId: 'JBR 1' }]), ST.put(['materi', { id: 'M', title: 'x' }]), ST.put(['quiz', { id: 'Q' }])])).every((r) => r.s === 403 || r.s === 409));
   T('trainer tidak bisa kelola akun', (await ST.call('accounts')).s === 403 && (await ST.call('codes', { ids: ['BK-9002'], reset: true })).s === 403 && (await ST.call('master-remove', { id: 'MT-01' })).s === 403);

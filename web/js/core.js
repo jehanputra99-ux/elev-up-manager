@@ -30,6 +30,10 @@
     if (p.length < 3) return iso;
     return `${+p[2]} ${EU.MONTHS[+p[1] - 1]} ${p[0]}`;
   };
+  // Jam sesi, misalnya "09:00–11:00". Sesi lama belum punya jam mulai.
+  EU.hoursOf = (s) => { const m = /^(\d\d):(\d\d)$/.exec(s.startTime || ''); if (!m) return ''; const e = +m[1] * 60 + +m[2] + Math.round(s.durationHours * 60), p = (n) => String(n).padStart(2, '0'); return `${m[0]}–${p(Math.floor(e / 60) % 24)}:${p(e % 60)}`; };
+  EU.when = (s) => EU.fmtDate(s.date) + (s.startTime ? ' • ' + EU.hoursOf(s) : '');
+  EU.byTime = (a, b) => { const k = (s) => s.date + (s.startTime || ''); return k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0; };
   EU.fmtTime = (iso) => { iso = toLocal(iso); return iso && iso.length >= 16 ? iso.slice(11, 16) : '-'; };
   EU.addMonths = (iso, n) => {
     const d = new Date(iso + 'T00:00:00');

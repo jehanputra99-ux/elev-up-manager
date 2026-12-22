@@ -71,7 +71,7 @@
     b.textContent = n; b.classList.toggle('hidden', n === 0);
   };
   // Tujuan notifikasi: [jenis, id]. Notifikasi lama belum menyimpan tautan, jadi dicari dari judul dan tanggalnya.
-  const LINK = { sessions: 'Buka sesi', tna: 'Buka TNA', materi: 'Buka materi', accounts: 'Buka akun login' };
+  const LINK = { sessions: 'Lihat training', tna: 'Lihat usulan', materi: 'Buka materi', accounts: 'Buka akun login' };
   const target = (m) => {
     if (m.link) { const [k, id] = m.link.split('/'); return LINK[k] ? [k, id] : null; }
     const x = /^(Verifikasi|Terverifikasi|Ditolak|Sesi baru|TNA baru|TNA disetujui|TNA ditolak|Materi baru|Materi diperbarui): (.+)$/.exec(m.subject || ''), S = EU.Store;
@@ -92,6 +92,7 @@
     else if (k === 'sessions') {
       // saringan yang menyembunyikan sesi ini dilonggarkan, supaya barisnya ada di halaman di belakang jendelanya
       if (d) { if (f.year !== 'ALL') f.year = d.date.slice(0, 4); if (f.month !== 'ALL' && +f.month !== +d.date.slice(5, 7) - 1) f.month = 'ALL'; if (master && f.area !== 'ALL' && f.area !== d.areaId) f.area = 'ALL'; }
+      if (EU.state.role === 'staff') { const now = d && d.date === EU.today() && d.status === 'Terjadwal'; EU.go(now ? 'staff_checkin' : 'staff_dashboard'); if (d && !now) EU.openSession(tid); return; }
       if (master) EU.openAtt('ALL'); else EU.go(plan); if (d) EU.openSession(tid);
     }
   };
@@ -106,7 +107,7 @@
           <span class="block text-[11px] text-slate-600 mt-1">${esc(m.body)}</span>
           ${t ? `<span class="block text-[11px] font-semibold text-bkBlue mt-2">${LINK[t[0]]} →</span>` : ''}</button>
         ${rs.has(m.id) ? '' : `<button type="button" onclick="EU.markRead('${esc(m.id)}')" class="px-3.5 pb-3 text-[10px] font-semibold text-bkOrange hover:underline">Tandai dibaca</button>`}
-      </div>`; }).join('') : `<div class="text-center text-xs text-slate-400 py-10">Inbox kosong.</div>`;
+      </div>`; }).join('') : `<div class="text-center text-xs text-slate-400 py-10">Belum ada notifikasi.</div>`;
   };
   EU.toggleInbox = (open) => {
     if (open) EU.renderInbox();

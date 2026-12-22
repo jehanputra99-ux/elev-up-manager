@@ -9,7 +9,7 @@
   // Koleksi yang bisa dikelola langsung, dengan label & awalan ID record baru
   const DEV_COLLS = [
     ['sessions', 'Sesi training', 'SES'], ['att', 'Presensi & skor', 'ATT'], ['staff', 'Karyawan', 'BK'], ['certs', 'Sertifikat & belt', 'CRT'],
-    ['tna', 'TNA', 'TNA'], ['outlets', 'Outlet', 'OUT'], ['materi', 'Materi', 'MAT'], ['quiz', 'Bank soal', 'Q'], ['profiles', 'Profil trainer', 'TRN'],
+    ['tna', 'Usulan training', 'TNA'], ['outlets', 'Outlet', 'OUT'], ['materi', 'Materi', 'MAT'], ['quiz', 'Bank soal', 'Q'], ['profiles', 'Profil trainer', 'TRN'],
     ['inbox', 'Inbox', 'MSG'], ['audit', 'Jejak audit', 'AUD'],
   ];
   const label = (c) => (DEV_COLLS.find((x) => x[0] === c) || [c, c])[1];
@@ -25,7 +25,7 @@
     const outlets = () => Store.all('outlets').map((o) => [o.id, `${o.areaId} — ${o.name}`]);
     const m = {
       category: EU.catOpts(), kategori: EU.catOpts(), belt: EU.BELTS, workType: EU.WORK_TYPES, batch: ['Batch 1', 'Batch 2'],
-      trainerLevel: ['Master', 'Store', 'Buddy'], proof: ['Kode Sesi', 'Foto Dokumentasi'], priority: [['Low', 'Rendah'], ['Medium', 'Sedang'], ['High', 'Tinggi']],
+      trainerLevel: ['Master', 'Store', 'Buddy'], proof: ['Selfie Crew', 'Kode Sesi', 'Foto Dokumentasi'], priority: [['Low', 'Rendah'], ['Medium', 'Sedang'], ['High', 'Tinggi']],
       certType: [['Verified Staff Belt', 'Sabuk Crew'], 'Halal Awareness', 'Food Safety & K3'], areaId: Store.all('outlets').map((o) => o.areaId).filter((v, i, a) => a.indexOf(v) === i),
       level: ['Dasar', 'Menengah', 'Lanjut'], tipe: [['PG', 'Pilihan ganda (1 jawaban)'], ['MULTI', 'Pilihan ganda (lebih dari 1 jawaban)'], ['BS', 'Benar / Salah']],
     };
@@ -162,7 +162,7 @@
   EU.sampleCount = () => SAMPLE_COLLS.reduce((n, k) => n + Store.all(k).filter((r) => r && r.contoh).length, 0);
   EU.deleteSamples = async () => {
     const n = EU.sampleCount(); if (!n) return EU.toast('Tidak ada data contoh.');
-    if (!confirm(`Hapus ${n} data contoh (sesi, absensi, skor, sertifikat, TNA, bank soal)? Data crew & outlet tidak ikut terhapus.`)) return;
+    if (!confirm(`Hapus ${n} data contoh (sesi, absensi, nilai, sertifikat, usulan, bank soal)? Data crew & outlet tidak ikut terhapus.`)) return;
     let i = 0;
     for (const k of SAMPLE_COLLS) for (const r of Store.all(k).filter((x) => x && x.contoh)) { Store.put(k, { id: r.id, deleted: true }); if (++i % 40 === 0) await new Promise((res) => setTimeout(res, 300)); }
     EU.audit('Data contoh dihapus', '-', i + ' record'); EU.toast(i + ' data contoh dihapus.'); EU.render();
@@ -183,7 +183,7 @@
         <label class="px-4 py-2 rounded-full border border-slate-300 bg-white font-semibold cursor-pointer">Pulihkan dari backup<input type="file" accept=".json,application/json" class="hidden" onchange="EU.importBackup(this.files[0]); this.value=''"></label></div>
       <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-[520px] overflow-y-auto"><table class="w-full text-left"><thead class="sticky top-0"><tr class="bg-slate-100 font-bold"><th class="px-3 py-2">ID</th><th class="px-3 py-2">Ringkasan</th><th class="px-3 py-2">Terakhir diubah</th><th class="px-3 py-2"></th></tr></thead><tbody id="dev-body" class="divide-y divide-slate-100">${devBody(rows)}</tbody></table></div>
       ${rows.length > 150 ? '<p class="text-[11px] text-slate-500">Menampilkan 150 terbaru — pakai pencarian.</p>' : ''}
-      <p class="text-[11px] text-slate-500">Semua perubahan dari tab ini dan tombol <span class="text-bkOrange font-semibold">Edit</span> di halaman lain langsung mengubah data resmi dan tercatat di jejak audit (Report). Backup berisi semua data yang kamu lihat — simpan di tempat aman karena memuat nama karyawan dan skor.</p></div>`;
+      <p class="text-[11px] text-slate-500">Semua perubahan dari tab ini dan tombol <span class="text-bkOrange font-semibold">Edit</span> di halaman lain langsung mengubah data resmi dan tercatat di jejak audit (Laporan). Backup berisi semua data yang kamu lihat — simpan di tempat aman karena memuat nama karyawan dan skor.</p></div>`;
   };
   EU.refreshDev = () => { const b = EU.$('dev-body'); if (b) b.innerHTML = devBody(devRows()); };
 

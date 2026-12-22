@@ -54,7 +54,7 @@ const seed = async (db) => {
   const slide = (title, ...bullets) => ({ title, bullets, notes: '', imageId: null });
   put('materi', { id: 'MAT-1', title: 'Dasar Espresso', description: 'Takaran, gilingan, dan waktu ekstraksi.', category: 'Outlet Technical', type: 'slide', durationMin: 45, status: 'Published', version: 1, slides: [slide('Dasar Espresso', 'Materi contoh untuk pratinjau'), slide('Tiga hal yang dijaga', 'Takaran kopi', 'Ukuran gilingan', 'Waktu ekstraksi'), slide('Kalau rasanya asam', 'Gilingan dibuat lebih halus', 'Ulangi dan catat hasilnya')] });
   put('materi', { id: 'MAT-2', title: 'Keamanan Pangan', description: 'Label, FIFO, dan suhu simpan.', category: 'Mandatory', type: 'slide', durationMin: 60, status: 'Published', version: 1, slides: [slide('Keamanan Pangan', 'Materi contoh untuk pratinjau'), slide('Aturan utama', 'Beri label tanggal', 'Bahan lama keluar lebih dulu')] });
-  const sess = (id, o, title, category, date, status, x) => put('sessions', { id, title, category, outletId: o, batch: 'Batch 1', date, durationHours: 2, trainerId: crew[o][0], trainerName: TEAM[o][0], trainerLevel: 'Store', code: 'BK-' + id, status, proof: 'Foto Dokumentasi', notes: '', materiId: null, expected: crew[o], ...x });
+  const sess = (id, o, title, category, date, status, x) => put('sessions', { id, title, category, outletId: o, batch: 'Batch 1', date, startTime: ['09:00', '13:30', '15:00'][id.charCodeAt(1) % 3], durationHours: 2, trainerId: crew[o][0], trainerName: TEAM[o][0], trainerLevel: 'Store', code: 'BK-' + id, status, proof: 'Selfie Crew', notes: '', materiId: null, expected: crew[o], ...x });
   const att = (sid, p, date, status, score) => put('att', { id: sid + '__' + p, sid, staffId: p, status, checkIn: status === 'Hadir' ? date + 'T09:0' + (p.charCodeAt(5) % 9) + ':00' : null, score });
   const topics = [['Kebersihan Bar', 'Mandatory'], ['Latte Art Dasar', 'Outlet Technical'], ['Layanan Pelanggan', 'Generic & External'], ['Keamanan Pangan', 'Mandatory'], ['Manual Brew', 'Outlet Technical']];
   for (let i = 0; i < 20; i++) {
@@ -68,8 +68,9 @@ const seed = async (db) => {
   put('tna', { id: 'TNA-1', topic: 'Latte art untuk crew baru', outletId: O, requesterId: 'CTH-01', requesterName: 'Raka Contoh', priority: 'High', status: 'Pending', date: day(-1) });
   put('tna', { id: 'TNA-2', topic: 'Menangani komplain ojol', outletId: 'OUT-MARGONDA', requesterId: 'CTH-06', requesterName: 'Tari Contoh', priority: 'Medium', status: 'Pending', date: day(-3) });
   [['CTH-03', 'Kuning', 200], ['CTH-05', 'Kuning', 25], ['CTH-08', 'Kuning', -10]].forEach(([p, belt, left], i) => put('certs', { id: 'CRT-' + i, staffId: p, certType: 'Verified Staff Belt', belt, issued: day(left - 365), expires: day(left) }));
-  put('inbox', { id: 'INB-1', to: 'role:master_trainer', subject: 'Usulan training: Latte art untuk crew baru', body: 'Raka Contoh (Kranggan) mengusulkan training ini.', ts: new Date().toISOString(), link: 'tna' }, true);
-  put('inbox', { id: 'INB-2', to: 'outlet:' + O, subject: 'Sesi baru: Layanan Pelanggan', body: 'Training baru untuk outletmu.', ts: new Date().toISOString(), link: 'sesi/N1' }, true);
+  put('inbox', { id: 'INB-1', to: 'role:master_trainer', subject: 'Usulan training: Latte art untuk crew baru', body: 'Raka Contoh (Kranggan) mengusulkan training ini.', ts: new Date().toISOString(), link: 'tna/TNA-1' }, true);
+  put('inbox', { id: 'INB-2', to: 'outlet:' + O, subject: 'Sesi baru: Layanan Pelanggan', body: 'Training baru dari Master Trainer untuk outletmu.', ts: new Date().toISOString(), link: 'sessions/N1' }, true);
+  put('inbox', { id: 'INB-3', to: 'staff:CTH-02', subject: 'Training untukmu: Layanan Pelanggan', body: 'Training baru dari Master Trainer.', ts: new Date().toISOString(), link: 'sessions/N1' }, true);
   await flush();
   await checkin(db, { ...PEOPLE.crew, id: 'CTH-03', name: 'Bagas Contoh' }, { sid: 'H1', photo: jpg(1) });
   await checkin(db, { ...PEOPLE.crew, id: 'CTH-04', name: 'Dewi Contoh' }, { sid: 'H1', photo: jpg(2) });

@@ -43,7 +43,7 @@
   V.trainerDetail = () => {
     const d = current(), th = (t, c = '') => `<th class="px-4 py-3 ${c}">${t}</th>`;
     const bar = `<div class="flex flex-wrap items-center justify-between gap-3 mb-4"><button type="button" onclick="EU.go('${isMaster() ? 'hour_trainer' : 'home'}')" class="px-4 py-2 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold">← Kembali</button>
-      ${d.who ? '<button type="button" id="td-pdf" onclick="EU.trainerPDF()" class="px-4 py-2 rounded-full bg-bkBlue hover:bg-bkBlueDark text-white text-xs font-semibold disabled:opacity-60">Export To PDF</button>' : ''}</div>
+      ${d.who ? '<button type="button" id="td-pdf" onclick="EU.trainerPDF()" class="px-4 py-2 rounded-full bg-bkBlue hover:bg-bkBlueDark text-white text-xs font-semibold disabled:opacity-60">Unduh PDF</button>' : ''}</div>
       <div class="flex flex-wrap gap-2 mb-4">${!isMaster() ? '' : Object.entries(LEVELS).map(([k, l]) => `<button type="button" onclick="EU.openTrainer('${k}')" class="bk-chip ${d.level === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     if (!d.who) return bar + `<div class="${card} p-10 text-center text-sm text-slate-500">Belum ada ${esc(LEVELS[d.level])} yang tercatat membawakan training.</div>`;
     const y = new Date().getFullYear(), years = [...new Set([...Array.from({ length: Math.max(y, 2025) - 2025 + 2 }, (_, i) => String(2025 + i)), d.year])].sort().reverse();
@@ -137,6 +137,6 @@
         }
       }
       doc.save(fileName(d, 'Detail Trainer') + '.pdf'); EU.toast('PDF diunduh.');
-    } catch (e) { console.error(e); EU.toast('PDF gagal dibuat: ' + e.message, 'error'); } finally { btn.disabled = false; btn.textContent = 'Export To PDF'; }
+    } catch (e) { console.error(e); EU.toast('PDF gagal dibuat: ' + e.message, 'error'); } finally { btn.disabled = false; btn.textContent = 'Unduh PDF'; }
   };
 })();

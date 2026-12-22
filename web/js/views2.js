@@ -60,7 +60,7 @@
     for (let d = 1; d <= days; d++) {
       const iso = `${ym}-${pad2(d)}`, ss = byDay[iso] || [], wk = (lead + d - 1) % 7 >= 5, isToday = iso === today;
       const chips = ss.slice(0, 3).map((s) => { const [c, bg] = CAT_COLOR[s.category] || ['#475569', '#F1F5F9'];
-        return `<button onclick="event.stopPropagation(); EU.openSession('${s.id}')" title="${esc(s.title)} — ${esc(EU.outletName(s.outletId))} (${esc(EU.statusLabel(s.status))})" class="w-full text-left rounded-md px-1.5 py-1 text-[10px] leading-tight font-semibold truncate hover:brightness-95" style="background:${bg};color:${c};border-left:3px solid ${c}"><span class="inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle" style="background:${STATUS_DOT[s.status] || '#94A3B8'}"></span>${esc(s.title)}<span class="block font-normal opacity-80 truncate">${esc(EU.outletName(s.outletId))} • ${esc(s.batch || '')}</span></button>`; }).join('');
+        return `<button onclick="event.stopPropagation(); EU.openSession('${s.id}')" title="${esc(s.title)} — ${esc(EU.outletName(s.outletId))} (${esc(EU.statusLabel(s.status))})" class="w-full text-left rounded-md px-1.5 py-1 text-[10px] leading-tight font-semibold truncate hover:brightness-95" style="background:${bg};color:${c};border-left:3px solid ${c}"><span class="inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle" style="background:${STATUS_DOT[s.status] || '#94A3B8'}"></span>${esc(s.title)}<span class="block font-normal opacity-80 truncate">${s.startTime ? esc(s.startTime) + ' • ' : ''}${esc(EU.outletName(s.outletId))}</span></button>`; }).join('');
       const more = ss.length > 3 ? `<button onclick="event.stopPropagation(); EU.ui.calDay='${iso}'; EU.render()" class="text-[10px] font-semibold text-bkBlue hover:underline">+${ss.length - 3} lagi</button>` : '';
       cells.push(`<div ${canAdd ? `onclick="EU.calAdd('${iso}')" title="Klik untuk jadwalkan sesi di tanggal ini"` : ''} class="group bg-white min-h-[96px] p-1.5 flex flex-col gap-1 ${canAdd ? 'cursor-pointer hover:bg-blue-50/50' : ''} ${EU.ui.calDay === iso ? 'ring-2 ring-inset ring-bkBlue' : ''}">
         <div class="flex items-center justify-between"><span class="text-[11px] font-bold ${isToday ? 'bg-bkBlue text-white rounded-full w-6 h-6 flex items-center justify-center' : wk ? 'text-bkRed' : 'text-slate-600'}">${d}</span>${canAdd ? '<span class="text-bkBlue text-sm leading-none opacity-0 group-hover:opacity-100">+</span>' : ''}</div>${chips}${more}</div>`);
@@ -98,7 +98,7 @@
       <div class="px-5 py-3 flex justify-between items-center bg-slate-50"><h3 class="text-sm font-bold">${dayList ? 'Agenda ' + EU.fmtDate(EU.ui.calDay) : 'Agenda ' + EU.MONTHS[mi] + ' ' + year}</h3>
         ${dayList ? `<button onclick="EU.ui.calDay=null; EU.render()" class="text-xs text-bkBlue font-semibold hover:underline">Tampilkan sebulan</button>` : `<span class="text-xs font-bold text-slate-500">${list.length} sesi</span>`}</div>
       <table class="w-full text-left border-collapse text-xs"><thead><tr class="bg-white font-bold text-slate-600 border-b">${th('Tanggal')}${th('Judul Training')}${th('Kategori')}${th('Batch')}${th('Trainer')}${th('Outlet')}${th('Status', 'text-center')}${th('', 'text-center')}</tr></thead>
-      <tbody class="divide-y divide-slate-200">${agenda.length ? agenda.map((s) => `<tr class="hover:bg-blue-50/40"><td class="px-4 py-3 whitespace-nowrap">${EU.fmtDate(s.date)}</td><td class="px-4 py-3 font-semibold">${esc(s.title)}</td><td class="px-4 py-3">${esc(EU.cat(s.category))}</td><td class="px-4 py-3">${esc(s.batch || '-')}</td>
+      <tbody class="divide-y divide-slate-200">${agenda.length ? agenda.map((s) => `<tr class="hover:bg-blue-50/40"><td class="px-4 py-3 whitespace-nowrap">${EU.when(s)}</td><td class="px-4 py-3 font-semibold">${esc(s.title)}</td><td class="px-4 py-3">${esc(EU.cat(s.category))}</td><td class="px-4 py-3">${esc(s.batch || '-')}</td>
         <td class="px-4 py-3">${esc(s.trainerName)}</td><td class="px-4 py-3">${esc(s.areaId)} • ${esc(EU.outletName(s.outletId))}</td><td class="px-4 py-3 text-center">${EU.statusBadge(s.status)}</td>
         <td class="px-4 py-3 text-center"><button onclick="EU.openSession('${s.id}')" class="text-bkBlue font-semibold hover:underline">Detail</button></td></tr>`).join('') : EU.empty(dayList ? 'Tidak ada sesi di tanggal ini.' : 'Belum ada sesi bulan ini.', 8)}</tbody></table></div>`;
   };
@@ -123,10 +123,10 @@
     <div class="flex flex-wrap gap-2 mb-4 no-print">
       <input id="hq" oninput="EU.ui.hoursQ=this.value; EU.refreshHours()" value="${esc(EU.ui.hoursQ)}" placeholder="Cari nama / outlet…" class="px-3 py-2 border border-slate-300 rounded-full text-xs w-60 bg-white">
       <select onchange="EU.ui.hoursOutlet=this.value; EU.render()" class="px-3 py-2 border border-slate-300 rounded-full text-xs bg-white"><option value="ALL">Semua Outlet</option>${EU.options(outlets.map((o) => [o.id, o.name]), EU.ui.hoursOutlet)}</select>
-      <button onclick="EU.exportHours()" class="px-4 py-2 rounded-full border border-slate-300 bg-white text-xs font-semibold">Export CSV</button></div>
+      <button onclick="EU.exportHours()" class="px-4 py-2 rounded-full border border-slate-300 bg-white text-xs font-semibold">Unduh CSV</button></div>
     <p class="text-[11px] text-slate-500 mb-2">Jam = durasi sesi untuk peserta berstatus Hadir pada training yang sudah selesai. Skor = rata-rata post-test.</p>
     <div class="${card} overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="bg-bkBlueLight text-white font-bold">${th('Karyawan')}${th('Outlet')}${EU.CATEGORIES.map((c) => th(esc(EU.cat(c)), 'text-center')).join('')}${th('Total Jam', 'text-center')}${th('Skor', 'text-center')}${th('Belt', 'text-center')}</tr></thead><tbody id="hours-body" class="divide-y divide-slate-200">${hoursBody(rows)}</tbody></table></div>
-    ${rows.length > 150 ? '<p class="text-[11px] text-slate-500 mt-2">Menampilkan 150 teratas — pakai pencarian atau Export CSV.</p>' : ''}`;
+    ${rows.length > 150 ? '<p class="text-[11px] text-slate-500 mt-2">Menampilkan 150 teratas — pakai pencarian atau Unduh CSV.</p>' : ''}`;
   };
   EU.refreshHours = () => { const b = EU.$('hours-body'); if (b) b.innerHTML = hoursBody(hoursRows()); };
   EU.exportHours = (all) => {
@@ -157,10 +157,10 @@
   V.report = () => {
     const st = Store, audit = st.all('audit').sort((a, b) => (a.ts < b.ts ? 1 : -1)).slice(0, 25);
     return `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
-      ${[['Sesi &amp; Presensi', 'Semua sesi sesuai filter global.', 'EU.exportSessions()', 'Export CSV'],
-        ['Jam Training Staf', 'Jam per kategori & skor per karyawan.', 'EU.exportHours(true)', 'Export CSV'],
-        ['Sertifikat', 'Status dihitung dari tanggal berakhir.', 'EU.exportCerts()', 'Export CSV'],
-        [`${st.all('outlets').length} Outlet`, 'Daftar area, outlet dan Store Trainer.', 'EU.exportOutlets()', 'Export CSV']].map(([t, d, fn, b]) => `<div class="${card} p-5"><div class="text-sm font-bold mb-1">${t}</div><p class="text-xs text-slate-500 mb-4">${d}</p><button onclick="${fn}" class="px-4 py-2 rounded-full bg-bkBlue text-white text-xs font-semibold">${b}</button></div>`).join('')}</div>
+      ${[['Sesi &amp; Presensi', 'Semua sesi sesuai filter global.', 'EU.exportSessions()', 'Unduh CSV'],
+        ['Jam Training Staf', 'Jam per kategori & skor per karyawan.', 'EU.exportHours(true)', 'Unduh CSV'],
+        ['Sertifikat', 'Status dihitung dari tanggal berakhir.', 'EU.exportCerts()', 'Unduh CSV'],
+        [`${st.all('outlets').length} Outlet`, 'Daftar area, outlet dan Store Trainer.', 'EU.exportOutlets()', 'Unduh CSV']].map(([t, d, fn, b]) => `<div class="${card} p-5"><div class="text-sm font-bold mb-1">${t}</div><p class="text-xs text-slate-500 mb-4">${d}</p><button onclick="${fn}" class="px-4 py-2 rounded-full bg-bkBlue text-white text-xs font-semibold">${b}</button></div>`).join('')}</div>
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
       <div class="${card} p-5 lg:col-span-1"><h2 class="text-sm font-bold mb-2">Sumber Data</h2>
         <div class="text-xs text-slate-600 space-y-1.5"><p><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${st.offline ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">${st.offline ? 'Offline (data terakhir)' : 'Online'}</span></p>
@@ -330,8 +330,8 @@
       max++;
       Store.put('staff', { id: staffNo(max), name: r.name, email: r.email, outletId: r.outletId, workType: r.workType, belt: 'Putih', joined: EU.today(), active: true });
     });
-    EU.audit('Bulk invite', 'staff', inv.ok.length + ' karyawan');
-    EU.notify('role:master_trainer', 'Bulk invite selesai', `${inv.ok.length} karyawan baru ditambahkan oleh ${EU.state.user.name}. Buatkan kode aktivasi di Pengaturan → Akun Login.`, 'accounts');
+    EU.audit('Pendaftaran banyak crew', 'staff', inv.ok.length + ' karyawan');
+    EU.notify('role:master_trainer', 'Pendaftaran crew selesai', `${inv.ok.length} karyawan baru ditambahkan oleh ${EU.state.user.name}. Buatkan kode aktivasi di Pengaturan → Akun Login.`, 'accounts');
     EU.toast(inv.ok.length + ' karyawan diimport.'); EU.ui.invite = null; EU.render();
   };
 
@@ -342,31 +342,31 @@
   V.staffDashboard = () => {
     const st = mine(); if (!st) return V.gate();
     const f = EU.state.filters, h = EU.staffHours(st.id, f.year);
-    const upcoming = Store.all('sessions').filter((s) => s.expected.includes(st.id) && s.status === 'Terjadwal').sort((a, b) => (a.date < b.date ? -1 : 1));
+    const upcoming = Store.all('sessions').filter((s) => s.expected.includes(st.id) && s.status === 'Terjadwal').sort(EU.byTime);
     const myAtt = Store.all('att').filter((a) => a.staffId === st.id).map((a) => ({ a, s: Store.get('sessions', a.sid) })).filter((x) => x.s).sort((x, y) => (x.s.date < y.s.date ? 1 : -1)).slice(0, 8);
     const certs = Store.all('certs').filter((c) => c.staffId === st.id);
     return `${EU.crewQuizCard()}<div class="bk-kpis grid grid-cols-1 sm:grid-cols-4 gap-4 mb-5">
-      <button type="button" onclick="EU.go('staff_schedule')" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs text-slate-500">Total Jam (${esc(f.year)})</div><div class="text-3xl font-extrabold text-bkBlue mt-1">${h.total}h</div></button>
-      <button type="button" onclick="EU.go('staff_quiz')" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs text-slate-500">Rata-rata Skor</div><div class="text-3xl font-extrabold mt-1">${h.avgScore == null ? '-' : Math.round(h.avgScore)}</div></button>
+      <button type="button" onclick="EU.go('staff_schedule')" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs text-slate-500">Total Jam (${esc(f.year)})</div><div class="text-3xl font-extrabold text-bkBlue mt-1">${h.total} <span class="text-sm">jam</span></div></button>
+      <button type="button" onclick="EU.go('staff_quiz')" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs text-slate-500">Rata-rata Nilai</div><div class="text-3xl font-extrabold mt-1">${h.avgScore == null ? '-' : Math.round(h.avgScore)}</div></button>
       <button type="button" onclick="EU.go('belts')" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs text-slate-500 mb-2">Sabuk Crew</div>${EU.beltBadge(st.belt)}</button>
       <button type="button" onclick="EU.go('staff_certificate')" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs text-slate-500">Sertifikat Aktif</div><div class="text-3xl font-extrabold mt-1">${certs.filter((c) => EU.certStatus(c) !== 'Kedaluwarsa').length}/${certs.length}</div></button></div>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <div class="${card} p-5"><h2 class="text-sm font-bold mb-3">Sesi Mendatang</h2>${upcoming.length ? upcoming.map((s) => `<div class="py-2 border-b border-slate-100 text-xs"><div class="font-semibold">${esc(s.title)}</div><div class="text-slate-500">${EU.fmtDate(s.date)} • ${esc(s.batch)} • ${s.durationHours} jam${s.date === EU.today() ? ' • <strong class="text-bkOrange">Hari ini</strong>' : ''}</div></div>`).join('') : '<p class="text-xs text-slate-400">Belum ada sesi terjadwal.</p>'}</div>
-      <div class="${card} p-5"><h2 class="text-sm font-bold mb-3">Riwayat Kehadiran</h2>${myAtt.length ? myAtt.map(({ a, s }) => `<div class="py-2 border-b border-slate-100 text-xs flex justify-between gap-2"><div><div class="font-semibold">${esc(s.title)}</div><div class="text-slate-500">${EU.fmtDate(s.date)} • ${esc(EU.cat(s.category))}</div></div><div class="text-right"><div class="font-bold ${a.status === 'Hadir' ? 'text-emerald-600' : 'text-slate-500'}">${esc(a.status)}</div><div class="text-slate-500">${a.score != null ? 'Skor ' + a.score : ''}</div></div></div>`).join('') : '<p class="text-xs text-slate-400">Belum ada riwayat.</p>'}</div></div>`;
+      <div class="${card} p-5"><h2 class="text-sm font-bold mb-3">Training Berikutnya</h2>${upcoming.length ? upcoming.map((s) => `<div class="py-2 border-b border-slate-100 text-xs"><div class="font-semibold">${esc(s.title)}</div><div class="text-slate-500">${EU.when(s)} • ${s.durationHours} jam${s.date === EU.today() ? ' • <strong class="text-bkOrange">Hari ini</strong>' : ''}</div></div>`).join('') : '<p class="text-xs text-slate-400">Belum ada sesi terjadwal.</p>'}</div>
+      <div class="${card} p-5"><h2 class="text-sm font-bold mb-3">Riwayat Kehadiran</h2>${myAtt.length ? myAtt.map(({ a, s }) => `<div class="py-2 border-b border-slate-100 text-xs flex justify-between gap-2"><div><div class="font-semibold">${esc(s.title)}</div><div class="text-slate-500">${EU.fmtDate(s.date)} • ${esc(EU.cat(s.category))}</div></div><div class="text-right"><div class="font-bold ${a.status === 'Hadir' ? 'text-emerald-600' : 'text-slate-500'}">${esc(a.status)}</div><div class="text-slate-500">${a.score != null ? 'Nilai ' + a.score : ''}</div></div></div>`).join('') : '<p class="text-xs text-slate-400">Belum ada riwayat.</p>'}</div></div>`;
   };
 
   V.staffCheckin = () => {
     const st = mine(); if (!st) return V.gate();
-    const t = EU.today(), my = Store.all('sessions').filter((s) => s.expected.includes(st.id) && s.status === 'Terjadwal' && s.date >= t).sort((a, b) => (a.date < b.date ? -1 : 1));
+    const t = EU.today(), my = Store.all('sessions').filter((s) => s.expected.includes(st.id) && s.status === 'Terjadwal' && s.date >= t).sort(EU.byTime);
     const today = my.filter((s) => s.date === t), next = my.find((s) => s.date > t);
     const row = (s) => {
       const a = EU.attRow(s.id, st.id) || {}, here = a.status === 'Hadir', ask = !a.status || (here && !a.photoId && a.score == null);
       const note = !a.status ? 'Belum absen' : here ? `Sudah tercatat hadir${a.checkIn ? ' ' + EU.fmtTime(a.checkIn) : ''}${ask ? ', selfie belum ada' : ''}` : `Dicatat trainer: ${esc(a.status)}. Hubungi trainer kalau keliru.`;
-      return `<div class="p-4 rounded-xl border border-slate-200"><div class="text-sm font-bold">${esc(s.title)}</div><div class="text-xs text-slate-500 mt-0.5">${esc(s.trainerName)} • ${esc(s.batch)} • ${s.durationHours} jam</div><div class="text-xs font-semibold mt-1 ${here ? 'text-emerald-600' : 'text-slate-600'}">${note}</div>
+      return `<div class="p-4 rounded-xl border border-slate-200"><div class="text-sm font-bold">${esc(s.title)}</div><div class="text-xs text-slate-500 mt-0.5">${s.startTime ? `<strong>Jam ${EU.hoursOf(s)}</strong> • ` : ''}${esc(s.trainerName)} • ${s.durationHours} jam</div><div class="text-xs font-semibold mt-1 ${here ? 'text-emerald-600' : 'text-slate-600'}">${note}</div>
         ${ask ? `<button type="button" onclick="EU.absenSelfie('${esc(s.id)}')" class="w-full mt-3 px-4 py-3 rounded-xl bg-bkOrange text-white text-sm font-bold flex items-center justify-center gap-2">${EU.icons.cam}<span>${here ? 'Kirim Selfie' : 'Absen Selfie'}</span></button>` : ''}</div>`;
     };
     return `<div class="${card} p-5 max-w-lg mb-5"><h2 class="text-sm font-bold mb-1">Absen Training</h2><p class="text-xs text-slate-500 mb-3">Tekan Absen Selfie saat kamu sudah di tempat training. Kamu tercatat hadir setelah selfie terkirim.</p>
-      ${today.length ? `<div class="space-y-3">${today.map(row).join('')}</div>` : `<p class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">Tidak ada training untukmu hari ini.${next ? ` Berikutnya: <strong>${esc(next.title)}</strong>, ${EU.fmtDate(next.date)}.` : ' Kalau harusnya ada, tanya Store Trainer outletmu.'}</p>`}</div>
+      ${today.length ? `<div class="space-y-3">${today.map(row).join('')}</div>` : `<p class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">Tidak ada training untukmu hari ini.${next ? ` Berikutnya: <strong>${esc(next.title)}</strong>, ${EU.when(next)}.` : ' Kalau harusnya ada, tanya Store Trainer outletmu.'}</p>`}</div>
       <div class="max-w-lg">${EU.crewQuizCard(true)}</div>`;
   };
   // Check-in dan penilaian dikerjakan server; kunci jawaban tidak pernah ada di HP.
