@@ -35,7 +35,7 @@
     if (reset && !confirm('Reset akun ini? Password lamanya langsung mati dan semua perangkatnya keluar.')) return;
     try {
       await Store.idle(); const r = await EU.api('codes', { ids, reset });
-      codes = r.codes.map((c) => { const s = EU.staffById(c.id), u = users.find((x) => x.id === c.id); return { ...c, name: s ? s.name : u ? u.name : '', outlet: s ? EU.outletName(s.outletId) : 'Master Trainer' }; });
+      codes = r.codes.map((c) => { const s = EU.staffById(c.id), u = (users || []).find((x) => x.id === c.id); return { ...c, name: s ? s.name : u ? u.name : '', outlet: s ? EU.outletName(s.outletId) : 'Master Trainer' }; });
       EU.openModal(codes.length === 1 ? 'Kode Aktivasi' : codes.length + ' Kode Aktivasi', `<p class="text-xs text-slate-600 mb-3">Simpan sekarang: kode <strong>tidak bisa dilihat lagi</strong> setelah jendela ini ditutup. Kirim langsung ke orangnya, jangan di grup.</p>
         <div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full text-left text-xs"><tbody class="divide-y divide-slate-100">${codes.map((c, i) => `<tr><td class="px-3 py-2 font-mono">${esc(c.id)}</td><td class="px-3 py-2">${esc(c.name)}<div class="text-[10px] text-slate-400">${esc(c.outlet)}</div></td><td class="px-3 py-2 font-mono font-bold text-bkBlue whitespace-nowrap" data-code>${esc(c.code)}</td><td class="px-3 py-2 text-right"><button onclick="EU.copyInvite(${i})" class="text-bkBlue font-semibold hover:underline whitespace-nowrap">Salin pesan</button></td></tr>`).join('')}</tbody></table></div>`,
         (codes.length > 1 ? EU.btn('Unduh CSV', 'EU.exportCodes()') : '') + EU.btn('Tutup', 'EU.closeModal()', 'bg-slate-200 hover:bg-slate-300'));

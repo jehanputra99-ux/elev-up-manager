@@ -21,7 +21,13 @@ Menu di dashboard Cloudflare bisa berganti nama, tapi alurnya sama.
 3. PDF dan gambar materi tidak ikut di backup, jadi unggah ulang. Password lama tidak ikut; semua orang membuat password baru.
 4. Setelah pindah, berhenti memakai versi lama supaya data tidak terpecah dua.
 
-## Undang crew
+## Daftarkan crew
+
+- **Satu orang:** *Pengaturan → Crew* → **+ Daftarkan Crew**. ID dan kode aktivasinya langsung muncul; tekan **Salin pesan** lalu kirim ke orangnya.
+- **Banyak sekaligus:** *Pengaturan → Undang Crew (CSV/XLSX)*, lalu buat kodenya di *Akun Login*.
+- **Jadikan Store Trainer:** di daftar *Crew*, klik **Jadikan Store Trainer** di samping namanya. Akun dan passwordnya tetap sama. Klik lagi untuk mengembalikannya jadi crew biasa.
+
+## Kode aktivasi
 
 *Pengaturan → Akun Login* → pilih outlet → **Buat kode**. Kirim kode langsung ke orangnya. Mereka membuka alamat aplikasi, memilih **Aktifkan akun**, lalu membuat password sendiri. Kode berlaku 14 hari dan sekali pakai. Lupa password: klik **Reset** di halaman yang sama.
 

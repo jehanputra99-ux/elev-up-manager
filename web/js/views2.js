@@ -206,12 +206,14 @@
   V.me_staff = () => {
     const q = EU.ui.staffQ.toLowerCase();
     const list = Store.all('staff').filter((s) => !q || s.name.toLowerCase().includes(q) || EU.outletName(s.outletId).toLowerCase().includes(q) || (s.email || '').toLowerCase().includes(q));
-    return `<input oninput="EU.ui.staffQ=this.value; EU.refreshStaff()" value="${esc(EU.ui.staffQ)}" placeholder="Cari nama / outlet / email…" class="px-3 py-2 border border-slate-300 rounded-full text-xs w-72 mb-3">
+    return `<div class="flex flex-wrap items-center gap-2 mb-3"><input oninput="EU.ui.staffQ=this.value; EU.refreshStaff()" value="${esc(EU.ui.staffQ)}" placeholder="Cari nama / outlet / email…" class="px-3 py-2 border border-slate-300 rounded-full text-xs w-72 max-w-full">
+      <button onclick="EU.openAddCrew()" class="px-4 py-2 rounded-full bg-bkBlue text-white text-xs font-semibold">+ Daftarkan Crew</button></div>
     <div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead><tr class="bg-bkBlueLight text-white font-bold">${th('ID')}${th('Nama')}${th('Outlet')}${th('Jabatan')}${th('Belt', 'text-center')}${th('Status', 'text-center')}${th('', 'text-center')}</tr></thead><tbody id="staff-body" class="divide-y divide-slate-200">${staffBody(list)}</tbody></table></div>`;
   };
-  const staffBody = (list) => list.slice(0, 120).map((s) => `<tr><td class="px-4 py-2 font-mono text-[11px]">${esc(s.id)}</td><td class="px-4 py-2 font-semibold">${esc(s.name)}<div class="text-[10px] text-slate-400">${esc(s.email || '')}</div></td><td class="px-4 py-2">${esc(EU.outletName(s.outletId))}</td><td class="px-4 py-2">${esc(s.workType)}</td><td class="px-4 py-2 text-center">${EU.beltBadge(s.belt)}</td>
+  const isTrainer = (s) => EU.trainerIds(EU.outlet(s.outletId)).includes(s.id);
+  const staffBody = (list) => list.slice(0, 120).map((s) => `<tr><td class="px-4 py-2 font-mono text-[11px]">${esc(s.id)}</td><td class="px-4 py-2 font-semibold">${esc(s.name)}<div class="text-[10px] text-slate-400">${esc(s.email || '')}</div></td><td class="px-4 py-2">${esc(EU.outletName(s.outletId))}</td><td class="px-4 py-2">${esc(s.workType)}${isTrainer(s) ? '<div class="text-[10px] font-bold text-bkOrange whitespace-nowrap">Store Trainer</div>' : ''}</td><td class="px-4 py-2 text-center">${EU.beltBadge(s.belt)}</td>
     <td class="px-4 py-2 text-center">${s.active === false ? '<span class="text-rose-600 font-bold">Nonaktif</span>' : '<span class="text-emerald-600 font-bold">Aktif</span>'}</td>
-    <td class="px-4 py-2 text-center"><button onclick="EU.toggleStaff('${s.id}')" class="text-bkBlue font-semibold hover:underline">${s.active === false ? 'Aktifkan' : 'Nonaktifkan'}</button> · ${EU.editBtn('staff', s.id)}</td></tr>`).join('');
+    <td class="px-4 py-2 text-center">${s.active === false || !EU.outlet(s.outletId) ? '' : `<button onclick="EU.toggleTrainer('${esc(s.id)}')" class="text-bkBlue font-semibold hover:underline whitespace-nowrap">${isTrainer(s) ? 'Jadikan crew biasa' : 'Jadikan Store Trainer'}</button> · `}<button onclick="EU.toggleStaff('${s.id}')" class="text-bkBlue font-semibold hover:underline">${s.active === false ? 'Aktifkan' : 'Nonaktifkan'}</button> · ${EU.editBtn('staff', s.id)}</td></tr>`).join('');
   EU.refreshStaff = () => {
     const q = EU.ui.staffQ.toLowerCase();
     const b = EU.$('staff-body'); if (!b) return;
@@ -224,6 +226,55 @@
     EU.audit(act ? 'Karyawan diaktifkan' : 'Karyawan dinonaktifkan', id, s.name);
     EU.toast(`${s.name} ${act ? 'diaktifkan' : 'dinonaktifkan'}.`, 'info');
     EU.refreshStaff();
+  };
+
+  // Peran Store Trainer disimpan di data outlet; akun dan password orangnya tidak berubah.
+  EU.toggleTrainer = (id) => {
+    const s = EU.staffById(id), o = s && EU.outlet(s.outletId); if (!o || s.active === false) return;
+    const was = isTrainer(s), prev = EU.trainerNames(o);
+    if (!confirm(was ? `Jadikan ${s.name} crew biasa? Aksesnya untuk mengelola training ${o.name} dicabut.` : `Jadikan ${s.name} Store Trainer ${o.name}? Orang ini bisa mengelola training dan melihat data crew outlet itu.`)) return;
+    const ids = was ? EU.trainerIds(o).filter((x) => x !== id) : [...EU.trainerIds(o), id];
+    Store.put('outlets', { ...o, storeTrainerIds: ids, storeTrainerId: ids[0] || null });
+    EU.audit('Store Trainer diubah', o.name, `${prev.join(', ') || '-'} → ${EU.trainerNames({ storeTrainerIds: ids }).join(', ') || '-'}`);
+    EU.toast(was ? `${s.name} sekarang crew biasa.` : `${s.name} sekarang Store Trainer ${o.name}.`);
+    EU.refreshStaff();
+  };
+
+  // ---- daftarkan satu crew + kode aktivasinya
+  const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  // Nomor terakhir dari semua ID yang pernah dipakai: crew aktif, crew terhapus, Store Trainer outlet, dan pemilik riwayat presensi
+  const lastStaffNo = () => [...Store.all('staff').map((s) => s.id), ...Object.keys(Store.overlay.staff || {}), ...Store.all('outlets').flatMap(EU.trainerIds), ...Store.all('att').map((a) => a.staffId)]
+    .reduce((m, id) => Math.max(m, +(/^BK-(\d+)$/.exec(id) || [])[1] || 0), 0);
+  const staffNo = (n) => 'BK-' + String(n).padStart(4, '0');
+  EU.openAddCrew = () => EU.openModal('Daftarkan Crew', `<div class="space-y-3 text-xs">
+      ${EU.field('Nama lengkap', `<input id="nc-name" maxlength="120" autocomplete="off" class="${EU.inputCls}">`)}
+      ${EU.field('Email (boleh dikosongkan)', `<input id="nc-email" type="email" maxlength="200" autocomplete="off" class="${EU.inputCls}">`)}
+      ${EU.field('Outlet', `<select id="nc-outlet" class="${EU.inputCls}"><option value="">— Pilih outlet —</option>${EU.options(Store.all('outlets').map((o) => [o.id, `${o.areaId} — ${o.name}`]))}</select>`)}
+      ${EU.field('Jabatan', `<select id="nc-job" class="${EU.inputCls}"><option value="">— Pilih jabatan —</option>${EU.options([...new Set(Object.values(JABATAN))])}</select>`)}
+      <p class="text-slate-500">ID dan kode aktivasi dibuat otomatis setelah disimpan. Crew baru mulai dari Belt Putih.</p></div>`,
+    EU.btnCancel + EU.btn('Daftarkan &amp; buat kode', 'EU.saveNewCrew()'));
+  let savingCrew = false;
+  EU.saveNewCrew = async () => {
+    if (savingCrew) return;
+    const name = EU.val('nc-name').trim().replace(/\s+/g, ' '), email = EU.val('nc-email').trim().toLowerCase(), outletId = EU.val('nc-outlet'), workType = EU.val('nc-job'), all = Store.all('staff');
+    if (name.length < 3) return EU.toast('Isi nama lengkap, minimal 3 huruf.', 'warning');
+    if (email && !EMAIL.test(email)) return EU.toast('Email tidak valid.', 'warning');
+    if (email && all.some((s) => (s.email || '').toLowerCase() === email)) return EU.toast('Email ini sudah dipakai crew lain.', 'warning');
+    if (!outletId) return EU.toast('Pilih outlet dulu.', 'warning');
+    if (!workType) return EU.toast('Pilih jabatan dulu.', 'warning');
+    const twin = all.find((s) => s.outletId === outletId && s.name.toLowerCase() === name.toLowerCase());
+    if (twin && !confirm(`${twin.name} (${twin.id}) sudah terdaftar di outlet ini. Tetap daftarkan orang baru dengan nama yang sama?`)) return;
+    savingCrew = true;
+    try {
+      const id = staffNo(lastStaffNo() + 1);
+      Store.put('staff', { id, name, email, outletId, workType, belt: 'Putih', joined: EU.today(), active: true });
+      EU.audit('Crew didaftarkan', id, `${name} · ${EU.outletName(outletId)}`);
+      await Store.idle();
+      // Kalau ditolak server atau ID-nya keduluan orang lain, pesan errornya sudah tampil dan form tetap terbuka
+      const s = Store.get('staff', id); if (!s || s.name !== name || s.outletId !== outletId || (s.email || '') !== email) return;
+      EU.closeModal(); EU.toast(`${name} terdaftar dengan ID ${id}.`); EU.render();
+      await EU.makeCodes([id], false);
+    } finally { savingCrew = false; }
   };
 
   // ---- bulk invite
@@ -260,7 +311,7 @@
         const o = outByName.get(outletRaw.toLowerCase()), jab = JABATAN[jabRaw.toLowerCase()];
         let err = '';
         if (name.length < 3) err = 'Nama kosong';
-        else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) err = 'Email tidak valid';
+        else if (!EMAIL.test(email)) err = 'Email tidak valid';
         else if (emails.has(email)) err = 'Email sudah terdaftar / duplikat';
         else if (!o) err = 'Outlet tidak ditemukan';
         else if (!jab) err = 'Jabatan tidak dikenal';
@@ -272,12 +323,10 @@
   };
   EU.importInvite = () => {
     const inv = EU.ui.invite; if (!inv || !inv.ok.length) return;
-    // Nomor baru di atas semua ID yang pernah dipakai: crew aktif, crew terhapus, Store Trainer outlet, dan pemilik riwayat presensi
-    const used = [...Store.all('staff').map((s) => s.id), ...Object.keys(Store.overlay.staff || {}), ...Store.all('outlets').flatMap(EU.trainerIds), ...Store.all('att').map((a) => a.staffId)];
-    let max = used.reduce((m, id) => Math.max(m, +(/^BK-(\d+)$/.exec(id) || [])[1] || 0), 0);
+    let max = lastStaffNo();
     inv.ok.forEach((r) => {
       max++;
-      Store.put('staff', { id: 'BK-' + String(max).padStart(4, '0'), name: r.name, email: r.email, outletId: r.outletId, workType: r.workType, belt: 'Putih', joined: EU.today(), active: true });
+      Store.put('staff', { id: staffNo(max), name: r.name, email: r.email, outletId: r.outletId, workType: r.workType, belt: 'Putih', joined: EU.today(), active: true });
     });
     EU.audit('Bulk invite', 'staff', inv.ok.length + ' karyawan');
     EU.notify('role:master_trainer', 'Bulk invite selesai', `${inv.ok.length} karyawan baru ditambahkan oleh ${EU.state.user.name}. Buatkan kode aktivasi di Pengaturan → Akun Login.`);
