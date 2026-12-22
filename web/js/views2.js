@@ -358,28 +358,29 @@
 
   V.staffCheckin = () => {
     const st = mine(); if (!st) return V.gate();
-    const t = EU.today();
-    const today = Store.all('sessions').filter((s) => s.expected.includes(st.id) && s.status === 'Terjadwal' && s.date === t);
-    return `<div class="${card} p-5 max-w-lg mb-5"><h2 class="text-sm font-bold mb-1">Absen Training</h2><p class="text-xs text-slate-500 mb-3">Scan QR dari trainer atau ketik kodenya, lalu selfie. Kamu tercatat hadir setelah selfie terkirim. Absen hanya bisa di hari sesi.${today.length ? ` Hari ini kamu terjadwal: <strong>${esc(today.map((s) => s.title).join(', '))}</strong>.` : ''}</p>
-      <button onclick="EU.openScanner()" class="w-full mb-3 px-4 py-3 rounded-xl bg-bkOrange text-white text-sm font-bold flex items-center justify-center gap-2">${EU.icons.qr}<span>Scan QR Absen</span></button>
-      <div class="text-[11px] text-slate-400 text-center mb-3">atau ketik kode unik</div>
-      <div class="flex gap-2"><input id="ci-code" autocomplete="off" autocapitalize="characters" class="flex-1 min-w-0 px-3 py-2 border border-slate-300 rounded-lg text-xs uppercase font-mono" placeholder="BK-2026-XXXX"><button onclick="EU.doCheckin()" class="px-4 py-2 rounded-lg bg-bkBlue text-white text-xs font-semibold">Absen</button></div></div>
-      <div class="max-w-lg">${EU.crewQuizCard()}</div>`;
+    const t = EU.today(), my = Store.all('sessions').filter((s) => s.expected.includes(st.id) && s.status === 'Terjadwal' && s.date >= t).sort((a, b) => (a.date < b.date ? -1 : 1));
+    const today = my.filter((s) => s.date === t), next = my.find((s) => s.date > t);
+    const row = (s) => {
+      const a = EU.attRow(s.id, st.id) || {}, here = a.status === 'Hadir', ask = !a.status || (here && !a.photoId && a.score == null);
+      const note = !a.status ? 'Belum absen' : here ? `Sudah tercatat hadir${a.checkIn ? ' ' + EU.fmtTime(a.checkIn) : ''}${ask ? ', selfie belum ada' : ''}` : `Dicatat trainer: ${esc(a.status)}. Hubungi trainer kalau keliru.`;
+      return `<div class="p-4 rounded-xl border border-slate-200"><div class="text-sm font-bold">${esc(s.title)}</div><div class="text-xs text-slate-500 mt-0.5">${esc(s.trainerName)} • ${esc(s.batch)} • ${s.durationHours} jam</div><div class="text-xs font-semibold mt-1 ${here ? 'text-emerald-600' : 'text-slate-600'}">${note}</div>
+        ${ask ? `<button type="button" onclick="EU.absenSelfie('${esc(s.id)}')" class="w-full mt-3 px-4 py-3 rounded-xl bg-bkOrange text-white text-sm font-bold flex items-center justify-center gap-2">${EU.icons.cam}<span>${here ? 'Kirim Selfie' : 'Absen Selfie'}</span></button>` : ''}</div>`;
+    };
+    return `<div class="${card} p-5 max-w-lg mb-5"><h2 class="text-sm font-bold mb-1">Absen Training</h2><p class="text-xs text-slate-500 mb-3">Tekan Absen Selfie saat kamu sudah di tempat training. Kamu tercatat hadir setelah selfie terkirim.</p>
+      ${today.length ? `<div class="space-y-3">${today.map(row).join('')}</div>` : `<p class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">Tidak ada training untukmu hari ini.${next ? ` Berikutnya: <strong>${esc(next.title)}</strong>, ${EU.fmtDate(next.date)}.` : ' Kalau harusnya ada, minta trainer memasukkan namamu ke sesi.'}</p>`}</div>
+      <div class="max-w-lg">${EU.crewQuizCard(true)}</div>`;
   };
   // Check-in dan penilaian dikerjakan server; kunci jawaban tidak pernah ada di HP.
   const once = (fn) => { let busy = false; return async (...a) => { if (busy) return; busy = true; try { await fn(...a); } catch (e) { EU.toast(e.message, 'error'); } finally { busy = false; } }; };
-  EU.doCheckin = once(async () => {
-    const code = EU.val('ci-code'); if (!code) return EU.toast('Masukkan kode sesi.', 'warning');
-    await checkin(code); const el = EU.$('ci-code'); if (el) el.value = '';
-  });
-  const checkin = async (code) => {
-    let r = await EU.api('checkin', { code, step: 'cek' });
-    if (r.photo && !(await EU.takeSelfie(r.title, async (photo) => { r = await EU.api('checkin', { code, photo }); }))) return EU.toast('Selfie belum dikirim, jadi kamu belum tercatat hadir.', 'warning');
+  const checkin = async (by) => {
+    let r = await EU.api('checkin', { ...by, step: 'cek' });
+    if (r.photo && !(await EU.takeSelfie(r.title, async (photo) => { r = await EU.api('checkin', { ...by, photo }); }))) return EU.toast('Selfie belum dikirim, jadi kamu belum tercatat hadir.', 'warning');
     Store.kick();
     if (r.score != null) return EU.toast(`Kamu sudah absen dan post-test di sesi ini (nilai ${r.score}).`, 'info');
     EU.toast(r.again ? 'Kamu sudah absen.' : 'Absen berhasil.'); await EU.openLive(r.sid);
   };
-  EU.checkinCode = once(checkin); // dipakai hasil scan & tautan QR
+  EU.absenSelfie = once((sid) => checkin({ sid }));
+  EU.checkinCode = once((code) => checkin({ code })); // tautan QR dari kamera HP
 
   V.staffCertificate = () => {
     const st = mine(); if (!st) return V.gate();

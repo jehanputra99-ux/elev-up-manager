@@ -1,4 +1,4 @@
-/* Elev-Up Manager — QR absen peserta, pemindai kamera, dan foto absensi trainer (activity report) */
+/* Elev-Up Manager — QR absen peserta, selfie crew, dan foto absensi trainer (activity report) */
 (function () {
   const EU = window.EU, { esc, Store } = EU;
   const isMaster = () => EU.state.role === 'master_trainer', MAX = 3;
@@ -33,43 +33,17 @@
       <canvas id="qr-cv" role="img" aria-label="QR absen" class="mx-auto w-full max-w-[300px] h-auto rounded-xl border border-slate-200"></canvas>
       <div class="text-[11px] text-slate-500 mt-3">Kode unik</div><div class="text-2xl sm:text-3xl font-extrabold font-mono tracking-wider">${esc(s.code)}</div>
       <div id="qr-live" class="mt-3 flex items-baseline justify-center gap-2">${live(s)}</div>
-      <p class="text-xs text-slate-500 mt-3">Crew: buka <strong>Absen Training</strong>, lalu scan QR atau ketik kodenya, kemudian selfie. Crew tercatat hadir setelah selfie terkirim.</p></div>`,
+      <p class="text-xs text-slate-500 mt-3">Crew: buka <strong>Absen Training</strong> lalu tekan <strong>Absen Selfie</strong>, atau scan QR ini dengan kamera HP. Crew tercatat hadir setelah selfie terkirim.</p></div>`,
       EU.btn('Unduh QR', `EU.downloadQR('${esc(s.id)}')`, 'bg-slate-200 hover:bg-slate-300') + EU.btn('Tutup', 'EU.closeModal()'));
     const cv = EU.$('qr-cv'); EU.drawQR(cv, s.code);
     // jumlah hadir ikut bergerak selama QR ditampilkan
     const tick = setInterval(() => { if (!cv.isConnected || !EU.modalOpen()) return clearInterval(tick); if (document.hidden) return; Store.kick().then(() => { const el = EU.$('qr-live'), n = Store.get('sessions', id); if (el && cv.isConnected && n) el.innerHTML = live(n); }); }, 8000);
   };
 
-  // ---- pemindai kamera
+  // ---- kode dari tautan QR
   EU.useCode = (code) => {
     if (EU.state.role === 'staff') return EU.checkinCode(code);
     const s = Store.all('sessions').find((x) => x.code === code); if (s) EU.openSession(s.id); else EU.toast('Sesi dengan kode ini tidak ditemukan.', 'warning');
-  };
-  const codeOf = (text) => { const m = /#absen\/([\w-]{3,40})/i.exec(text) || /^\s*(BK-[\w-]{3,37})\s*$/i.exec(text); return m && m[1].toUpperCase(); };
-  EU.openScanner = async () => {
-    EU.openModal('Scan QR Absen', `<div class="relative mx-auto w-full max-w-[360px] aspect-square rounded-2xl overflow-hidden bg-bkBlack"><video id="sc-v" playsinline muted class="w-full h-full object-cover"></video><div class="absolute inset-10 border-4 border-white/80 rounded-2xl pointer-events-none"></div></div>
-      <p id="sc-msg" role="status" class="text-xs text-slate-600 text-center mt-3">Menyiapkan kamera…</p>`, EU.btnCancel);
-    const v = EU.$('sc-v'), say = (m) => { if (v.isConnected) EU.$('sc-msg').textContent = m; }, open = () => v.isConnected && EU.modalOpen();
-    let stream;
-    const stop = () => { if (stream) stream.getTracks().forEach((t) => t.stop()); };
-    try {
-      if (!navigator.mediaDevices) throw new Error('tidak ada kamera');
-      [stream] = await Promise.all([navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then((x) => (stream = x)), EU.loadLib('jsqr')]);
-      if (!open()) return stop();
-      v.srcObject = stream; await v.play();
-    } catch (e) { stop(); return say('Kamera tidak bisa dibuka. Izinkan akses kamera di browser, atau tutup jendela ini lalu ketik kode uniknya.'); }
-    say('Arahkan kamera ke QR yang ditampilkan trainer.');
-    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
-    const look = () => {
-      if (!open()) return stop();
-      if (v.videoWidth) {
-        const k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight)); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); x.drawImage(v, 0, 0, c.width, c.height);
-        const r = window.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' });
-        if (r && r.data) { const code = codeOf(r.data); if (code) { stop(); EU.closeModal(); return EU.useCode(code); } say('QR ini bukan QR absen Elev-Up.'); }
-      }
-      setTimeout(look, 180);
-    };
-    look();
   };
 
   // ---- selfie crew: selesai (true) hanya kalau server sudah menerima fotonya

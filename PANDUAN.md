@@ -39,8 +39,8 @@ Pasang di HP: Android/Chrome lewat tombol *Pasang aplikasi*; iPhone lewat Safari
 
 ## Menjalankan training
 
-1. **Trainer:** jadwalkan sesi. Di hari sesi, buka *Beranda → Training Hari Ini* (atau detail sesinya) → **QR Absen**, lalu tampilkan ke peserta. Kode uniknya ada di bawah QR.
-2. **Crew:** buka *Absen Training* → **Scan QR Absen**, atau ketik kode uniknya. Setelah itu crew **selfie**; kehadiran baru tercatat setelah selfie terkirim. Selfie terlihat di detail sesi oleh Store Trainer outletnya dan Master Trainer. Kalau HP crew bermasalah, Store Trainer bisa menandai *Hadir* di presensi; kolom selfie-nya akan tertulis *Tidak ada*. Scan dari kamera HP biasa juga bisa; kalau belum masuk, aplikasi meminta login dulu.
+1. **Trainer:** jadwalkan sesi. Di hari sesi, buka *Beranda → Training Hari Ini* (atau detail sesinya) → **QR Absen** kalau mau menampilkan QR ke peserta (tidak wajib). Kode uniknya ada di bawah QR.
+2. **Crew:** buka *Absen Training* → **Absen Selfie** pada sesi hari ini. Tidak perlu kode. Kehadiran baru tercatat setelah selfie terkirim. Aplikasi tidak memeriksa lokasi atau wajah, jadi trainer dan Master Trainer perlu mengecek selfie-nya. Selfie terlihat di detail sesi oleh Store Trainer outletnya dan Master Trainer. Kalau HP crew bermasalah, Store Trainer bisa menandai *Hadir* di presensi; kolom selfie-nya akan tertulis *Tidak ada*. QR trainer juga masih bisa dipakai lewat kamera HP; kalau belum masuk, aplikasi meminta login dulu.
 3. **Store Trainer:** tekan **Foto Trainer** (maksimal 3 foto per sesi). Tanpa foto, sesi tidak bisa diajukan untuk verifikasi.
 4. **Master Trainer:** periksa presensi dan fotonya, lalu verifikasi. Hasilnya masuk ke *Jam Training → Performa Trainer → klik kartu atau nama trainer*, lengkap dengan **Export To PDF**.
 

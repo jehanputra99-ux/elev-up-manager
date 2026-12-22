@@ -50,14 +50,17 @@ export const build = async (db, s) => {
 // Absen crew: kehadiran baru tercatat bersama selfie-nya. step 'cek' hanya memeriksa kodenya sebelum kamera dibuka.
 const SELFIE = 110000; // panjang base64, kira-kira 80 KB
 export const checkin = async (db, me, b) => {
-  const code = String(b.code || '').trim().toUpperCase(); need(code && code.length <= 40, 'Masukkan kode sesi.');
-  const [s] = await queryDocs(db, `coll = 'sessions' AND ref = ?`, code);
-  need(s && s.d.expected.includes(me.id), 'Kode tidak valid untuk akunmu.', 404);
+  // Dua jalan: tombol Absen Selfie di aplikasi (sid), atau QR dari trainer (code).
+  const sid = String(b.sid || '').slice(0, 80), code = String(b.code || '').trim().toUpperCase(); need(sid || (code && code.length <= 40), 'Sesi belum dipilih.');
+  const s = sid ? (await getDocs(db, [['sessions', sid]])).get('sessions/' + sid) : (await queryDocs(db, `coll = 'sessions' AND ref = ?`, code))[0];
+  need(s && !s.deleted && s.d.expected.includes(me.id), sid ? 'Sesi ini tidak ada di jadwalmu.' : 'Kode tidak valid untuk akunmu.', 404);
   const id = s.id + '__' + me.id, cur = (await getDocs(db, [['att', id]])).get('att/' + id), here = cur && !cur.deleted && cur.d.status === 'Hadir', open = s.d.status === 'Terjadwal' && s.d.date === today();
   // scan ulang tidak mencatat dobel. Yang ditandai hadir oleh trainer masih boleh melengkapi selfie-nya.
   if (here && (cur.d.photoId || cur.d.score != null || !open)) return { sid: s.id, title: s.d.title, again: true, score: cur.d.score == null ? null : cur.d.score };
   need(s.d.status === 'Terjadwal', 'Sesi ini sudah ditutup untuk check-in.');
   need(s.d.date === today(), 'Check-in hanya bisa di hari sesi.');
+  // tanpa QR, crew tidak bisa membatalkan catatan trainer (misalnya Izin)
+  need(!sid || !cur || cur.deleted || here, `Trainer mencatat kamu "${cur && cur.d.status}". Hubungi trainer kalau keliru.`, 403);
   if (b.step === 'cek') return { sid: s.id, title: s.d.title, photo: true };
   need(b.photo, 'Absen sekarang pakai selfie. Tutup lalu buka lagi aplikasinya, kemudian absen ulang.'); // aplikasi versi lama tidak mengirim foto
   const d = here ? cur.d : { id, sid: s.id, staffId: me.id, status: 'Hadir', checkIn: nowLocal(), score: null };

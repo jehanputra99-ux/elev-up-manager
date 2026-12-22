@@ -74,7 +74,7 @@
     if (r.phase === 'lobby') {
       const qr = s.date === EU.today() && s.status === 'Terjadwal';
       return [`<div class="lv-in"><div class="lv-lobby ${qr ? 'two' : ''}">${qr ? `<div class="lv-card"><canvas id="lv-qr" role="img" aria-label="QR absen"></canvas><div class="lv-code">${esc(s.code)}</div></div>` : ''}
-        <div><h2>${r.names.length} crew sudah masuk</h2><p>${qr ? 'Crew yang belum absen: scan QR ini. Yang sudah absen: ' : 'Crew yang hadir: '}buka menu <strong>Post-Test</strong>. ${r.total} soal, 30 detik per soal.</p><div class="lv-names">${r.names.map((n) => `<span>${esc(n)}</span>`).join('')}</div></div></div></div>`,
+        <div><h2>${r.names.length} crew sudah masuk</h2><p>${qr ? 'Belum absen? Buka <strong>Absen Training</strong> lalu selfie, atau scan QR ini dengan kamera HP. Yang sudah absen: ' : 'Crew yang hadir: '}buka menu <strong>Post-Test</strong>. ${r.total} soal, 30 detik per soal.</p><div class="lv-names">${r.names.map((n) => `<span>${esc(n)}</span>`).join('')}</div></div></div></div>`,
         `<button type="button" class="lv-go" ${r.names.length ? '' : 'disabled'} onclick="EU.liveAct('start')">Mulai</button>`];
     }
     if (r.phase === 'q') return waiting() ? [ready(r), '']
@@ -147,14 +147,14 @@
 
   // ---- halaman Post-Test crew
   const myRows = () => Store.all('att').filter((a) => a.staffId === EU.state.staffId && a.status === 'Hadir').map((a) => ({ a, s: Store.get('sessions', a.sid) })).filter((x) => x.s).sort((x, y) => (x.s.date < y.s.date ? 1 : -1));
-  EU.crewQuizCard = () => {
+  EU.crewQuizCard = (onAbsenPage) => {
     const wait = myRows().filter((x) => x.a.score == null && x.s.status !== 'Terverifikasi'), me = EU.state.staffId, t = EU.today();
     const todo = Store.all('sessions').filter((s) => s.date === t && s.status === 'Terjadwal' && s.expected.includes(me) && !(EU.attRow(s.id, me) || {}).status);
     const row = (s, note, b) => `<div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-slate-200"><div class="min-w-0"><div class="text-sm font-bold">${esc(s.title)}</div><div class="text-[11px] text-slate-500">${EU.fmtDate(s.date)} • ${note}</div></div>${b}</div>`;
     const items = wait.map(({ s }) => row(s, 'sudah absen, siap ikut', `<button type="button" onclick="EU.openLive('${esc(s.id)}')" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-bkOrange text-white text-sm font-bold">Masuk Post-Test</button>`))
-      .concat(todo.map((s) => row(s, 'absen dulu supaya bisa ikut', `<button type="button" onclick="EU.openScanner()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-bkBlue text-white text-sm font-bold inline-flex items-center justify-center gap-2">${EU.icons.qr}Scan QR Absen</button>`)));
+      .concat((onAbsenPage ? [] : todo).map((s) => row(s, 'absen dulu supaya bisa ikut', `<button type="button" onclick="EU.absenSelfie('${esc(s.id)}')" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-bkBlue text-white text-sm font-bold inline-flex items-center justify-center gap-2">${EU.icons.cam}Absen Selfie</button>`)));
     return `<section class="${card} p-5 mb-5"><h2 class="text-sm font-bold mb-1">Post-Test</h2><p class="text-xs text-slate-500 mb-3">Dikerjakan bareng-bareng, dipandu trainer. Setelah absen, tekan Masuk Post-Test lalu tunggu trainer memulai.</p>
-      ${items.length ? `<div class="space-y-3">${items.join('')}</div>` : '<p class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">Belum ada post-test untukmu. Nanti muncul di sini di hari training.</p>'}</section>`;
+      ${items.length ? `<div class="space-y-3">${items.join('')}</div>` : `<p class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">${todo.length ? 'Absen dulu di atas. Tombol post-test muncul setelah kamu tercatat hadir.' : 'Belum ada post-test untukmu. Nanti muncul di sini di hari training.'}</p>`}</section>`;
   };
   V.staffQuiz = () => {
     const done = myRows().filter((x) => x.a.score != null);

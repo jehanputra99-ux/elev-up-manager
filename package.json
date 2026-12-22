@@ -15,7 +15,6 @@
     "chart.js": "^4.4.1",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
-    "jsqr": "^1.4.0",
     "jszip": "^3.10.1",
     "papaparse": "^5.4.1",
     "pdfjs-dist": "^3.11.174",

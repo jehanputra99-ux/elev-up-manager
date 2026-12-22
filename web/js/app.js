@@ -43,7 +43,7 @@
     staff_dashboard: { t: 'BERANDA SAYA', s: () => 'Portal Crew • ' + (EU.state.user.subtitle || ''), r: () => V.staffDashboard(), roles: ['staff'] },
     staff_schedule: { t: 'JADWAL TRAINING', s: () => 'Jadwal training outlet', r: () => V.planMonthly(), roles: ['staff'] },
     staff_quiz: { t: 'POST-TEST', s: () => 'Main bareng, dipandu trainer', r: () => V.staffQuiz(), roles: ['staff'] },
-    staff_checkin: { t: 'ABSEN TRAINING', s: () => 'Scan QR atau ketik kode dari trainer', r: () => V.staffCheckin(), roles: ['staff'] },
+    staff_checkin: { t: 'ABSEN TRAINING', s: () => 'Selfie untuk mencatat kehadiranmu', r: () => V.staffCheckin(), roles: ['staff'] },
     staff_certificate: { t: 'SERTIFIKAT SABUK SAYA', s: () => 'Sertifikat sabuk crew', r: () => V.staffCertificate(), roles: ['staff'] },
   };
   // Alamat halaman dari tautan; tautan lama per kategori dibuka di halaman absensi gabungan

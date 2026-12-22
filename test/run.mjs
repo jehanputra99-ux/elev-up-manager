@@ -74,6 +74,11 @@ try {
   T('trainer melihat skor', (await ST.all()).m.att['S1__BK-9002'].score === 75); T('crew lain tidak melihat skor', !(await S2.all()).m.att);
   { const a = (await ST.all()).m.att['S1__BK-9002'], { _s, ...d } = a; T('selfie terlihat trainer, crew tidak bisa membuka file', (await ST.call(`file?id=${a.photoId}&n=0`)).j === selfie && (await S.call('file?id=' + a.photoId)).s === 403);
     await ST.put(['att', { ...d, photoId: 'F-palsu' }, _s]); T('selfie tidak bisa diganti trainer', (await M.all()).m.att['S1__BK-9002'].photoId === a.photoId); }
+  { const by = (c, sid, x) => c.call('checkin', { sid, ...x }), att = async (id) => ((await M.all()).m.att || {})[id];
+    await ST.put(ses('LA', A, { expected: ['BK-9002'] })); await ST.put(ses('LB', A, { expected: ['BK-9002'], date: '2099-01-01' })); await ST.put(ses('LC', A, { expected: ['BK-9002'] }));
+    T('absen langsung: bukan peserta / bukan hari sesi / tanpa selfie ditolak', (await by(S2, 'LA', { photo: selfie })).s === 404 && (await by(S, 'LB', { photo: selfie })).s === 400 && (await by(S, 'LA')).s === 400 && (await by(S, 'NGASAL', { photo: selfie })).s === 404 && !(await att('LA__BK-9002')));
+    const c = await by(S, 'LA', { photo: selfie }), a = await att('LA__BK-9002'); T('absen langsung dengan selfie', c.s === 200 && a.status === 'Hadir' && !!a.photoId && (await by(S, 'LA', { photo: selfie })).j.again, c);
+    const p = await ST.put(['att', { id: 'LC__BK-9002', sid: 'LC', staffId: 'BK-9002', status: 'Izin', checkIn: null, score: null }]); T('catatan Izin dari trainer tidak bisa ditimpa crew', p.s === 200 && (await by(S, 'LC', { photo: selfie })).s === 403 && (await att('LC__BK-9002')).status === 'Izin', p); }
   { await ST.put(ses('SP', A, { expected: ['BK-9002'] })); await ST.put(['att', { id: 'SP__BK-9002', sid: 'SP', staffId: 'BK-9002', status: 'Hadir', checkIn: day + 'T09:00:00', score: null }]);
     const c = await S.call('checkin', { code: 'BK-SP', photo: selfie }), a = (await M.all()).m.att['SP__BK-9002']; T('ditandai trainer, selfie menyusul', c.s === 200 && !!a.photoId && a.checkIn === day + 'T09:00:00', a);
     await ST.put(['att', { id: a.id, deleted: true }, a._s]); T('presensi dihapus, selfie ikut terhapus', (await M.call('file?id=' + a.photoId)).s === 404); }
