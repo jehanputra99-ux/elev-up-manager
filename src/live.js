@@ -67,7 +67,7 @@ export const state = async (db, me, sid) => {
 
 // ---- crew
 export const join = async (db, me, sid) => {
-  const { s, a } = await player(db, me, sid); need(a.d.score == null, `Post-test sudah dikerjakan (skor ${a.d.score}).`); need(s.d.status !== 'Terverifikasi', 'Sesi sudah diverifikasi, post-test ditutup.');
+  const { s, a } = await player(db, me, sid); need(a.d.score == null, `Post-test sudah dikerjakan (skor ${a.d.score}).`); need(s.d.status !== 'Terverifikasi', 'Training sudah selesai, post-test ditutup.');
   await db.prepare(`INSERT INTO live_players (sid, round, staff_id, name, at) SELECT sid, round, ?2, ?3, ?4 FROM live g WHERE sid = ?1 AND done = 0 AND qi < 0 AND round = (SELECT MAX(round) FROM live WHERE sid = ?1) ON CONFLICT DO NOTHING`).bind(sid, me.id, me.name, Date.now()).run();
   return state(db, me, sid);
 };
@@ -93,7 +93,7 @@ const finish = async (db, me, sid, g) => {
   (await db.prepare('SELECT staff_id, qi FROM live_ans WHERE sid = ? AND round = ? AND ok = 1').bind(sid, g.round).all()).results.forEach((r) => { got[r.staff_id] = (got[r.staff_id] || 0) + qs[r.qi].bobot; });
   for (let i = 0; ; i++) {
     const m = await getDocs(db, [['sessions', sid], ...rows.map((r) => ['att', sid + '__' + r.id])]), s = m.get('sessions/' + sid);
-    need(s && !s.deleted && s.d.status !== 'Terverifikasi', 'Sesi sudah diverifikasi, nilainya tidak bisa diubah.');
+    need(s && !s.deleted && s.d.status !== 'Terverifikasi', 'Training sudah selesai, nilainya tidak bisa diubah.');
     const w = [], c = [['sessions', sid, s.seq]], sc = [];
     rows.forEach((r, k) => {
       const id = sid + '__' + r.id, a = m.get('att/' + id); if (!a || a.deleted || a.d.status !== 'Hadir' || a.d.score != null) return;
@@ -107,7 +107,7 @@ const finish = async (db, me, sid, g) => {
 };
 export const host = async (db, me, sid, b) => {
   const s = await hostSession(db, me, sid), now = Date.now(); let g = await current(db, sid);
-  need(s.d.status !== 'Terverifikasi', 'Sesi sudah diverifikasi, post-test ditutup.');
+  need(s.d.status !== 'Terverifikasi', 'Training sudah selesai, post-test ditutup.');
   if (b.act === 'open') {
     need(s.d.date <= today(), 'Post-test baru bisa dibuka di hari sesi.');
     if (g && g.done === 1) need(await db.prepare(`SELECT 1 FROM docs WHERE coll = 'att' AND ref = ? AND deleted = 0 AND json_extract(data, '$.status') = 'Hadir' AND json_extract(data, '$.score') IS NULL LIMIT 1`).bind(sid).first(), 'Semua crew yang hadir sudah punya nilai.');

@@ -30,9 +30,9 @@
       level: ['Dasar', 'Menengah', 'Lanjut'], tipe: [['PG', 'Pilihan ganda (1 jawaban)'], ['MULTI', 'Pilihan ganda (lebih dari 1 jawaban)'], ['BS', 'Benar / Salah']],
     };
     if (key === 'status') {
-      const by = { sessions: ['Terjadwal', 'Pending', 'Terverifikasi', 'Ditolak'], att: ['Hadir', 'Izin', 'Tidak Hadir'], tna: ['Pending', 'Approved', 'Rejected'], akses: ['Menunggu', 'Disetujui', 'Ditolak', 'Dibatalkan'] };
+      const by = { sessions: ['Terjadwal', 'Pending', 'Terverifikasi', 'Ditolak'].map((x) => [x, EU.statusLabel(x)]), att: ['Hadir', 'Izin', 'Tidak Hadir'], tna: ['Pending', 'Approved', 'Rejected'], akses: ['Menunggu', 'Disetujui', 'Ditolak', 'Dibatalkan'] };
       const list = by[coll]; if (!list) return null;
-      return cur && !list.includes(cur) ? [...list, cur] : list;
+      return cur && !list.flat().includes(cur) ? [...list, cur] : list;
     }
     if (key === 'outletId') return outlets();
     if (key === 'role' && coll === 'roles') return [['store_trainer', 'Store Trainer']];

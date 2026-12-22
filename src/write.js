@@ -67,7 +67,8 @@ export const write = async (db, me, ops) => {
       if (!stored) continue;
       if (!master) {
         const s = coll === 'att' && at('sessions', id.split('__')[0]);
-        need(s && s.outletId === me.outletId && ['Terjadwal', 'Ditolak'].includes(s.status), 'Hanya Master Trainer yang bisa menghapus data ini.', 403);
+        need(s && s.outletId === me.outletId && s.status !== 'Terverifikasi', 'Hanya Master Trainer yang bisa menghapus data ini.', 403);
+        need(!stored.d.photoId, 'Crew ini sudah absen selfie. Hanya Master Trainer yang bisa membatalkannya.', 403);
       }
       const o = stored.d; put(coll, id, { deleted: true }, { outlet: coll === 'att' ? (at('sessions', o.sid) || {}).outletId : o.outletId, staff: o.staffId, ref: coll === 'att' ? o.sid : null });
       continue;
@@ -110,9 +111,11 @@ export const write = async (db, me, ops) => {
     if (coll === 'att') {
       const s = at('sessions', d.sid);
       if (!s || s.outletId !== oid) no('Sesi ini bukan milik outletmu.');
-      if (!['Terjadwal', 'Ditolak'].includes(s.status)) no('Sesi sudah diajukan, presensinya terkunci.');
+      if (s.status === 'Terverifikasi') no('Training sudah selesai, presensinya terkunci.');
       if (!s.expected.includes(d.staffId)) no('Orang ini tidak terdaftar di sesi.');
-      return { id: d.id, sid: d.sid, staffId: d.staffId, status: d.status, checkIn: d.checkIn || null, score: d.score == null ? null : d.score };
+      if (prev && prev.photoId && d.status !== 'Hadir') no('Crew ini sudah absen selfie. Hanya Master Trainer yang bisa membatalkannya.');
+      // nilai datang dari post-test: trainer hanya bisa mengosongkannya (untuk mengulang), bukan mengisinya
+      return { id: d.id, sid: d.sid, staffId: d.staffId, status: d.status, checkIn: d.checkIn || null, score: d.status !== 'Hadir' || d.score == null || !prev || prev.score == null ? null : prev.score };
     }
     if (coll !== 'sessions') no();
     if (!prev) {
@@ -121,17 +124,18 @@ export const write = async (db, me, ops) => {
         trainerLevel: d.trainerLevel === 'Buddy' ? 'Buddy' : 'Store', code: d.code, status: 'Terjadwal', proof: d.proof, notes: d.notes, materiId: d.materiId || null, expected: (Array.isArray(d.expected) ? d.expected : []).filter((x) => mine.includes(x)), createdBy: me.name };
     }
     if (prev.outletId !== oid) no('Sesi ini bukan milik outletmu.');
-    if (prev.status === 'Terverifikasi') no('Sesi sudah terverifikasi dan tidak bisa diubah.');
+    if (prev.status === 'Terverifikasi') no('Training sudah selesai dan tidak bisa diubah.');
     const next = { ...prev, materiId: isId(d.materiId) ? d.materiId : null };
     if (Array.isArray(d.presentations)) next.presentations = d.presentations.slice(-10).map((p) => ({ at: String(p.at || '').slice(0, 40), by: me.name, materiId: String(p.materiId || '').slice(0, 80), title: String(p.title || '').slice(0, 300), version: +p.version || 0, viewed: +p.viewed || 0, total: +p.total || 0, seconds: +p.seconds || 0 }));
     if (d.status !== prev.status) {
-      if (d.status !== 'Pending') no('Status ini hanya bisa diubah Master Trainer.');
+      // trainer menyelesaikan sendiri, tanpa verifikasi. Aplikasi versi lama masih mengirim 'Pending' saat mengajukan.
+      if (!['Terverifikasi', 'Pending'].includes(d.status)) no('Status ini hanya bisa diubah Master Trainer.');
       need(prev.date <= today(), 'Sesi belum berlangsung.');
       const rows = new Map((await queryDocs(db, `coll = 'att' AND ref = ?`, d.id)).map((r) => [r.id, r.d]));
       out.forEach((w) => { if (w.coll === 'att') rows.set(w.id, w.d); });
-      need([...rows.values()].some((r) => !r.deleted && r.sid === d.id && r.status === 'Hadir'), 'Belum ada peserta Hadir. Isi presensi dulu.');
+      need([...rows.values()].some((r) => !r.deleted && r.sid === d.id && r.status === 'Hadir'), 'Belum ada peserta yang hadir.');
       need((prev.photos || []).length, 'Ambil foto absensi trainer dulu sebagai bukti sesi berjalan.');
-      Object.assign(next, { status: 'Pending', submittedBy: me.name, submittedAt: today(), rejectReason: null });
+      Object.assign(next, { status: 'Terverifikasi', submittedBy: me.name, submittedAt: today(), reviewedBy: null, reviewedAt: null, rejectReason: null });
     }
     return next;
   }

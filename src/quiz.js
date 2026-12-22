@@ -63,7 +63,7 @@ export const checkin = async (db, me, b) => {
   need(!sid || !cur || cur.deleted || here, `Trainer mencatat kamu "${cur && cur.d.status}". Hubungi trainer kalau keliru.`, 403);
   if (b.step === 'cek') return { sid: s.id, title: s.d.title, photo: true };
   need(b.photo, 'Absen sekarang pakai selfie. Tutup lalu buka lagi aplikasinya, kemudian absen ulang.'); // aplikasi versi lama tidak mengirim foto
-  const d = here ? cur.d : { id, sid: s.id, staffId: me.id, status: 'Hadir', checkIn: nowLocal(), score: null };
+  const d = here ? { ...cur.d, checkIn: cur.d.checkIn || nowLocal() } : { id, sid: s.id, staffId: me.id, status: 'Hadir', checkIn: nowLocal(), score: null };
   await attach(db, 'selfie-crew.jpg', b.photo, (photoId) => save(db, [{ coll: 'att', id, outlet: s.d.outletId, staff: me.id, ref: s.id, d: { ...d, photoId, _ts: Date.now() } }, audit(me, 'Check-in', s.id, me.name)],
     [['sessions', s.id, s.seq], ['att', id, cur ? cur.seq : 0]]), SELFIE);
   return { sid: s.id, title: s.d.title, again: false, score: null };

@@ -12,22 +12,21 @@
   V.planAnnual = () => {
     const f = EU.state.filters;
     const all = EU.sessions({ ignoreFilters: true }).filter((s) => s.date.slice(0, 4) === f.year && (f.area === 'ALL' || s.areaId === f.area));
-    const t = EU.today();
     const rows = EU.MONTHS.map((m, i) => {
       const ss = all.filter((s) => +s.date.slice(5, 7) - 1 === i);
       const cat = EU.CATEGORIES.map((c) => ss.filter((s) => s.category === c).length);
       const done = ss.filter((s) => s.status === 'Terverifikasi').length;
-      const open = ss.filter((s) => ['Pending', 'Ditolak'].includes(s.status)).length;
-      const plan = ss.filter((s) => s.status === 'Terjadwal').length;
+      const open = ss.filter(EU.isOverdue).length;
+      const plan = ss.length - done - open;
       return { m, i, cat, total: ss.length, done, open, plan };
     });
     const tot = (k) => EU.sum(rows, (r) => r[k]);
     return `${EU.filterBar(`Rencana Tahunan ${esc(f.year)}`)}
     <div class="bk-kpis grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-      ${[['Total Sesi', tot('total'), 'text-bkBlack', 'ALL'], ['Terverifikasi', tot('done'), 'text-emerald-600', 'Terverifikasi'], ['Menunggu / Ditolak', tot('open'), 'text-bkOrange', 'OPEN'], ['Terjadwal', tot('plan'), 'text-bkBlue', 'Terjadwal']].map(([l, v, c, k]) => `<button type="button" onclick="EU.state.filters.month='ALL'; EU.openAtt('${k}')" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs font-semibold text-slate-500 uppercase">${l}</div><div class="text-3xl font-extrabold mt-1 ${c}">${v}</div></button>`).join('')}
+      ${[['Total Sesi', tot('total'), 'text-bkBlack', 'ALL'], ['Selesai', tot('done'), 'text-emerald-600', 'Terverifikasi'], ['Belum Selesai', tot('open'), 'text-bkOrange', 'TODO'], ['Terjadwal', tot('plan'), 'text-bkBlue', 'Terjadwal']].map(([l, v, c, k]) => `<button type="button" onclick="EU.state.filters.month='ALL'; EU.openAtt('${k}')" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs font-semibold text-slate-500 uppercase">${l}</div><div class="text-3xl font-extrabold mt-1 ${c}">${v}</div></button>`).join('')}
     </div>
     <div class="${card} overflow-x-auto"><table class="w-full text-left border-collapse text-xs">
-      <thead><tr class="bg-bkBlueLight text-white font-bold">${th('Bulan')}${EU.CATEGORIES.map((c) => th(esc(EU.cat(c)), 'text-center')).join('')}${th('Total', 'text-center')}${th('Terverifikasi', 'text-center')}${th('Terjadwal', 'text-center')}${th('', 'text-center')}</tr></thead>
+      <thead><tr class="bg-bkBlueLight text-white font-bold">${th('Bulan')}${EU.CATEGORIES.map((c) => th(esc(EU.cat(c)), 'text-center')).join('')}${th('Total', 'text-center')}${th('Selesai', 'text-center')}${th('Terjadwal', 'text-center')}${th('', 'text-center')}</tr></thead>
       <tbody class="divide-y divide-slate-200">${rows.map((r) => `<tr class="hover:bg-blue-50/40"><td class="px-4 py-3 font-semibold">${r.m}</td>
         ${r.cat.map((n) => `<td class="px-4 py-3 text-center ${n ? '' : 'text-slate-300'}">${n}</td>`).join('')}
         <td class="px-4 py-3 text-center font-bold text-bkBlue">${r.total}</td><td class="px-4 py-3 text-center">${r.done}</td><td class="px-4 py-3 text-center">${r.plan}</td>
@@ -61,7 +60,7 @@
     for (let d = 1; d <= days; d++) {
       const iso = `${ym}-${pad2(d)}`, ss = byDay[iso] || [], wk = (lead + d - 1) % 7 >= 5, isToday = iso === today;
       const chips = ss.slice(0, 3).map((s) => { const [c, bg] = CAT_COLOR[s.category] || ['#475569', '#F1F5F9'];
-        return `<button onclick="event.stopPropagation(); EU.openSession('${s.id}')" title="${esc(s.title)} — ${esc(EU.outletName(s.outletId))} (${esc(s.status)})" class="w-full text-left rounded-md px-1.5 py-1 text-[10px] leading-tight font-semibold truncate hover:brightness-95" style="background:${bg};color:${c};border-left:3px solid ${c}"><span class="inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle" style="background:${STATUS_DOT[s.status] || '#94A3B8'}"></span>${esc(s.title)}<span class="block font-normal opacity-80 truncate">${esc(EU.outletName(s.outletId))} • ${esc(s.batch || '')}</span></button>`; }).join('');
+        return `<button onclick="event.stopPropagation(); EU.openSession('${s.id}')" title="${esc(s.title)} — ${esc(EU.outletName(s.outletId))} (${esc(EU.statusLabel(s.status))})" class="w-full text-left rounded-md px-1.5 py-1 text-[10px] leading-tight font-semibold truncate hover:brightness-95" style="background:${bg};color:${c};border-left:3px solid ${c}"><span class="inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle" style="background:${STATUS_DOT[s.status] || '#94A3B8'}"></span>${esc(s.title)}<span class="block font-normal opacity-80 truncate">${esc(EU.outletName(s.outletId))} • ${esc(s.batch || '')}</span></button>`; }).join('');
       const more = ss.length > 3 ? `<button onclick="event.stopPropagation(); EU.ui.calDay='${iso}'; EU.render()" class="text-[10px] font-semibold text-bkBlue hover:underline">+${ss.length - 3} lagi</button>` : '';
       cells.push(`<div ${canAdd ? `onclick="EU.calAdd('${iso}')" title="Klik untuk jadwalkan sesi di tanggal ini"` : ''} class="group bg-white min-h-[96px] p-1.5 flex flex-col gap-1 ${canAdd ? 'cursor-pointer hover:bg-blue-50/50' : ''} ${EU.ui.calDay === iso ? 'ring-2 ring-inset ring-bkBlue' : ''}">
         <div class="flex items-center justify-between"><span class="text-[11px] font-bold ${isToday ? 'bg-bkBlue text-white rounded-full w-6 h-6 flex items-center justify-center' : wk ? 'text-bkRed' : 'text-slate-600'}">${d}</span>${canAdd ? '<span class="text-bkBlue text-sm leading-none opacity-0 group-hover:opacity-100">+</span>' : ''}</div>${chips}${more}</div>`);
@@ -125,7 +124,7 @@
       <input id="hq" oninput="EU.ui.hoursQ=this.value; EU.refreshHours()" value="${esc(EU.ui.hoursQ)}" placeholder="Cari nama / outlet…" class="px-3 py-2 border border-slate-300 rounded-full text-xs w-60 bg-white">
       <select onchange="EU.ui.hoursOutlet=this.value; EU.render()" class="px-3 py-2 border border-slate-300 rounded-full text-xs bg-white"><option value="ALL">Semua Outlet</option>${EU.options(outlets.map((o) => [o.id, o.name]), EU.ui.hoursOutlet)}</select>
       <button onclick="EU.exportHours()" class="px-4 py-2 rounded-full border border-slate-300 bg-white text-xs font-semibold">Export CSV</button></div>
-    <p class="text-[11px] text-slate-500 mb-2">Jam = durasi sesi untuk peserta berstatus Hadir pada sesi terverifikasi. Skor = rata-rata post-test.</p>
+    <p class="text-[11px] text-slate-500 mb-2">Jam = durasi sesi untuk peserta berstatus Hadir pada training yang sudah selesai. Skor = rata-rata post-test.</p>
     <div class="${card} overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="bg-bkBlueLight text-white font-bold">${th('Karyawan')}${th('Outlet')}${EU.CATEGORIES.map((c) => th(esc(EU.cat(c)), 'text-center')).join('')}${th('Total Jam', 'text-center')}${th('Skor', 'text-center')}${th('Belt', 'text-center')}</tr></thead><tbody id="hours-body" class="divide-y divide-slate-200">${hoursBody(rows)}</tbody></table></div>
     ${rows.length > 150 ? '<p class="text-[11px] text-slate-500 mt-2">Menampilkan 150 teratas — pakai pencarian atau Export CSV.</p>' : ''}`;
   };

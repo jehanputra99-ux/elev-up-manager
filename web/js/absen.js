@@ -2,7 +2,7 @@
 (function () {
   const EU = window.EU, { esc, Store } = EU;
   const isMaster = () => EU.state.role === 'master_trainer', MAX = 3;
-  const canPhoto = (s) => s.date <= EU.today() && (isMaster() || (EU.state.role === 'store_trainer' && s.outletId === EU.state.outletId && ['Terjadwal', 'Ditolak'].includes(s.status)));
+  const canPhoto = (s) => s.date <= EU.today() && (isMaster() || (EU.state.role === 'store_trainer' && s.outletId === EU.state.outletId && s.status !== 'Terverifikasi'));
   const link = (code) => `${location.origin}/#absen/${code}`;
 
   // ---- unduh gambar dari canvas (QR & grafik)
@@ -81,8 +81,9 @@
   EU.zoomSelfie = (attId) => {
     const a = Store.get('att', attId); if (!a || !a.photoId) return;
     const d = document.createElement('div'); d.className = 'fixed inset-0 z-[70] bg-black/80 flex flex-col items-center justify-center gap-3 p-4'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Selfie absen');
-    d.innerHTML = `<img data-file="${esc(a.photoId)}" alt="Selfie absen" class="max-w-full max-h-[75vh] rounded-2xl bg-slate-100"><div class="text-white text-sm font-bold text-center">${esc((EU.staffById(a.staffId) || {}).name || a.staffId)}<div class="text-xs font-normal">${a.checkIn ? `Absen ${EU.fmtDate(a.checkIn)} ${EU.fmtTime(a.checkIn)}` : ''}</div></div><button type="button" class="px-5 py-2.5 rounded-xl bg-white text-bkBlack text-xs font-bold">Tutup</button>`;
+    d.innerHTML = `<img data-file="${esc(a.photoId)}" alt="Selfie absen" class="max-w-full max-h-[75vh] rounded-2xl bg-slate-100"><div class="text-white text-sm font-bold text-center">${esc((EU.staffById(a.staffId) || {}).name || a.staffId)}<div class="text-xs font-normal">${a.checkIn ? `Absen ${EU.fmtDate(a.checkIn)} ${EU.fmtTime(a.checkIn)}` : ''}</div></div><div class="flex gap-2"><button type="button" class="px-5 py-2.5 rounded-xl bg-white text-bkBlack text-xs font-bold">Tutup</button>${isMaster() ? '<button type="button" data-void class="px-5 py-2.5 rounded-xl bg-bkRed text-white text-xs font-bold">Batalkan absen ini</button>' : ''}</div>`;
     const off = () => { d.remove(); document.removeEventListener('keydown', key); }, key = (e) => { if (e.key === 'Escape') off(); };
+    const bad = d.querySelector('[data-void]'); if (bad) bad.onclick = () => { if (confirm('Batalkan absen ini? Selfie-nya ikut terhapus dan crew dianggap belum absen.')) { Store.put('att', { id: attId, deleted: true }); EU.audit('Absen dibatalkan', a.sid, a.staffId); EU.openSession(a.sid); } };
     d.onclick = off; document.addEventListener('keydown', key); document.body.appendChild(d); EU.hydrateFiles(d); d.querySelector('button').focus();
   };
 
@@ -124,6 +125,6 @@
     return `<section class="bk-card bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 mb-5"><h2 class="text-sm font-bold mb-3">Training Hari Ini</h2><div class="space-y-3">${list.map((s) => { const k = EU.sessionStats(s), n = (s.photos || []).length; return `<div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-slate-200">
       <div class="min-w-0"><div class="text-sm font-bold">${esc(s.title)}</div><div class="text-[11px] text-slate-500">${esc(s.batch)} • ${s.durationHours} jam • hadir ${k.attended}/${k.expected} • ${n ? n + ' foto trainer' : 'belum ada foto trainer'}</div></div>
       <div class="flex flex-wrap gap-2"><button type="button" onclick="EU.openQR('${esc(s.id)}')" class="px-4 py-2 rounded-lg bg-bkBlue text-white text-xs font-semibold inline-flex items-center gap-2">${EU.icons.qr}QR Absen</button>${EU.liveButtons(s, 'px-4 py-2 rounded-lg text-xs font-semibold')}${n < MAX ? pick(s.id, true, 'Foto Trainer', 'bg-bkOrange text-white hover:opacity-90') : ''}
-        <button type="button" onclick="EU.openSession('${esc(s.id)}')" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-xs font-semibold">Detail</button></div></div>`; }).join('')}</div></section>`;
+        <button type="button" onclick="EU.openSession('${esc(s.id)}')" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-xs font-semibold">Detail</button><button type="button" onclick="EU.finishSession('${esc(s.id)}')" class="px-4 py-2 rounded-lg bg-bkBlack text-white text-xs font-semibold">Selesaikan Training</button></div></div>`; }).join('')}</div></section>`;
   };
 })();

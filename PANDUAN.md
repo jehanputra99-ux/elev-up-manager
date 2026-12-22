@@ -40,16 +40,16 @@ Pasang di HP: Android/Chrome lewat tombol *Pasang aplikasi*; iPhone lewat Safari
 ## Menjalankan training
 
 1. **Trainer:** jadwalkan sesi. Di hari sesi, buka *Beranda → Training Hari Ini* (atau detail sesinya) → **QR Absen** kalau mau menampilkan QR ke peserta (tidak wajib). Kode uniknya ada di bawah QR.
-2. **Crew:** buka *Absen Training* → **Absen Selfie** pada sesi hari ini. Tidak perlu kode. Kehadiran baru tercatat setelah selfie terkirim. Aplikasi tidak memeriksa lokasi atau wajah, jadi trainer dan Master Trainer perlu mengecek selfie-nya. Selfie terlihat di detail sesi oleh Store Trainer outletnya dan Master Trainer. Kalau HP crew bermasalah, Store Trainer bisa menandai *Hadir* di presensi; kolom selfie-nya akan tertulis *Tidak ada*. QR trainer juga masih bisa dipakai lewat kamera HP; kalau belum masuk, aplikasi meminta login dulu.
-3. **Store Trainer:** tekan **Foto Trainer** (maksimal 3 foto per sesi). Tanpa foto, sesi tidak bisa diajukan untuk verifikasi.
-4. **Master Trainer:** periksa presensi dan fotonya, lalu verifikasi. Hasilnya masuk ke *Jam Training → Performa Trainer → klik kartu atau nama trainer*, lengkap dengan **Export To PDF**.
+2. **Crew:** buka *Absen Training* → **Absen Selfie** pada sesi hari ini. Tidak perlu kode. Kehadiran baru tercatat setelah selfie terkirim. Aplikasi tidak memeriksa lokasi atau wajah, jadi selfie-nya perlu dicek sesekali. Kalau tidak sah, Master Trainer membuka selfie itu lalu menekan **Batalkan absen ini**. Selfie terlihat di detail sesi oleh Store Trainer outletnya dan Master Trainer. Kalau HP crew bermasalah, Store Trainer bisa menekan **Ubah** di samping *Belum Absen*; kolom selfie-nya akan tertulis *Tidak ada*. QR trainer juga masih bisa dipakai lewat kamera HP; kalau belum masuk, aplikasi meminta login dulu.
+3. **Store Trainer:** tekan **Foto Trainer** (maksimal 3 foto per sesi). Kalau trainer juga terdaftar sebagai peserta, foto ini sekaligus absennya. Setelah semuanya beres, tekan **Selesaikan Training**: jam dan nilai langsung dihitung, tanpa verifikasi. Tanpa foto trainer atau tanpa peserta hadir, training tidak bisa diselesaikan.
+4. **Master Trainer:** tidak perlu memverifikasi. Notifikasi masuk setiap ada training selesai; kalau ada yang salah, buka sesinya lalu tekan **Kembalikan ke Trainer**, dan jamnya berhenti dihitung sampai diperbaiki. Hasilnya masuk ke *Jam Training → Performa Trainer → klik kartu atau nama trainer*, lengkap dengan **Export To PDF**.
 
 ### Post-test serempak
 
 - Hanya **Store Trainer** outlet itu yang bisa memandu. Tekan **Mulai Post-Test** di kartu *Training Hari Ini* atau detail sesi, tunggu crew masuk, lalu **Mulai**.
 - Crew menjawab dari HP masing-masing (menu *Post-Test*). Semua mendapat soal yang sama, 30 detik per soal. Soal ditutup kalau semua sudah menjawab, waktunya habis, atau trainer menekan **Tutup soal sekarang**.
 - **Nilai** dihitung dari jawaban benar (lulus ≥ 70). **Poin** (500–1.000 per soal benar, makin cepat makin besar) hanya menentukan juara.
-- Crew yang telat atau belum punya nilai ikut **Ronde susulan** setelah ronde pertama selesai. Untuk mengulang nilai seseorang, kosongkan skornya di presensi sesi, lalu buka ronde susulan.
+- Crew yang telat atau belum punya nilai ikut **Ronde susulan** setelah ronde pertama selesai. Untuk mengulang nilai seseorang, tekan **Ulangi** di samping nilainya di detail sesi, lalu buka ronde susulan sebelum training diselesaikan.
 - **Master Trainer** melihat semua hasil di *Post-Test → Hasil Post-Test*.
 - Soal diambil dari *Post-Test → Bank Soal* sesuai kategori sesi. Kalau kategorinya masih kosong, dipakai 3 soal contoh.
 

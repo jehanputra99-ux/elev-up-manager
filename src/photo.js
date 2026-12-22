@@ -1,5 +1,5 @@
 // Foto absensi trainer (bukti sesi benar-benar berjalan) dan foto profil trainer. HP sudah mengecilkan fotonya jadi JPEG; hak akses dicek di sini.
-import { need, token, today } from './util.js';
+import { need, token, today, nowLocal } from './util.js';
 import { getDocs, save, audit } from './db.js';
 
 const MAX = 280000; // panjang base64, kira-kira 210 KB
@@ -22,17 +22,20 @@ const sessionFor = async (db, me, sid) => {
   need(s && !s.deleted, 'Sesi tidak ditemukan.', 404);
   if (me.role !== 'master_trainer') {
     need(me.role === 'store_trainer' && s.d.outletId === me.outletId, 'Sesi ini bukan milik outletmu.', 403);
-    need(['Terjadwal', 'Ditolak'].includes(s.d.status), 'Sesi sudah diajukan, fotonya terkunci.', 403);
+    need(s.d.status !== 'Terverifikasi', 'Training sudah selesai, fotonya terkunci.', 403);
   }
   return s;
 };
-const saveSession = (db, me, s, photos, action) => save(db, [{ coll: 'sessions', id: s.id, outlet: s.d.outletId, ref: s.d.code, d: { ...s.d, photos, _ts: Date.now() } }, audit(me, action, s.id, s.d.title)], [['sessions', s.id, s.seq]]);
+const saveSession = (db, me, s, photos, action, more = [], checks = []) => save(db, [...more, { coll: 'sessions', id: s.id, outlet: s.d.outletId, ref: s.d.code, d: { ...s.d, photos, _ts: Date.now() } }, audit(me, action, s.id, s.d.title)], [['sessions', s.id, s.seq], ...checks]);
 
 export const add = async (db, me, sid, data) => {
   const s = await sessionFor(db, me, sid), old = s.d.photos || [];
   need(s.d.date <= today(), 'Foto baru bisa diambil di hari sesi.');
   need(old.length < MAX_PHOTOS, `Maksimal ${MAX_PHOTOS} foto per sesi.`);
-  return { id: await attach(db, 'absensi-trainer.jpg', data, (id) => saveSession(db, me, s, [...old, { id, at: new Date().toISOString(), by: me.name, byId: me.id }], 'Foto absensi trainer')) };
+  // Trainer yang juga peserta sesinya: fotonya sekaligus absennya (ia tidak punya tombol Absen Selfie)
+  const aid = sid + '__' + me.id, a = s.d.expected.includes(me.id) && (await getDocs(db, [['att', aid]])).get('att/' + aid), here = s.d.expected.includes(me.id) && (!a || a.deleted);
+  const more = here ? [{ coll: 'att', id: aid, outlet: s.d.outletId, staff: me.id, ref: sid, d: { id: aid, sid, staffId: me.id, status: 'Hadir', checkIn: s.d.date === today() ? nowLocal() : null, score: null, _ts: Date.now() } }] : [];
+  return { id: await attach(db, 'absensi-trainer.jpg', data, (id) => saveSession(db, me, s, [...old, { id, at: new Date().toISOString(), by: me.name, byId: me.id }], 'Foto absensi trainer', more, here ? [['att', aid, a ? a.seq : 0]] : [])) };
 };
 export const remove = async (db, me, sid, id) => {
   const s = await sessionFor(db, me, sid), old = s.d.photos || [];

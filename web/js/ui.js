@@ -44,9 +44,12 @@
     const m = { Aktif: 'bg-emerald-100 text-emerald-700', 'Segera Habis': 'bg-amber-100 text-amber-700', Kedaluwarsa: 'bg-rose-100 text-rose-700' };
     return `<span class="px-3 py-1 rounded-full ${m[s]} text-[11px] font-bold whitespace-nowrap">${s}</span>`;
   };
+  // Nama status yang tersimpan tidak diubah supaya data lama tetap terbaca; yang berubah hanya tulisannya.
+  const ST = { Terverifikasi: 'Selesai', Pending: 'Belum Selesai', Ditolak: 'Dikembalikan' };
+  EU.statusLabel = (s) => ST[s] || s;
   EU.statusBadge = (s) => {
     const m = { Terverifikasi: 'bg-emerald-100 text-emerald-700', Pending: 'bg-amber-100 text-amber-700', Ditolak: 'bg-rose-100 text-rose-700', Terjadwal: 'bg-blue-100 text-bkBlue' };
-    return `<span class="px-3 py-1 rounded-full ${m[s] || 'bg-slate-100 text-slate-600'} text-[10.5px] font-bold whitespace-nowrap">${esc(s)}</span>`;
+    return `<span class="px-3 py-1 rounded-full ${m[s] || 'bg-slate-100 text-slate-600'} text-[10.5px] font-bold whitespace-nowrap">${esc(EU.statusLabel(s))}</span>`;
   };
   EU.empty = (msg, cols = 6) => `<tr><td colspan="${cols}" class="px-4 py-10 text-center text-slate-400">${esc(msg)}</td></tr>`;
 

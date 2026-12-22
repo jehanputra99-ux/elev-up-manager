@@ -122,7 +122,8 @@
     return { attended, expected: s.expected.length, recorded: rows.length, avgScore: EU.avg(scores), scored: scores.length };
   };
   EU.isRecorded = (s) => ['Pending', 'Terverifikasi', 'Ditolak'].includes(s.status);
-  EU.isCounted = (s) => s.status === 'Terverifikasi'; // jam & skor resmi hanya dari sesi terverifikasi
+  EU.isCounted = (s) => s.status === 'Terverifikasi'; // jam & skor resmi hanya dari training yang sudah selesai
+  EU.isOverdue = (s) => s.status !== 'Terverifikasi' && s.date <= EU.today(); // sudah waktunya, tapi belum diselesaikan
 
   // ------------------------------------------------------------------ KPI
   EU.kpiHome = () => {
@@ -161,7 +162,7 @@
     });
   };
 
-  // jam & skor per karyawan (hanya sesi terverifikasi)
+  // jam & skor per karyawan (hanya training yang sudah selesai)
   EU.staffHours = (staffId, year) => {
     const res = { Mandatory: 0, 'Generic & External': 0, 'Outlet Technical': 0, Certification: 0, total: 0, scores: [] };
     EU.attAll().forEach((a) => {
