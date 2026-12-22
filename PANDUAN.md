@@ -29,7 +29,7 @@ Menu di dashboard Cloudflare bisa berganti nama, tapi alurnya sama.
 
 ## Hak Master Trainer
 
-Hanya ada **satu** Master Trainer. Cuma akun itu yang bisa mendaftarkan crew, membuat atau mereset akun, mengatur Store Trainer, dan menyetujui sesi, TNA, serta sabuk. Akun Master Trainer lain tidak berlaku dan tidak bisa masuk. Memindahkannya ke akun lain hanya lewat `SETUP_KEY` di Cloudflare (alamat aplikasi dengan akhiran `/?setup`).
+Hanya ada **satu** Master Trainer. Cuma akun itu yang bisa mendaftarkan crew, membuat atau mereset akun, mengatur Store Trainer, dan menjadwalkan training, menyetujui TNA, serta mengatur sabuk. Akun Master Trainer lain tidak berlaku dan tidak bisa masuk. Memindahkannya ke akun lain hanya lewat `SETUP_KEY` di Cloudflare (alamat aplikasi dengan akhiran `/?setup`).
 
 ## Kode aktivasi
 
@@ -39,9 +39,11 @@ Pasang di HP: Android/Chrome lewat tombol *Pasang aplikasi*; iPhone lewat Safari
 
 ## Menjalankan training
 
-1. **Trainer:** jadwalkan sesi. Di hari sesi, buka *Beranda → Training Hari Ini* (atau detail sesinya) → **QR Absen** kalau mau menampilkan QR ke peserta (tidak wajib). Kode uniknya ada di bawah QR.
+Menu Store Trainer hanya lima: *Beranda*, *Jadwal Training*, *Materi Training*, *Absensi Crew* (kehadiran dan perkembangan tiap crew), dan *Post-Test* (siapa yang sudah dan belum mengerjakan).
+
+1. **Master Trainer:** jadwalkan sesi dari *Jadwal Training* atau *Absensi Training*. Hanya Master Trainer yang bisa menjadwalkan; Store Trainer mengirim **Usulan Training** dari menu *Jadwal Training*-nya, dan usulannya masuk ke *Kebutuhan Training*.
 2. **Crew:** buka *Absen Training* → **Absen Selfie** pada sesi hari ini. Tidak perlu kode. Kehadiran baru tercatat setelah selfie terkirim. Aplikasi tidak memeriksa lokasi atau wajah, jadi selfie-nya perlu dicek sesekali. Kalau tidak sah, Master Trainer membuka selfie itu lalu menekan **Batalkan absen ini**. Selfie terlihat di detail sesi oleh Store Trainer outletnya dan Master Trainer. Kalau HP crew bermasalah, Store Trainer bisa menekan **Ubah** di samping *Belum Absen*; kolom selfie-nya akan tertulis *Tidak ada*. QR trainer juga masih bisa dipakai lewat kamera HP; kalau belum masuk, aplikasi meminta login dulu.
-3. **Store Trainer:** tekan **Foto Trainer** (maksimal 3 foto per sesi). Kalau trainer juga terdaftar sebagai peserta, foto ini sekaligus absennya. Setelah semuanya beres, tekan **Selesaikan Training**: jam dan nilai langsung dihitung, tanpa verifikasi. Tanpa foto trainer atau tanpa peserta hadir, training tidak bisa diselesaikan.
+3. **Store Trainer:** ikuti langkah di *Beranda → Training Hari Ini*: absen crew, foto trainer, materi, post-test, lalu selesaikan. Langkah yang sudah beres dicentang. Tekan **Ambil foto** (maksimal 3 foto per sesi). Kalau trainer juga terdaftar sebagai peserta, foto ini sekaligus absennya. Setelah semuanya beres, tekan **Selesaikan Training**: jam dan nilai langsung dihitung, tanpa verifikasi. Tanpa foto trainer atau tanpa peserta hadir, training tidak bisa diselesaikan.
 4. **Master Trainer:** tidak perlu memverifikasi. Notifikasi masuk setiap ada training selesai; kalau ada yang salah, buka sesinya lalu tekan **Kembalikan ke Trainer**, dan jamnya berhenti dihitung sampai diperbaiki. Hasilnya masuk ke *Jam Training → Performa Trainer → klik kartu atau nama trainer*, lengkap dengan **Export To PDF**.
 
 ### Post-test serempak

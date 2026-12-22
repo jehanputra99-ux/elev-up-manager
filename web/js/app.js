@@ -24,22 +24,25 @@
 
   // ------------------------------------------------------------------ views registry
   const VIEWS = {
-    home: { t: 'BERANDA', s: () => (EU.state.role === 'master_trainer' ? 'Ringkasan Nasional • Master Trainer' : 'Ringkasan Outlet • ' + (EU.state.user.subtitle || '')), r: () => V.home(), i: () => V.homeInit(), roles: ['master_trainer', 'store_trainer'] },
-    tna: { t: 'KEBUTUHAN TRAINING (TNA)', s: () => 'Pengajuan kebutuhan training dari outlet', r: () => V.tna(), roles: ['master_trainer', 'store_trainer'] },
-    plan_annual: { t: 'RENCANA TRAINING TAHUNAN', s: () => 'Rencana pelatihan tahunan dari data sesi', r: () => V.planAnnual(), roles: ['master_trainer', 'store_trainer'] },
-    plan_monthly: { t: 'KALENDER TRAINING', s: () => 'Kalender training bulanan • maksimal 2 batch per bulan', r: () => V.planMonthly(), roles: ['master_trainer', 'store_trainer', 'staff'] },
-    attendance: { t: 'ABSENSI TRAINING', s: () => 'Rekap peserta • detail absensi semua kategori', r: () => V.attendance(), i: () => V.attendanceInit(), roles: ['master_trainer', 'store_trainer'] },
-    attendance_certification: { t: 'SERTIFIKASI & SABUK CREW', s: () => 'Putih → Kuning → Merah → Hitam & sertifikasi', r: () => V.certification(), roles: ['master_trainer', 'store_trainer'] },
-    hour_staff: { t: 'JAM TRAINING CREW', s: () => 'Jam training & skor asesmen per crew', r: () => V.staffHours(), roles: ['master_trainer', 'store_trainer'] },
-    hour_trainer: { t: 'PERFORMA TRAINER', s: () => 'Performa 3 level trainer Bagi Kopi', r: () => V.trainer(), i: () => V.trainerInit(), roles: ['master_trainer', 'store_trainer'] },
+    home: { t: 'BERANDA', s: () => (EU.state.role === 'master_trainer' ? 'Ringkasan Nasional • Master Trainer' : 'Ringkasan Outlet • ' + (EU.state.user.subtitle || '')), r: () => (EU.state.role === 'master_trainer' ? V.home() : V.outletHome()), i: () => { if (EU.state.role === 'master_trainer') V.homeInit(); }, roles: ['master_trainer', 'store_trainer'] },
+    tna: { t: 'KEBUTUHAN TRAINING (TNA)', s: () => 'Pengajuan kebutuhan training dari outlet', r: () => V.tna(), roles: ['master_trainer'] },
+    plan_annual: { t: 'RENCANA TRAINING TAHUNAN', s: () => 'Rencana pelatihan tahunan dari data sesi', r: () => V.planAnnual(), roles: ['master_trainer'] },
+    plan_monthly: { t: 'KALENDER TRAINING', s: () => 'Kalender training bulanan • maksimal 2 batch per bulan', r: () => V.planMonthly(), roles: ['master_trainer', 'staff'] },
+    attendance: { t: 'ABSENSI TRAINING', s: () => 'Rekap peserta • detail absensi semua kategori', r: () => V.attendance(), i: () => V.attendanceInit(), roles: ['master_trainer'] },
+    attendance_certification: { t: 'SERTIFIKASI & SABUK CREW', s: () => 'Putih → Kuning → Merah → Hitam & sertifikasi', r: () => V.certification(), roles: ['master_trainer'] },
+    hour_staff: { t: 'JAM TRAINING CREW', s: () => 'Jam training & skor asesmen per crew', r: () => V.staffHours(), roles: ['master_trainer'] },
+    hour_trainer: { t: 'PERFORMA TRAINER', s: () => 'Performa 3 level trainer Bagi Kopi', r: () => V.trainer(), i: () => V.trainerInit(), roles: ['master_trainer'] },
     trainer_detail: { t: 'DETAIL TRAINER', s: () => 'Portofolio & riwayat training yang pernah dibawakan', r: () => V.trainerDetail(), i: () => V.trainerDetailInit(), roles: ['master_trainer', 'store_trainer'] },
     materi: { t: 'MATERI TRAINING', s: () => (EU.state.role === 'master_trainer' ? 'Pustaka materi • upload, terbitkan, pantau pemakaian' : 'Presentasikan materi dari Master Trainer'), r: () => V.materi(), roles: ['master_trainer', 'store_trainer'] },
     materi_edit: { t: 'EDITOR MATERI', s: () => 'Susun slide, unggah PDF, atau tautkan deck', r: () => V.materiEdit(), roles: ['master_trainer'] },
-    report: { t: 'LAPORAN & EXPORT', s: () => 'Export data, sumber data & jejak audit', r: () => V.report(), roles: ['master_trainer', 'store_trainer'] },
+    report: { t: 'LAPORAN & EXPORT', s: () => 'Export data, sumber data & jejak audit', r: () => V.report(), roles: ['master_trainer'] },
     master_editor: { t: 'PENGATURAN', s: () => 'Outlet, crew, data & developer, undang massal & akun login', r: () => V.masterEditor(), i: () => { if (EU.ui.masterTab === 'access') V.me_accessInit(); }, roles: ['master_trainer'] },
     quiz_bank: { t: 'BANK SOAL POST-TEST', s: () => 'Kerangka soal per kategori, topik & level', r: () => V.quizBank(), roles: ['master_trainer'] },
     quiz_results: { t: 'HASIL POST-TEST', s: () => 'Nilai & peringkat crew dari semua outlet', r: () => V.quizResults(), roles: ['master_trainer'] },
-    belts: { t: 'SABUK CREW', s: () => 'Sabuk seluruh crew • terbuka untuk semua', r: () => V.belts(), roles: ['master_trainer', 'store_trainer', 'staff'] },
+    belts: { t: 'SABUK CREW', s: () => 'Sabuk seluruh crew • terbuka untuk semua', r: () => V.belts(), roles: ['master_trainer', 'staff'] },
+    outlet_schedule: { t: 'JADWAL TRAINING', s: () => 'Training dari Master Trainer untuk outletmu', r: () => V.outletSchedule(), roles: ['store_trainer'] },
+    outlet_crew: { t: 'ABSENSI CREW', s: () => 'Kehadiran dan perkembangan crew outletmu', r: () => V.outletCrew(), roles: ['store_trainer'] },
+    outlet_quiz: { t: 'POST-TEST', s: () => 'Siapa yang sudah dan belum mengerjakan', r: () => V.outletQuiz(), roles: ['store_trainer'] },
     staff_dashboard: { t: 'BERANDA SAYA', s: () => 'Portal Crew • ' + (EU.state.user.subtitle || ''), r: () => V.staffDashboard(), roles: ['staff'] },
     staff_schedule: { t: 'JADWAL TRAINING', s: () => 'Jadwal training outlet', r: () => V.planMonthly(), roles: ['staff'] },
     staff_quiz: { t: 'POST-TEST', s: () => 'Main bareng, dipandu trainer', r: () => V.staffQuiz(), roles: ['staff'] },
@@ -78,15 +81,16 @@
     const I = EU.icons, nav = EU.$('sidebar-nav'), role = EU.state.role;
     if (role === 'staff') { nav.innerHTML = navBtn('staff_dashboard', 'BERANDA SAYA', I.home) + navBtn('staff_schedule', 'JADWAL TRAINING', I.cal) + navBtn('staff_checkin', 'ABSEN TRAINING', I.qr) + navBtn('staff_quiz', 'POST-TEST', I.tna) + navBtn('staff_certificate', 'SERTIFIKAT SABUK', I.report) + navBtn('belts', 'SABUK CREW', I.users); return; }
     if (role === 'none') { nav.innerHTML = ''; return; }
+    if (role === 'store_trainer') { nav.innerHTML = navBtn('home', 'BERANDA', I.home) + navBtn('outlet_schedule', 'JADWAL TRAINING', I.cal) + navBtn('materi', 'MATERI TRAINING', I.book) + navBtn('outlet_crew', 'ABSENSI CREW', I.users) + navBtn('outlet_quiz', 'POST-TEST', I.tna); return; }
     nav.innerHTML = navBtn('home', 'BERANDA', I.home) + navBtn('tna', 'KEBUTUHAN TRAINING', I.tna)
       + grp('JADWAL TRAINING', I.cal, sub('plan_annual', 'Rencana Tahunan') + sub('plan_monthly', 'Kalender Training'))
       + grp('ABSENSI TRAINING', I.users, sub('attendance', 'Daftar Absensi') + sub('attendance_certification', 'Sertifikasi Sabuk'))
       + navBtn('materi', 'MATERI TRAINING', I.book)
-      + (role === 'master_trainer' ? grp('POST-TEST', I.tna, sub('quiz_results', 'Hasil Post-Test') + sub('quiz_bank', 'Bank Soal')) : '')
+      + grp('POST-TEST', I.tna, sub('quiz_results', 'Hasil Post-Test') + sub('quiz_bank', 'Bank Soal'))
       + grp('JAM TRAINING', I.clock, sub('hour_staff', 'Jam Training Crew') + sub('hour_trainer', 'Performa Trainer'))
       + navBtn('belts', 'SABUK CREW', I.users)
       + `<div class="pt-1">${navBtn('report', 'LAPORAN', I.report)}</div>`
-      + (role === 'master_trainer' ? `<div class="pt-2 mt-2 border-t border-white/15">${navBtn('master_editor', 'PENGATURAN', I.gear)}</div>` : '');
+      + `<div class="pt-2 mt-2 border-t border-white/15">${navBtn('master_editor', 'PENGATURAN', I.gear)}</div>`;
   }
   EU.go = (v, keep) => {
     activeView = v; if (!keep) EU.ui.attStatus = 'ALL'; // saringan status hanya terbawa dari kartu beranda
@@ -101,7 +105,7 @@
     home: ['Beranda', 'blue'], tna: ['Kebutuhan Training', 'orange'], plan_annual: ['Jadwal Training', 'orange'], plan_monthly: ['Jadwal Training', 'orange'],
     attendance: ['Absensi', 'blue'], attendance_certification: ['Absensi', 'yellow'],
     hour_staff: ['Jam Training', 'navy'], hour_trainer: ['Jam Training', 'navy'], trainer_detail: ['Performa Trainer', 'navy'], materi: ['Materi Training', 'orange'], materi_edit: ['Materi Training', 'orange'],
-    report: ['Laporan', 'ink'], belts: ['Sabuk Crew', 'yellow'], quiz_bank: ['Post-Test', 'orange'], quiz_results: ['Post-Test', 'blue'], staff_quiz: ['Portal Crew', 'orange'], master_editor: ['Pengaturan', 'navy'], staff_dashboard: ['Portal Crew', 'blue'], staff_schedule: ['Portal Crew', 'orange'], staff_checkin: ['Portal Crew', 'blue'], staff_certificate: ['Portal Crew', 'yellow'],
+    report: ['Laporan', 'ink'], belts: ['Sabuk Crew', 'yellow'], outlet_schedule: ['Store Trainer', 'orange'], outlet_crew: ['Store Trainer', 'blue'], outlet_quiz: ['Store Trainer', 'navy'], quiz_bank: ['Post-Test', 'orange'], quiz_results: ['Post-Test', 'blue'], staff_quiz: ['Portal Crew', 'orange'], master_editor: ['Pengaturan', 'navy'], staff_dashboard: ['Portal Crew', 'blue'], staff_schedule: ['Portal Crew', 'orange'], staff_checkin: ['Portal Crew', 'blue'], staff_certificate: ['Portal Crew', 'yellow'],
   };
   const TONE = {
     blue: { bg: '#0076F9', to: '#0059BA', fg: '#FFFFFF', shape: 'rgba(0,45,110,.28)', dot: '#FFFFFF' },

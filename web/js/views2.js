@@ -52,7 +52,7 @@
   V.planMonthly = () => {
     const f = EU.state.filters, { year, mi } = calMonth(), ym = `${year}-${pad2(mi + 1)}`;
     const list = EU.sessions({ ignoreFilters: true }).filter((s) => s.date.slice(0, 7) === ym && (f.area === 'ALL' || s.areaId === f.area)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.title < b.title ? -1 : 1));
-    const canAdd = EU.state.role !== 'staff', today = EU.today();
+    const canAdd = EU.state.role === 'master_trainer', today = EU.today();
     const byDay = {}; list.forEach((s) => { (byDay[s.date.slice(0, 10)] = byDay[s.date.slice(0, 10)] || []).push(s); });
     const first = new Date(year, mi, 1), days = new Date(year, mi + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
     const cells = [];
@@ -86,7 +86,7 @@
       <div class="flex flex-wrap gap-x-4 gap-y-1 mb-3 text-[10.5px] text-slate-600">
         ${EU.CATEGORIES.map((c) => `<span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm" style="background:${CAT_COLOR[c][1]};border-left:3px solid ${CAT_COLOR[c][0]}"></span>${esc(EU.cat(c))}</span>`).join('')}
         <span class="text-slate-300">|</span>
-        ${Object.entries(STATUS_DOT).map(([k, v]) => `<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:${v}"></span>${k}</span>`).join('')}
+        ${Object.entries(STATUS_DOT).map(([k, v]) => `<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:${v}"></span>${EU.statusLabel(k)}</span>`).join('')}
       </div>
       <div class="overflow-x-auto"><div class="min-w-[640px]">
         <div class="grid grid-cols-7 text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((h, i) => `<div class="px-1.5 py-1 ${i >= 5 ? 'text-bkRed' : ''}">${h}</div>`).join('')}</div>
@@ -366,7 +366,7 @@
         ${ask ? `<button type="button" onclick="EU.absenSelfie('${esc(s.id)}')" class="w-full mt-3 px-4 py-3 rounded-xl bg-bkOrange text-white text-sm font-bold flex items-center justify-center gap-2">${EU.icons.cam}<span>${here ? 'Kirim Selfie' : 'Absen Selfie'}</span></button>` : ''}</div>`;
     };
     return `<div class="${card} p-5 max-w-lg mb-5"><h2 class="text-sm font-bold mb-1">Absen Training</h2><p class="text-xs text-slate-500 mb-3">Tekan Absen Selfie saat kamu sudah di tempat training. Kamu tercatat hadir setelah selfie terkirim.</p>
-      ${today.length ? `<div class="space-y-3">${today.map(row).join('')}</div>` : `<p class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">Tidak ada training untukmu hari ini.${next ? ` Berikutnya: <strong>${esc(next.title)}</strong>, ${EU.fmtDate(next.date)}.` : ' Kalau harusnya ada, minta trainer memasukkan namamu ke sesi.'}</p>`}</div>
+      ${today.length ? `<div class="space-y-3">${today.map(row).join('')}</div>` : `<p class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">Tidak ada training untukmu hari ini.${next ? ` Berikutnya: <strong>${esc(next.title)}</strong>, ${EU.fmtDate(next.date)}.` : ' Kalau harusnya ada, tanya Store Trainer outletmu.'}</p>`}</div>
       <div class="max-w-lg">${EU.crewQuizCard(true)}</div>`;
   };
   // Check-in dan penilaian dikerjakan server; kunci jawaban tidak pernah ada di HP.

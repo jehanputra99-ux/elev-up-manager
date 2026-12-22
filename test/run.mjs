@@ -32,9 +32,9 @@ try {
   T('kode sekali pakai', (await new C().call('activate', { id: 'BK-9002', code: codes['BK-9002'], key: hexOf('z') })).s === 401);
   const ses = (id, o, x) => ['sessions', { id, title: 'Sesi ' + id, category: 'Mandatory', outletId: o, batch: 'Batch 1', date: day, durationHours: 2, trainerName: 'Budi', trainerLevel: 'Store', code: 'BK-' + id, status: 'Terjadwal', proof: 'Kode Sesi', expected: ['BK-9001', 'BK-9002'], ...x }];
   // Store Trainer
-  T('trainer buat sesi', (await ST.put(ses('S1', A, { status: 'Terverifikasi', trainerLevel: 'Master', expected: ['BK-9001', 'BK-9002', 'BK-9004'] }))).s === 200);
-  let m = await M.all(); const s1 = m.m.sessions.S1; T('server memaksa status, level & peserta', s1.status === 'Terjadwal' && s1.trainerLevel === 'Store' && s1.expected.length === 2 && s1.areaId === 'JBR 1', s1);
-  await STB.put(ses('SB', B, { expected: ['BK-9004'] }));
+  T('hanya Master Trainer yang menjadwalkan', (await ST.put(ses('S1', A))).s === 403 && !(await M.all()).m.sessions && (await M.put(ses('S1', A))).s === 200);
+  let m = await M.all(); const s1 = m.m.sessions.S1; T('trainer menerima jadwalnya, area dari server', s1.areaId === 'JBR 1' && (await ST.all()).m.sessions.S1.title === 'Sesi S1', s1);
+  await M.put(ses('SB', B, { expected: ['BK-9004'] }));
   T('trainer tidak bisa ubah sesi outlet lain', (await ST.put(['sessions', { ...ses('SB', B)[1], outletId: A }, (await M.all()).m.sessions.SB._s])).s === 403);
   T('trainer tidak bisa ubah crew/outlet/materi/soal', (await Promise.all([ST.put(crew('BK-9001', 'X', A)), ST.put(['outlets', { id: A, name: 'x', areaId: 'JBR 1' }]), ST.put(['materi', { id: 'M', title: 'x' }]), ST.put(['quiz', { id: 'Q' }])])).every((r) => r.s === 403 || r.s === 409));
   T('trainer tidak bisa kelola akun', (await ST.call('accounts')).s === 403 && (await ST.call('codes', { ids: ['BK-9002'], reset: true })).s === 403 && (await ST.call('master-remove', { id: 'MT-01' })).s === 403);
@@ -75,15 +75,15 @@ try {
   { const a = (await ST.all()).m.att['S1__BK-9002'], { _s, ...d } = a; T('selfie terlihat trainer, crew tidak bisa membuka file', (await ST.call(`file?id=${a.photoId}&n=0`)).j === selfie && (await S.call('file?id=' + a.photoId)).s === 403);
     await ST.put(['att', { ...d, photoId: 'F-palsu' }, _s]); T('selfie tidak bisa diganti trainer', (await M.all()).m.att['S1__BK-9002'].photoId === a.photoId); }
   { const by = (c, sid, x) => c.call('checkin', { sid, ...x }), att = async (id) => ((await M.all()).m.att || {})[id];
-    await ST.put(ses('LA', A, { expected: ['BK-9002'] })); await ST.put(ses('LB', A, { expected: ['BK-9002'], date: '2099-01-01' })); await ST.put(ses('LC', A, { expected: ['BK-9002'] }));
+    await M.put(ses('LA', A, { expected: ['BK-9002'] })); await M.put(ses('LB', A, { expected: ['BK-9002'], date: '2099-01-01' })); await M.put(ses('LC', A, { expected: ['BK-9002'] }));
     T('absen langsung: bukan peserta / bukan hari sesi / tanpa selfie ditolak', (await by(S2, 'LA', { photo: selfie })).s === 404 && (await by(S, 'LB', { photo: selfie })).s === 400 && (await by(S, 'LA')).s === 400 && (await by(S, 'NGASAL', { photo: selfie })).s === 404 && !(await att('LA__BK-9002')));
     const c = await by(S, 'LA', { photo: selfie }), a = await att('LA__BK-9002'); T('absen langsung dengan selfie', c.s === 200 && a.status === 'Hadir' && !!a.photoId && (await by(S, 'LA', { photo: selfie })).j.again, c);
     const p = await ST.put(['att', { id: 'LC__BK-9002', sid: 'LC', staffId: 'BK-9002', status: 'Izin', checkIn: null, score: null }]); T('catatan Izin dari trainer tidak bisa ditimpa crew', p.s === 200 && (await by(S, 'LC', { photo: selfie })).s === 403 && (await att('LC__BK-9002')).status === 'Izin', p); }
-  { await ST.put(ses('SP', A, { expected: ['BK-9002'] })); await ST.put(['att', { id: 'SP__BK-9002', sid: 'SP', staffId: 'BK-9002', status: 'Hadir', checkIn: day + 'T09:00:00', score: null }]);
+  { await M.put(ses('SP', A, { expected: ['BK-9002'] })); await ST.put(['att', { id: 'SP__BK-9002', sid: 'SP', staffId: 'BK-9002', status: 'Hadir', checkIn: day + 'T09:00:00', score: null }]);
     const c = await S.call('checkin', { code: 'BK-SP', photo: selfie }), a = (await M.all()).m.att['SP__BK-9002']; T('ditandai trainer, selfie menyusul', c.s === 200 && !!a.photoId && a.checkIn === day + 'T09:00:00', a);
     T('trainer tidak bisa membatalkan absen selfie', (await ST.put(['att', { id: a.id, deleted: true }, a._s])).s === 403 && (await ST.put(['att', { ...a, status: 'Izin' }, a._s])).s === 403); await M.put(['att', { id: a.id, deleted: true }, a._s]); T('presensi dihapus, selfie ikut terhapus', (await M.call('file?id=' + a.photoId)).s === 404); }
   // dua pemain: peringkat, telat masuk, ronde susulan, poin tidak bisa dipalsukan
-  await ST.put(ses('SL', A, { expected: ['BK-9002', 'BK-9003'] })); await S.call('checkin', { code: 'BK-SL', photo: selfie }); h = (await H(ST, 'SL', 'open')).j; await S.call('live-join', { sid: 'SL' });
+  await M.put(ses('SL', A, { expected: ['BK-9002', 'BK-9003'] })); await S.call('checkin', { code: 'BK-SL', photo: selfie }); h = (await H(ST, 'SL', 'open')).j; await S.call('live-join', { sid: 'SL' });
   h = (await H(ST, 'SL', 'start', h)).j; await S2.call('checkin', { code: 'BK-SL', photo: selfie }); T('telat masuk menunggu susulan', (await S2.call('live-join', { sid: 'SL' })).j.phase === 'late' && (await sendA(S2, 'SL', h, ['A'])).s === 409);
   T('batal: tidak ada nilai', (await H(ST, 'SL', 'cancel', h)).j.phase === 'none' && (await G(S, 'SL')).j.phase === 'none');
   h = (await H(ST, 'SL', 'open')).j; T('ronde baru', h.phase === 'lobby' && h.round === 2, h); await S.call('live-join', { sid: 'SL' }); await S2.call('live-join', { sid: 'SL' }); h = (await H(ST, 'SL', 'start', h)).j;
@@ -102,7 +102,7 @@ try {
   T('ajukan tanpa foto ditolak', (await ST.put(['sessions', { ...cur, status: 'Pending', photos: [{ id: 'F-palsu', at: 'x' }] }, cur._s])).s === 400);
   T('foto: crew & trainer lain ditolak', (await S.call('photo', { sid: 'S1', data: jpg })).s === 403 && (await STB.call('photo', { sid: 'S1', data: jpg })).s === 403 && (await anon.call('photo', { sid: 'S1', data: jpg })).s === 401);
   T('foto bukan JPEG / terlalu besar ditolak', (await ST.call('photo', { sid: 'S1', data: Buffer.from('<html>').toString('base64').padEnd(400, 'A') })).s === 400 && (await ST.call('photo', { sid: 'S1', data: '/9j/' + 'A'.repeat(400000) })).s === 400);
-  await ST.put(ses('SF', A, { date: '2099-01-01' })); T('foto sebelum hari sesi ditolak', (await ST.call('photo', { sid: 'SF', data: jpg })).s === 400);
+  await M.put(ses('SF', A, { date: '2099-01-01' })); T('foto sebelum hari sesi ditolak', (await ST.call('photo', { sid: 'SF', data: jpg })).s === 400);
   const f1 = await ST.call('photo', { sid: 'S1', data: jpg }), f2 = await ST.call('photo', { sid: 'S1', data: jpg }); T('foto tersimpan', f1.s === 200 && f2.s === 200 && (await ST.call(`file?id=${f1.j.id}&n=0`)).j === jpg, f1);
   T('crew tidak menerima foto', !('photos' in (await S.all()).m.sessions.S1) && (await S.call(`file?id=${f1.j.id}&n=0`)).s === 403);
   T('hapus foto', (await STB.call('photo-remove', { sid: 'S1', id: f2.j.id })).s === 403 && (await ST.call('photo-remove', { sid: 'S1', id: f2.j.id })).s === 200 && (await ST.call('file?id=' + f2.j.id)).s === 404);
@@ -111,7 +111,7 @@ try {
   T('trainer menyelesaikan sendiri', (await STB.put(['sessions', { ...cur, status: 'Terverifikasi' }, cur._s])).s === 403 && (await ST.put(['sessions', { ...cur, status: 'Terverifikasi', reviewedBy: 'palsu', title: 'DIGANTI', durationHours: 12 }, cur._s])).s === 200);
   m = await M.all(); T('kolom lain tidak ikut berubah', m.m.sessions.S1.title === 'Sesi S1' && m.m.sessions.S1.durationHours === 2 && m.m.sessions.S1.status === 'Terverifikasi' && m.m.sessions.S1.submittedBy === 'Budi' && !m.m.sessions.S1.reviewedBy);
   T('foto terkunci setelah selesai', (await ST.call('photo-remove', { sid: 'S1', id: f1.j.id })).s === 403);
-  { await ST.put(ses('SK', A, { expected: ['BK-9001', 'BK-9002'] })); await ST.call('photo', { sid: 'SK', data: jpg }); const at = (await M.all()).m.att, a = at['SK__BK-9001'];
+  { await M.put(ses('SK', A, { expected: ['BK-9001', 'BK-9002'] })); await ST.call('photo', { sid: 'SK', data: jpg }); const at = (await M.all()).m.att, a = at['SK__BK-9001'];
     T('trainer yang juga peserta: foto = hadir', a && a.status === 'Hadir' && !!a.checkIn && !at['SK__BK-9002'], a); T('foto kedua tidak mengubah absen', (await ST.call('photo', { sid: 'SK', data: jpg })).s === 200 && (await M.all()).m.att['SK__BK-9001']._s === a._s); }
   // profil trainer
   { await M.put(['profiles', { id: 'N-bos', name: 'Bos', department: 'HR', position: 'Trainer', joined: '2020-01-01' }]);

@@ -27,7 +27,7 @@
   };
   const current = () => {
     const lv = LEVELS[st.level] ? st.level : ['Store', 'Master', 'Buddy'].find((l) => people(l).length) || 'Store', list = people(lv);
-    const mine = list.find((p) => p.key === EU.state.staffId), who = list.find((p) => p.key === st.key) || mine || list[0];
+    const mine = list.find((p) => p.key === EU.state.staffId), who = isMaster() ? list.find((p) => p.key === st.key) || list[0] : mine;
     if (!who) return { level: lv, list, who: null };
     const year = EU.state.filters.year, keyOf = EU.trainerKeyer(), staff = EU.staffById(who.key), prof = Store.get('profiles', who.key) || {};
     const all = EU.sessions({ ignoreFilters: true }).filter((s) => EU.isRecorded(s) && keyOf(s) === who.key), rows = all.filter((s) => s.date.slice(0, 4) === year);
@@ -42,14 +42,14 @@
 
   V.trainerDetail = () => {
     const d = current(), th = (t, c = '') => `<th class="px-4 py-3 ${c}">${t}</th>`;
-    const bar = `<div class="flex flex-wrap items-center justify-between gap-3 mb-4"><button type="button" onclick="EU.go('hour_trainer')" class="px-4 py-2 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold">← Kembali</button>
+    const bar = `<div class="flex flex-wrap items-center justify-between gap-3 mb-4"><button type="button" onclick="EU.go('${isMaster() ? 'hour_trainer' : 'home'}')" class="px-4 py-2 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold">← Kembali</button>
       ${d.who ? '<button type="button" id="td-pdf" onclick="EU.trainerPDF()" class="px-4 py-2 rounded-full bg-bkBlue hover:bg-bkBlueDark text-white text-xs font-semibold disabled:opacity-60">Export To PDF</button>' : ''}</div>
-      <div class="flex flex-wrap gap-2 mb-4">${Object.entries(LEVELS).map(([k, l]) => `<button type="button" onclick="EU.openTrainer('${k}')" class="bk-chip ${d.level === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+      <div class="flex flex-wrap gap-2 mb-4">${!isMaster() ? '' : Object.entries(LEVELS).map(([k, l]) => `<button type="button" onclick="EU.openTrainer('${k}')" class="bk-chip ${d.level === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     if (!d.who) return bar + `<div class="${card} p-10 text-center text-sm text-slate-500">Belum ada ${esc(LEVELS[d.level])} yang tercatat membawakan training.</div>`;
     const y = new Date().getFullYear(), years = [...new Set([...Array.from({ length: Math.max(y, 2025) - 2025 + 2 }, (_, i) => String(2025 + i)), d.year])].sort().reverse();
     const canEdit = isMaster() || d.who.key === EU.state.staffId;
     return `${bar}
-    <div class="flex flex-wrap gap-2 mb-5"><select aria-label="Pilih trainer" onchange="EU.pickTrainer(this.value)" class="max-w-full">${EU.options(d.list.map((p) => [p.key, p.name]), d.who.key)}</select>
+    <div class="flex flex-wrap gap-2 mb-5">${isMaster() ? `<select aria-label="Pilih trainer" onchange="EU.pickTrainer(this.value)" class="max-w-full">${EU.options(d.list.map((p) => [p.key, p.name]), d.who.key)}</select>` : ''}
       <select aria-label="Tahun" onchange="EU.setFilter('year',this.value)">${EU.options(years, d.year)}</select></div>
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
       <section class="${card} p-5 lg:col-span-2 lg:order-1 order-2 min-w-0"><div class="flex items-center justify-between gap-2 mb-3"><h2 class="text-sm font-bold">Tren Jam Training ${esc(d.year)}</h2>

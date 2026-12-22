@@ -139,9 +139,11 @@
   EU.openLive = once((sid) => openLive(sid));
   EU.hostLive = once(async (sid) => { await Store.idle(); let r = await EU.api('live?sid=' + encodeURIComponent(sid)); if (r.phase === 'none') r = await EU.api('live-host', { sid, act: 'open' }); await openLive(sid, r); });
   EU.canHost = (s) => isHost() && s.outletId === EU.state.outletId && s.status !== 'Terverifikasi' && s.date <= EU.today();
+  // Hadir tapi belum punya nilai. Store Trainer yang ikut terdaftar tidak mengerjakan post-test.
+  EU.needsTest = (s) => EU.attOfSession(s.id).filter((a) => a.status === 'Hadir' && a.score == null && !EU.trainerIds(EU.outlet(s.outletId)).includes(a.staffId));
   const played = (sid) => EU.attOfSession(sid).some((a) => a.score != null);
   EU.liveButtons = (s, cls) => {
-    const rows = EU.attOfSession(s.id).filter((a) => a.status === 'Hadir'), done = rows.length && rows.every((a) => a.score != null);
+    const done = played(s.id) && !EU.needsTest(s).length;
     return `${EU.canHost(s) && !done ? `<button type="button" onclick="EU.hostLive('${esc(s.id)}')" class="${cls} bg-bkYellow text-bkBlack hover:opacity-90">Mulai Post-Test</button>` : ''}${EU.state.role !== 'staff' && played(s.id) ? `<button type="button" onclick="EU.openQuizResult('${esc(s.id)}')" class="${cls} bg-white border border-slate-300 hover:bg-slate-50">Hasil Post-Test</button>` : ''}`;
   };
 
@@ -167,7 +169,7 @@
   const name = (id) => (EU.staffById(id) || {}).name || id;
   EU.openQuizResult = async (sid) => {
     EU.closeLive(); const s = Store.get('sessions', sid); if (!s) return; await Store.kick();
-    const rows = scored(s), miss = EU.attOfSession(sid).filter((a) => a.status === 'Hadir' && a.score == null);
+    const rows = scored(s), miss = EU.needsTest(s);
     EU.openModal('Hasil Post-Test — ' + s.title, `<div class="text-xs text-slate-500 mb-3">${EU.fmtDate(s.date)} • ${esc(EU.outletName(s.outletId))} • ${esc(s.trainerName)}</div>
       <div class="overflow-x-auto rounded-xl border border-slate-200 mb-4"><table class="w-full text-left text-xs"><thead><tr class="bg-bkBlueLight text-white font-bold">${['No', 'Crew', 'Poin', 'Benar', 'Nilai'].map((h) => `<th class="px-3 py-2">${h}</th>`).join('')}</tr></thead><tbody class="divide-y divide-slate-100">
       ${rows.map((a, i) => `<tr><td class="px-3 py-2 font-bold">${i + 1}</td><td class="px-3 py-2 font-semibold">${esc(name(a.staffId))}${a.quiz && a.quiz.round > 1 ? ' <span class="font-normal text-slate-500">(susulan)</span>' : ''}</td><td class="px-3 py-2">${a.quiz ? EU.num(a.quiz.pts) : '-'}</td><td class="px-3 py-2">${a.quiz ? `${a.quiz.ok}/${a.quiz.total}` : '-'}</td><td class="px-3 py-2 whitespace-nowrap"><strong>${a.score}</strong> <span class="${a.score >= EU.PASS_SCORE ? 'text-bkBlue' : 'text-bkRed'} font-semibold">${a.score >= EU.PASS_SCORE ? 'Lulus' : 'Belum lulus'}</span></td></tr>`).join('') || EU.empty('Belum ada nilai.', 5)}</tbody></table></div>
@@ -182,7 +184,7 @@
 
   // ---- dashboard hasil semua outlet (Master Trainer)
   const data = () => {
-    const all = EU.sessions(), list = all.map((s) => ({ s, rows: scored(s), miss: s.status === 'Terverifikasi' ? 0 : EU.attOfSession(s.id).filter((a) => a.status === 'Hadir' && a.score == null).length }));
+    const all = EU.sessions(), list = all.map((s) => ({ s, rows: scored(s), miss: s.status === 'Terverifikasi' ? 0 : EU.needsTest(s).length }));
     const sess = list.filter((x) => x.rows.length), outlets = new Map(), crew = new Map(), add = (m, k, v) => m.set(k, [...(m.get(k) || []), v]);
     sess.forEach((x) => x.rows.forEach((a) => { add(outlets, x.s.outletId, a); add(crew, a.staffId, a); }));
     const pct = (r) => Math.round((r.filter((a) => a.score >= EU.PASS_SCORE).length / r.length) * 100), sum = ([id, r]) => ({ id, n: r.length, avg: EU.avg(r.map((a) => a.score)), pass: pct(r), win: r.filter((a) => a.quiz && a.quiz.round === 1 && a.quiz.rank === 1).length });
@@ -204,5 +206,5 @@
       ${d.sess.map(({ s, rows }) => `<tr class="hover:bg-blue-50/40"><td class="px-4 py-3"><div class="font-semibold">${esc(s.title)}</div><div class="text-slate-500 whitespace-nowrap">${EU.fmtDate(s.date)}</div></td><td class="px-4 py-3">${esc(EU.outletName(s.outletId))}</td><td class="px-4 py-3 font-semibold">${rows[0].quiz ? esc(name(rows[0].staffId)) : '-'}</td><td class="px-4 py-3 text-center">${rows.length}</td><td class="px-4 py-3 text-center font-bold">${Math.round(EU.avg(rows.map((a) => a.score)))}</td><td class="px-4 py-3 text-center">${rows.filter((a) => a.score >= EU.PASS_SCORE).length}/${rows.length}</td><td class="px-4 py-3 text-center">${EU.statusBadge(s.status)}</td>
         <td class="px-4 py-3 text-center"><button type="button" onclick="EU.openQuizResult('${esc(s.id)}')" class="text-bkBlue font-semibold hover:underline whitespace-nowrap">Lihat nilai</button></td></tr>`).join('') || EU.empty('Belum ada hasil post-test di filter ini.', 8)}</tbody></table></div>`;
   };
-  EU.exportQuizResults = () => { if (isMaster()) EU.exportCSV('Hasil Post-Test.csv', [['Tanggal', 'Training', 'Outlet', 'Trainer', 'Status Sesi', 'Peringkat', 'ID', 'Crew', 'Poin', 'Benar', 'Jumlah Soal', 'Nilai', 'Hasil'], ...data().sess.flatMap(({ s, rows }) => rows.map((a) => { const z = a.quiz || {}; return [s.date, s.title, EU.outletName(s.outletId), s.trainerName, s.status, z.rank || '', a.staffId, name(a.staffId), z.pts == null ? '' : z.pts, z.ok == null ? '' : z.ok, z.total || '', a.score, a.score >= EU.PASS_SCORE ? 'Lulus' : 'Belum lulus']; }))]); };
+  EU.exportQuizResults = () => { if (isMaster()) EU.exportCSV('Hasil Post-Test.csv', [['Tanggal', 'Training', 'Outlet', 'Trainer', 'Status Sesi', 'Peringkat', 'ID', 'Crew', 'Poin', 'Benar', 'Jumlah Soal', 'Nilai', 'Hasil'], ...data().sess.flatMap(({ s, rows }) => rows.map((a) => { const z = a.quiz || {}; return [s.date, s.title, EU.outletName(s.outletId), s.trainerName, EU.statusLabel(s.status), z.rank || '', a.staffId, name(a.staffId), z.pts == null ? '' : z.pts, z.ok == null ? '' : z.ok, z.total || '', a.score, a.score >= EU.PASS_SCORE ? 'Lulus' : 'Belum lulus']; }))]); };
 })();

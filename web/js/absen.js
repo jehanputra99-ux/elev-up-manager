@@ -89,6 +89,7 @@
 
   // ---- foto absensi trainer
   const pick = (id, camera, label, cls) => `<label class="px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-2 focus-within:ring-2 focus-within:ring-bkBlue ${cls}">${camera ? EU.icons.cam : ''}${label}<input type="file" accept="image/*" ${camera ? 'capture="environment"' : ''} class="sr-only" onchange="EU.addPhoto('${esc(id)}', this.files[0]); this.value=''"></label>`;
+  EU.photoButton = (id, label, cls) => pick(id, true, label, 'whitespace-nowrap ' + cls);
   const photoHtml = (s) => {
     const ph = s.photos || [], can = canPhoto(s);
     return `<div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-xs font-bold">Absensi Trainer (Foto)</div><div class="text-[11px] text-slate-500">Bukti sesi benar-benar berjalan. ${ph.length}/${MAX} foto.</div></div>
@@ -116,15 +117,5 @@
       <div class="space-y-4">${(s.photos || []).map((p) => `<figure><img data-file="${esc(p.id)}" alt="Dokumentasi training" class="w-full max-h-[70vh] object-contain rounded-xl bg-slate-100"><figcaption class="text-[11px] text-slate-500 mt-1">Dikirim ${esc(p.by)} • ${EU.fmtDate(p.at)} ${EU.fmtTime(p.at)}</figcaption></figure>`).join('') || '<p class="text-xs text-slate-500">Belum ada foto.</p>'}</div>`,
       back ? EU.btn('Kembali ke sesi', `EU.openSession('${esc(sid)}')`) : EU.btn('Tutup', 'EU.closeModal()', 'bg-slate-200 hover:bg-slate-300'), true);
     EU.hydrateFiles(EU.$('modal-body'));
-  };
-
-  // ---- kartu "Training Hari Ini" di beranda Store Trainer
-  EU.todayCard = () => {
-    if (EU.state.role !== 'store_trainer') return '';
-    const list = EU.sessions({ ignoreFilters: true }).filter((s) => s.date === EU.today() && s.status === 'Terjadwal'); if (!list.length) return '';
-    return `<section class="bk-card bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 mb-5"><h2 class="text-sm font-bold mb-3">Training Hari Ini</h2><div class="space-y-3">${list.map((s) => { const k = EU.sessionStats(s), n = (s.photos || []).length; return `<div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-slate-200">
-      <div class="min-w-0"><div class="text-sm font-bold">${esc(s.title)}</div><div class="text-[11px] text-slate-500">${esc(s.batch)} • ${s.durationHours} jam • hadir ${k.attended}/${k.expected} • ${n ? n + ' foto trainer' : 'belum ada foto trainer'}</div></div>
-      <div class="flex flex-wrap gap-2"><button type="button" onclick="EU.openQR('${esc(s.id)}')" class="px-4 py-2 rounded-lg bg-bkBlue text-white text-xs font-semibold inline-flex items-center gap-2">${EU.icons.qr}QR Absen</button>${EU.liveButtons(s, 'px-4 py-2 rounded-lg text-xs font-semibold')}${n < MAX ? pick(s.id, true, 'Foto Trainer', 'bg-bkOrange text-white hover:opacity-90') : ''}
-        <button type="button" onclick="EU.openSession('${esc(s.id)}')" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-xs font-semibold">Detail</button><button type="button" onclick="EU.finishSession('${esc(s.id)}')" class="px-4 py-2 rounded-lg bg-bkBlack text-white text-xs font-semibold">Selesaikan Training</button></div></div>`; }).join('')}</div></section>`;
   };
 })();

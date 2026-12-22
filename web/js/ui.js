@@ -84,15 +84,15 @@
   };
   EU.openNotif = (id) => {
     const m = EU.Store.get('inbox', id); if (!m) return; const t = target(m); EU.markRead(id); if (!t) return; EU.toggleInbox(false);
-    const [k, tid] = t, f = EU.state.filters, master = EU.state.role === 'master_trainer', d = tid && EU.Store.get(k, tid);
+    const [k, tid] = t, f = EU.state.filters, master = EU.state.role === 'master_trainer', plan = 'outlet_schedule', d = tid && EU.Store.get(k, tid);
     if (tid && !d) EU.toast('Data ini sudah dihapus.', 'warning');
     if (k === 'accounts' && master) { EU.ui.masterTab = 'access'; EU.go('master_editor'); }
     else if (k === 'materi') EU.go('materi');
-    else if (k === 'tna') { EU.go('tna'); const r = d && document.querySelector(`[data-row="${CSS.escape(tid)}"]`); if (r) { r.classList.add('bg-amber-50'); r.scrollIntoView({ block: 'center' }); } }
+    else if (k === 'tna') { EU.go(master ? 'tna' : plan); const r = d && document.querySelector(`[data-row="${CSS.escape(tid)}"]`); if (r) { r.classList.add('bg-amber-50'); r.scrollIntoView({ block: 'center' }); } }
     else if (k === 'sessions') {
       // saringan yang menyembunyikan sesi ini dilonggarkan, supaya barisnya ada di halaman di belakang jendelanya
       if (d) { if (f.year !== 'ALL') f.year = d.date.slice(0, 4); if (f.month !== 'ALL' && +f.month !== +d.date.slice(5, 7) - 1) f.month = 'ALL'; if (master && f.area !== 'ALL' && f.area !== d.areaId) f.area = 'ALL'; }
-      EU.openAtt('ALL'); if (d) EU.openSession(tid);
+      if (master) EU.openAtt('ALL'); else EU.go(plan); if (d) EU.openSession(tid);
     }
   };
   EU.renderInbox = () => {

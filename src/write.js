@@ -54,7 +54,6 @@ export const write = async (db, me, ops) => {
   const at = (c, id) => now.get(c + '/' + id) || null;
   const out = new Map();
   const put = (coll, id, d, idx) => { d = { ...d, id, _ts: Date.now() }; now.set(coll + '/' + id, d.deleted ? null : d); out.set(coll + '/' + id, { coll, id, d, ...idx }); };
-  let crew = null; const outletCrew = async () => (crew = crew || (await queryDocs(db, `coll = 'staff' AND outlet_id = ?`, me.outletId)).filter((r) => r.d.active !== false).map((r) => r.id));
 
   for (const op of ops) {
     const { coll, id } = op, prev = at(coll, id), stored = cur.get(coll + '/' + id), restore = master && op.restore === true;
@@ -118,11 +117,7 @@ export const write = async (db, me, ops) => {
       return { id: d.id, sid: d.sid, staffId: d.staffId, status: d.status, checkIn: d.checkIn || null, score: d.status !== 'Hadir' || d.score == null || !prev || prev.score == null ? null : prev.score };
     }
     if (coll !== 'sessions') no();
-    if (!prev) {
-      const mine = await outletCrew();
-      return { id: d.id, title: d.title, category: d.category, outletId: oid, batch: ['Batch 1', 'Batch 2'].includes(d.batch) ? d.batch : 'Batch 1', date: d.date, durationHours: d.durationHours, trainerId: mine.includes(d.trainerId) ? d.trainerId : null, trainerName: d.trainerName,
-        trainerLevel: d.trainerLevel === 'Buddy' ? 'Buddy' : 'Store', code: d.code, status: 'Terjadwal', proof: d.proof, notes: d.notes, materiId: d.materiId || null, expected: (Array.isArray(d.expected) ? d.expected : []).filter((x) => mine.includes(x)), createdBy: me.name };
-    }
+    if (!prev) no('Hanya Master Trainer yang bisa menjadwalkan training.');
     if (prev.outletId !== oid) no('Sesi ini bukan milik outletmu.');
     if (prev.status === 'Terverifikasi') no('Training sudah selesai dan tidak bisa diubah.');
     const next = { ...prev, materiId: isId(d.materiId) ? d.materiId : null };

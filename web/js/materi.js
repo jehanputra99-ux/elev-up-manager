@@ -28,7 +28,7 @@
         <select onchange="EU.ui.materiCat=this.value; EU.render()" class="px-3 py-1.5 rounded-full border border-slate-300 text-xs font-semibold bg-white"><option value="ALL">Semua Kategori</option>${EU.options(EU.catOpts(), cat)}</select>
         ${isMaster() ? `<select onchange="EU.ui.materiStatus=this.value; EU.render()" class="px-3 py-1.5 rounded-full border border-slate-300 text-xs font-semibold bg-white">${EU.options([['ALL', 'Semua Status'], ['Published', 'Terbit'], ['Draft', 'Draft'], ['Archived', 'Arsip']], st)}</select>` : ''}
       </div>
-      ${isMaster() ? `<button onclick="EU.newMateri()" class="px-4 py-2 rounded-full bg-bkBlue hover:bg-bkBlueDark text-white text-xs font-semibold">+ Materi Baru</button>` : `<p class="text-xs text-slate-500">Materi disiapkan Master Trainer. Pilih materi lalu <strong>Mulai Presentasi</strong>, atau pasang materi di sesi lewat Attendance.</p>`}
+      ${isMaster() ? `<button onclick="EU.newMateri()" class="px-4 py-2 rounded-full bg-bkBlue hover:bg-bkBlueDark text-white text-xs font-semibold">+ Materi Baru</button>` : `<p class="text-xs text-slate-500">Materi disiapkan Master Trainer. Pilih materi lalu <strong>Mulai Presentasi</strong>, atau pasang materi di sesi lewat detail sesinya.</p>`}
     </div>
     ${list.length ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">${list.map((m) => {
       const n = m.type === 'slide' ? `${(m.slides || []).length} slide` : TYPES[m.type];
