@@ -4,6 +4,7 @@ import { init, getDocs, save, audit } from './db.js';
 import { sync } from './sync.js';
 import { write, isId, isTrainerOf } from './write.js';
 import * as quiz from './quiz.js';
+import * as photo from './photo.js';
 import { AREAS, OUTLETS } from './seed.js';
 
 const COOKIE = '__Host-eu', DAY = 86400e3, LOGIN_DAYS = 30, CODE_DAYS = 14, CHUNK = 960000, MAX_FILE = 20 * 1024 * 1024;
@@ -95,11 +96,14 @@ const PRIVATE = {
     await guard(db, req, u, async () => isKey(body.old) && same(await sha(u.salt + body.old), u.hash), 'Password lama salah.');
     await setPassword(db, me.id, body.key); return enter(db, me, 'Ganti password');
   },
-  'GET sync': async ({ db, me, url }) => json(await sync(db, me, Math.max(0, parseInt(url.searchParams.get('since'), 10) || 0), url.searchParams.get('scope'))),
+  'GET sync': async ({ db, me, url }) => json(await sync(db, me, Math.max(0, parseInt(url.searchParams.get('since'), 10) || 0), url.searchParams.get('scope'), +url.searchParams.get('v') || 1)),
   'POST write': async ({ db, me, body }) => ({ saved: await write(db, me, body.ops) }),
   'POST checkin': async ({ db, me, body }) => { const k = 'ci:' + me.id; await limit(db, k, 15); try { return await quiz.checkin(db, me, body.code); } catch (e) { if (e.status === 404) await hit(db, k); throw e; } },
   'POST quiz-start': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return quiz.start(db, me, body.sid); },
   'POST quiz-submit': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return quiz.submit(db, me, body.sid, body.answers); },
+  'POST photo': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return photo.add(db, me, body.sid, body.data); },
+  'POST photo-remove': ({ db, me, body }) => { need(isId(body.sid) && isId(body.id), 'Foto tidak valid.'); return photo.remove(db, me, body.sid, body.id); },
+  'POST profile-photo': ({ db, me, body }) => { need(isId(body.id), 'Profil tidak valid.'); return photo.profile(db, me, body.id, body.data); },
   'GET file': async ({ db, me, url }) => {
     need(me.role !== 'staff', 'Tidak ada akses.', 403);
     const id = url.searchParams.get('id'), n = url.searchParams.get('n');

@@ -200,14 +200,26 @@
   };
 
   // ------------------------------------------------------------------ TRAINER ACHIEVEMENT
+  // Satu orang = satu kunci. Crew memakai ID crew (juga untuk sesi lama yang hanya menyimpan nama); Master Trainer & nama luar memakai namanya.
+  EU.trainerKeyer = () => {
+    const by = new Map(); Store.all('staff').forEach((s) => { const n = s.name.trim().toLowerCase(); by.set(n, [...(by.get(n) || []), s]); });
+    return (s) => {
+      const name = String(s.trainerName || '-').trim(), other = 'N-' + (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60) || 'x');
+      if (s.trainerLevel === 'Master') return other;
+      if (s.trainerId && EU.staffById(s.trainerId)) return s.trainerId;
+      const same = by.get(name.toLowerCase()) || [], here = same.filter((x) => x.outletId === s.outletId), hit = here.length === 1 ? here : same;
+      return hit.length === 1 ? hit[0].id : other;
+    };
+  };
   EU.trainerStats = () => {
+    const keyOf = EU.trainerKeyer();
     const levels = { Master: { sessions: 0, hours: 0, people: new Set() }, Store: { sessions: 0, hours: 0, people: new Set() }, Buddy: { sessions: 0, hours: 0, people: new Set() } };
     const per = {};
     EU.sessions().filter(EU.isCounted).forEach((s) => {
       const L = levels[s.trainerLevel]; if (!L) return;
-      L.sessions++; L.hours += s.durationHours; L.people.add(s.trainerName);
-      const k = s.trainerName + '|' + s.trainerLevel;
-      per[k] = per[k] || { name: s.trainerName, level: s.trainerLevel, sessions: 0, hours: 0, attended: 0 };
+      L.sessions++; L.hours += s.durationHours; const key = keyOf(s); L.people.add(key);
+      const k = key + '|' + s.trainerLevel;
+      per[k] = per[k] || { key, name: (EU.staffById(key) || {}).name || s.trainerName, level: s.trainerLevel, sessions: 0, hours: 0, attended: 0 };
       per[k].sessions++; per[k].hours += s.durationHours; per[k].attended += EU.sessionStats(s).attended;
     });
     return { levels, rows: Object.values(per).sort((a, b) => b.hours - a.hours) };

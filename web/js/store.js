@@ -1,7 +1,7 @@
 /* Elev-Up Manager — penyimpanan online: sinkron dengan server, simpan salinan di HP, kirim perubahan */
 (function () {
   const EU = window.EU;
-  const COLLS = ['sessions', 'staff', 'certs', 'tna', 'att', 'outlets', 'inbox', 'audit', 'materi', 'quiz', 'belts'];
+  const COLLS = ['sessions', 'staff', 'certs', 'tna', 'att', 'outlets', 'inbox', 'audit', 'materi', 'quiz', 'profiles', 'belts'];
   const POLL_MS = 45000;
 
   // ---- panggilan server
@@ -103,7 +103,7 @@
     _setOffline(v) { if (this.offline !== v) { this.offline = v; this._bump(); } },
     async _pull(me) {
       let r;
-      try { r = await EU.api(`sync?since=${this.seq}&scope=${encodeURIComponent(this.scope)}`); }
+      try { r = await EU.api(`sync?since=${this.seq}&scope=${encodeURIComponent(this.scope)}&v=2`); }
       catch (e) { if (e.status === 401) { if (this.onExpired) this.onExpired(); } else this._setOffline(true); return; }
       if (this.me !== me) return;
       this._setOffline(false);
@@ -137,6 +137,16 @@
     const f = await EU.api('file-new', { name: file.name || '', type: blob.type, size: blob.size });
     for (let n = 0; n < f.chunks; n++) await EU.api(`file?id=${f.id}&n=${n}`, data.slice(n * f.chunk, (n + 1) * f.chunk), { method: 'PUT', raw: true });
     return { id: f.id };
+  };
+  // Foto kamera dikecilkan jadi JPEG (sekitar 100 KB) supaya cepat terkirim dan hemat tempat di database
+  EU.shrinkPhoto = async (file, max = 1100) => {
+    let img; try { img = await createImageBitmap(file); } catch (e) { throw new Error('Foto tidak bisa dibaca. Pakai foto JPG atau PNG.'); }
+    for (let side = max, q = 0.7; ; side *= 0.8, q = 0.6) {
+      const k = Math.min(1, side / Math.max(img.width, img.height)), c = document.createElement('canvas'), x = c.getContext('2d');
+      c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k)); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      const out = await new Promise((r) => c.toBlob(r, 'image/jpeg', q)); if (!out) throw new Error('Foto tidak bisa diproses.');
+      if (out.size <= 140000 || side < 300) return b64(out);
+    }
   };
   const urls = {};
   EU.fileUrl = (id) => (urls[id] = urls[id] || (async () => {

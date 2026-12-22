@@ -141,12 +141,12 @@
     const ts = EU.trainerStats(), L = ts.levels, f = EU.state.filters;
     const names = { Master: 'Master Trainer', Store: 'Store Trainer (HS)', Buddy: 'AHS / Buddy' };
     return `${EU.filterBar(`Pencapaian trainer • ${esc(f.year)}`)}
-    <div class="bk-kpis grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">${['Master', 'Store', 'Buddy'].map((l) => `<div class="${card} p-5"><div class="text-xs font-semibold text-slate-500 uppercase">${names[l]}</div><div class="flex items-baseline gap-2 mt-1"><span class="text-3xl font-extrabold">${L[l].hours}</span><span class="text-xs font-bold text-bkBlue">jam mengajar</span></div><div class="text-[11px] text-slate-500 mt-2">${L[l].sessions} sesi • ${L[l].people.size} trainer</div></div>`).join('')}</div>
+    <div class="bk-kpis grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">${['Master', 'Store', 'Buddy'].map((l) => `<button type="button" onclick="EU.openTrainer('${l}')" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs font-semibold text-slate-500 uppercase">${names[l]}</div><div class="flex items-baseline gap-2 mt-1"><span class="text-3xl font-extrabold">${L[l].hours}</span><span class="text-xs font-bold text-bkBlue">jam mengajar</span></div><div class="text-[11px] text-slate-500 mt-2">${L[l].sessions} sesi • ${L[l].people.size} trainer</div><div class="text-[11px] font-bold mt-3">Lihat detail trainer →</div></button>`).join('')}</div>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
       <div class="${card} p-5"><h2 class="text-sm font-bold mb-3">Jam Mengajar per Level Trainer</h2><div class="h-64 relative"><canvas id="tBar"></canvas></div></div>
       <div class="${card} p-5"><h2 class="text-sm font-bold mb-3">Distribusi Sesi</h2><div class="h-64 relative"><canvas id="tPie"></canvas></div></div></div>
     <div class="${card} overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="bg-bkBlueLight text-white font-bold">${th('Trainer')}${th('Tier')}${th('Sesi', 'text-center')}${th('Jam Mengajar', 'text-center')}${th('Peserta Hadir', 'text-center')}</tr></thead>
-      <tbody class="divide-y divide-slate-200">${ts.rows.length ? ts.rows.slice(0, 40).map((r) => `<tr class="hover:bg-blue-50/40"><td class="px-4 py-2.5 font-semibold">${esc(r.name)}</td><td class="px-4 py-2.5">${esc(names[r.level])}</td><td class="px-4 py-2.5 text-center">${r.sessions}</td><td class="px-4 py-2.5 text-center font-bold text-bkBlue">${r.hours}</td><td class="px-4 py-2.5 text-center">${r.attended}</td></tr>`).join('') : EU.empty('Belum ada sesi terverifikasi.', 5)}</tbody></table></div>`;
+      <tbody class="divide-y divide-slate-200">${ts.rows.length ? ts.rows.slice(0, 40).map((r) => `<tr class="hover:bg-blue-50/40"><td class="px-4 py-2.5 font-semibold"><button type="button" onclick="EU.openTrainer('${r.level}','${esc(r.key)}')" class="text-left text-bkBlue font-semibold hover:underline">${esc(r.name)}</button></td><td class="px-4 py-2.5">${esc(names[r.level])}</td><td class="px-4 py-2.5 text-center">${r.sessions}</td><td class="px-4 py-2.5 text-center font-bold text-bkBlue">${r.hours}</td><td class="px-4 py-2.5 text-center">${r.attended}</td></tr>`).join('') : EU.empty('Belum ada sesi terverifikasi.', 5)}</tbody></table></div>`;
   };
   V.trainerInit = () => {
     const L = EU.trainerStats().levels, lab = ['Master Trainer', 'Store Trainer (HS)', 'AHS / Buddy'], col = ['#003A8D', '#0076F9', '#F47920'];
@@ -358,17 +358,24 @@
     const t = EU.today();
     const pendingQuiz = Store.all('att').filter((a) => a.staffId === st.id && a.status === 'Hadir' && a.score == null).map((a) => Store.get('sessions', a.sid)).filter((s) => s && s.status !== 'Terverifikasi');
     const today = Store.all('sessions').filter((s) => s.expected.includes(st.id) && s.status === 'Terjadwal' && s.date === t);
-    return `<div class="${card} p-5 max-w-lg mb-5"><h2 class="text-sm font-bold mb-1">Check-in Sesi</h2><p class="text-xs text-slate-500 mb-3">Masukkan kode sesi dari trainer. Check-in hanya bisa di hari sesi.${today.length ? ` Hari ini kamu terjadwal: <strong>${esc(today.map((s) => s.title).join(', '))}</strong>.` : ''}</p>
-      <div class="flex gap-2"><input id="ci-code" class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-xs uppercase font-mono" placeholder="BK-2026-XXXX"><button onclick="EU.doCheckin()" class="px-4 py-2 rounded-lg bg-bkBlue text-white text-xs font-semibold">Check-In</button></div></div>
+    return `<div class="${card} p-5 max-w-lg mb-5"><h2 class="text-sm font-bold mb-1">Absen Training</h2><p class="text-xs text-slate-500 mb-3">Scan QR dari trainer atau ketik kodenya. Kehadiranmu langsung tercatat dan post-test terbuka. Absen hanya bisa di hari sesi.${today.length ? ` Hari ini kamu terjadwal: <strong>${esc(today.map((s) => s.title).join(', '))}</strong>.` : ''}</p>
+      <button onclick="EU.openScanner()" class="w-full mb-3 px-4 py-3 rounded-xl bg-bkOrange text-white text-sm font-bold flex items-center justify-center gap-2">${EU.icons.qr}<span>Scan QR Absen</span></button>
+      <div class="text-[11px] text-slate-400 text-center mb-3">atau ketik kode unik</div>
+      <div class="flex gap-2"><input id="ci-code" autocomplete="off" autocapitalize="characters" class="flex-1 min-w-0 px-3 py-2 border border-slate-300 rounded-lg text-xs uppercase font-mono" placeholder="BK-2026-XXXX"><button onclick="EU.doCheckin()" class="px-4 py-2 rounded-lg bg-bkBlue text-white text-xs font-semibold">Absen</button></div></div>
       ${pendingQuiz.length ? `<div class="${card} p-5 max-w-lg"><h2 class="text-sm font-bold mb-2">Post-test belum dikerjakan</h2>${pendingQuiz.map((s) => `<div class="flex justify-between items-center py-2 border-b border-slate-100 text-xs"><span class="font-semibold">${esc(s.title)} <span class="text-slate-400">(${EU.fmtDate(s.date)})</span></span><button onclick="EU.openQuiz('${s.id}')" class="px-3 py-1.5 rounded-full bg-bkOrange text-white text-[11px] font-semibold">Kerjakan</button></div>`).join('')}</div>` : ''}`;
   };
   // Check-in dan penilaian dikerjakan server; kunci jawaban tidak pernah ada di HP.
   const once = (fn) => { let busy = false; return async (...a) => { if (busy) return; busy = true; try { await fn(...a); } catch (e) { EU.toast(e.message, 'error'); } finally { busy = false; } }; };
   EU.doCheckin = once(async () => {
     const code = EU.val('ci-code'); if (!code) return EU.toast('Masukkan kode sesi.', 'warning');
-    const r = await EU.api('checkin', { code }); EU.$('ci-code').value = '';
-    EU.toast('Check-in berhasil. Lanjut ke post-test.'); Store.kick(); await openQuiz(r.sid);
+    await checkin(code); const el = EU.$('ci-code'); if (el) el.value = '';
   });
+  const checkin = async (code) => {
+    const r = await EU.api('checkin', { code }); Store.kick();
+    if (r.score != null) return EU.toast(`Kamu sudah absen dan post-test di sesi ini (skor ${r.score}).`, 'info');
+    EU.toast(r.again ? 'Kamu sudah absen. Lanjut ke post-test.' : 'Absen berhasil. Lanjut ke post-test.'); await openQuiz(r.sid);
+  };
+  EU.checkinCode = once(checkin); // dipakai hasil scan & tautan QR
   const openQuiz = async (sid) => {
     const r = await EU.api('quiz-start', { sid }), qs = (EU.ui.quizQs = r.questions.map((q) => ({ ...q, _opts: q.opts })));
     EU.openModal('Post-test — ' + r.title, `<p class="text-[11px] text-slate-500 mb-3">Lulus bila skor ≥ ${EU.PASS_SCORE}. Satu kali pengerjaan. ${qs.length} soal.</p>

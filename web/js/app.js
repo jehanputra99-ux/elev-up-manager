@@ -32,6 +32,7 @@
     attendance_certification: { t: 'SERTIFIKASI & SABUK CREW', s: () => 'Putih → Kuning → Merah → Hitam & sertifikasi', r: () => V.certification(), roles: ['master_trainer', 'store_trainer'] },
     hour_staff: { t: 'JAM TRAINING CREW', s: () => 'Jam training & skor asesmen per crew', r: () => V.staffHours(), roles: ['master_trainer', 'store_trainer'] },
     hour_trainer: { t: 'PERFORMA TRAINER', s: () => 'Performa 3 level trainer Bagi Kopi', r: () => V.trainer(), i: () => V.trainerInit(), roles: ['master_trainer', 'store_trainer'] },
+    trainer_detail: { t: 'DETAIL TRAINER', s: () => 'Portofolio & riwayat training yang pernah dibawakan', r: () => V.trainerDetail(), i: () => V.trainerDetailInit(), roles: ['master_trainer', 'store_trainer'] },
     materi: { t: 'MATERI TRAINING', s: () => (EU.state.role === 'master_trainer' ? 'Pustaka materi • upload, terbitkan, pantau pemakaian' : 'Presentasikan materi dari Master Trainer'), r: () => V.materi(), roles: ['master_trainer', 'store_trainer'] },
     materi_edit: { t: 'EDITOR MATERI', s: () => 'Susun slide, unggah PDF, atau tautkan deck', r: () => V.materiEdit(), roles: ['master_trainer'] },
     report: { t: 'LAPORAN & EXPORT', s: () => 'Export data, sumber data & jejak audit', r: () => V.report(), roles: ['master_trainer', 'store_trainer'] },
@@ -45,12 +46,15 @@
   };
   // Alamat halaman dari tautan; tautan lama per kategori dibuka di halaman absensi gabungan
   const OLD_CAT = { attendance_mandatory: 'Mandatory', attendance_generic: 'Generic & External', attendance_technical: 'Outlet Technical' };
-  const fromHash = () => { const h = (location.hash || '').slice(1).replace(/-/g, '_'); if (!OLD_CAT[h]) return h; EU.ui.attCat = OLD_CAT[h]; return 'attendance'; };
+  // Tautan dari QR absen: /#absen/KODE. Kodenya dipakai setelah pengguna masuk.
+  let scanned = null;
+  const useScan = () => { const c = scanned; scanned = null; if (c) EU.useCode(c); };
+  const fromHash = () => { const m = /^#absen\/([\w-]{3,40})$/i.exec(location.hash || ''); if (m) { scanned = m[1].toUpperCase(); return EU.state.role === 'staff' ? 'staff_checkin' : 'home'; } const h = (location.hash || '').slice(1).replace(/-/g, '_'); if (!OLD_CAT[h]) return h; EU.ui.attCat = OLD_CAT[h]; return 'attendance'; };
   const homeFor = (role) => (role === 'staff' ? 'staff_dashboard' : 'home');
 
   // ------------------------------------------------------------------ navigation
   const navBtn = (v, label, icon) => `<button onclick="EU.go('${v}')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left font-bold tracking-wide transition ${activeView === v ? 'nav-active' : 'hover:bg-white/10'}">${icon}<span>${label}</span></button>`;
-  const sub = (v, label) => `<button onclick="EU.go('${v}')" class="w-full text-left px-3 py-1.5 rounded-lg text-[12px] transition ${activeView === v ? 'subnav-active' : 'text-white/80 hover:text-white hover:bg-white/10'}">${label}</button>`;
+  const sub = (v, label) => `<button onclick="EU.go('${v}')" class="w-full text-left px-3 py-1.5 rounded-lg text-[12px] transition ${activeView === v || (v === 'hour_trainer' && activeView === 'trainer_detail') ? 'subnav-active' : 'text-white/80 hover:text-white hover:bg-white/10'}">${label}</button>`;
   // grup menu bisa dibuka-tutup (accordion); status disimpan di browser, grup halaman aktif selalu terbuka
   let navOpen = {};
   try { navOpen = JSON.parse(localStorage.getItem('eu_nav_open') || '{}') || {}; } catch (e) {}
@@ -94,7 +98,7 @@
   const HERO = {
     home: ['Beranda', 'blue'], tna: ['Kebutuhan Training', 'orange'], plan_annual: ['Jadwal Training', 'orange'], plan_monthly: ['Jadwal Training', 'orange'],
     attendance: ['Absensi', 'blue'], attendance_certification: ['Absensi', 'yellow'],
-    hour_staff: ['Jam Training', 'navy'], hour_trainer: ['Jam Training', 'navy'], materi: ['Materi Training', 'orange'], materi_edit: ['Materi Training', 'orange'],
+    hour_staff: ['Jam Training', 'navy'], hour_trainer: ['Jam Training', 'navy'], trainer_detail: ['Performa Trainer', 'navy'], materi: ['Materi Training', 'orange'], materi_edit: ['Materi Training', 'orange'],
     report: ['Laporan', 'ink'], belts: ['Sabuk Crew', 'yellow'], quiz_bank: ['Materi Training', 'orange'], master_editor: ['Pengaturan', 'navy'], staff_dashboard: ['Portal Crew', 'blue'], staff_schedule: ['Portal Crew', 'orange'], staff_checkin: ['Portal Crew', 'blue'], staff_certificate: ['Portal Crew', 'yellow'],
   };
   const TONE = {
@@ -176,7 +180,7 @@
     await Store.start(me, areas, snap); if (!Store.me) return;
     applyAccount(); const h = fromHash();
     activeView = VIEWS[h] && VIEWS[h].roles.includes(me.role) ? h : homeFor(me.role);
-    EU.booted = true; EU.$('boot').classList.add('hidden'); EU.hideLogin(); EU.go(activeView);
+    EU.booted = true; EU.$('boot').classList.add('hidden'); EU.hideLogin(); EU.go(activeView); useScan();
   };
   EU.leave = async (msg) => {
     Store.stop(); EU.booted = false; EU.authId = null; EU.state.role = 'none'; EU.closeModal(); EU.toggleInbox(false); if (EU.$('presenter').childElementCount) EU.closePresenter();
@@ -203,6 +207,6 @@
       EU.$('boot').innerHTML = `<div class="text-sm p-6 text-center">${esc(e.offline ? 'Tidak bisa terhubung ke server. Cek internet kamu.' : e.message)}<br><button onclick="location.reload()" class="mt-4 px-5 py-2 rounded-full bg-white text-bkBlue font-bold text-xs">Coba lagi</button></div>`;
     }
   }
-  window.addEventListener('hashchange', () => { const h = fromHash(); if (EU.booted && VIEWS[h] && h !== activeView) { activeView = h; EU.render(); } });
+  window.addEventListener('hashchange', () => { const h = fromHash(); if (EU.booted && scanned) { EU.go(h); useScan(); return; } if (EU.booted && VIEWS[h] && h !== activeView) { activeView = h; EU.render(); } });
   window.addEventListener('DOMContentLoaded', boot);
 })();

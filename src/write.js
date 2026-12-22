@@ -3,7 +3,7 @@ import { need, Fail, today } from './util.js';
 import { getDocs, queryDocs, save } from './db.js';
 
 const CATS = ['Mandatory', 'Generic & External', 'Outlet Technical', 'Certification'], BELTS = ['Putih', 'Kuning', 'Merah', 'Hitam'];
-const COLLS = ['sessions', 'staff', 'certs', 'tna', 'att', 'outlets', 'inbox', 'audit', 'materi', 'quiz'];
+const COLLS = ['sessions', 'staff', 'certs', 'tna', 'att', 'outlets', 'inbox', 'audit', 'materi', 'quiz', 'profiles'];
 const S_STATUS = ['Terjadwal', 'Pending', 'Terverifikasi', 'Ditolak'], A_STATUS = ['Hadir', 'Izin', 'Tidak Hadir'];
 export const isId = (v) => typeof v === 'string' && /^[\w.-]{1,80}$/.test(v);
 const str = (v, max = 300) => typeof v === 'string' && v.length <= max;
@@ -12,20 +12,23 @@ const date = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !i
 const num = (v, a, b) => typeof v === 'number' && v >= a && v <= b;
 const ids = (v) => Array.isArray(v) && v.length <= 1000 && v.every(isId);
 
+const photos = (v) => v == null || (Array.isArray(v) && v.length <= 10 && v.every((p) => p && isId(p.id) && str(p.at, 40) && opt(p.by) && opt(p.byId, 80)));
+
 const SHAPE = {
   sessions: (d) => str(d.title) && d.title.trim().length >= 3 && CATS.includes(d.category) && isId(d.outletId) && date(d.date) && num(d.durationHours, 0.25, 24) && S_STATUS.includes(d.status) && ids(d.expected)
-    && opt(d.batch, 40) && opt(d.trainerName) && opt(d.trainerLevel, 20) && opt(d.code, 40) && opt(d.proof, 100) && opt(d.notes, 2000) && opt(d.materiId, 80) && (d.presentations == null || Array.isArray(d.presentations)),
+    && opt(d.batch, 40) && opt(d.trainerName) && opt(d.trainerLevel, 20) && opt(d.code, 40) && opt(d.proof, 100) && opt(d.notes, 2000) && opt(d.materiId, 80) && (d.presentations == null || Array.isArray(d.presentations)) && opt(d.trainerId, 80) && photos(d.photos),
   att: (d) => isId(d.sid) && isId(d.staffId) && d.id === d.sid + '__' + d.staffId && A_STATUS.includes(d.status) && (d.score == null || (num(d.score, 0, 100) && d.status === 'Hadir')) && opt(d.checkIn, 40),
-  staff: (d) => str(d.name) && d.name.trim() && isId(d.outletId) && (d.belt == null || BELTS.includes(d.belt)) && opt(d.workType, 60) && opt(d.email) && (d.active == null || typeof d.active === 'boolean'),
+  staff: (d) => str(d.name) && d.name.trim() && isId(d.outletId) && (d.belt == null || BELTS.includes(d.belt)) && opt(d.workType, 60) && opt(d.email) && opt(d.photoId, 80) && (d.active == null || typeof d.active === 'boolean'),
   certs: (d) => isId(d.staffId) && str(d.certType, 100) && date(d.issued) && date(d.expires) && opt(d.belt, 20),
   tna: (d) => str(d.topic) && d.topic.trim().length >= 3 && isId(d.outletId) && ['Low', 'Medium', 'High'].includes(d.priority) && ['Pending', 'Approved', 'Rejected'].includes(d.status) && date(d.date),
   outlets: (d) => str(d.name) && d.name.trim() && str(d.areaId, 40) && d.areaId && (d.storeTrainerIds == null || ids(d.storeTrainerIds)),
   inbox: (d) => str(d.to, 100) && str(d.subject) && opt(d.body, 2000) && str(d.ts, 40),
   audit: (d) => str(d.action) && opt(d.target) && opt(d.detail, 2000),
   materi: (d) => str(d.title) && CATS.includes(d.category) && ['slide', 'pdf', 'link'].includes(d.type) && ['Published', 'Draft', 'Archived'].includes(d.status) && (d.slides == null || Array.isArray(d.slides)) && (!d.linkUrl || /^https:\/\//.test(d.linkUrl)),
+  profiles: (d) => str(d.name) && d.name.trim() && opt(d.department, 100) && opt(d.position, 100) && opt(d.joined, 40) && opt(d.photoId, 80),
   quiz: (d) => CATS.includes(d.kategori) && str(d.pertanyaan, 3000) && str(d.jawaban, 20),
 };
-const LABEL = { sessions: 'Sesi', att: 'Presensi', staff: 'Crew', certs: 'Sertifikat', tna: 'TNA', outlets: 'Outlet', inbox: 'Pesan', audit: 'Audit', materi: 'Materi', quiz: 'Soal' };
+const LABEL = { sessions: 'Sesi', att: 'Presensi', staff: 'Crew', certs: 'Sertifikat', tna: 'TNA', outlets: 'Outlet', inbox: 'Pesan', audit: 'Audit', materi: 'Materi', quiz: 'Soal', profiles: 'Profil trainer' };
 const trainers = (o) => (Array.isArray(o.storeTrainerIds) ? o.storeTrainerIds : o.storeTrainerId ? [o.storeTrainerId] : []);
 export const isTrainerOf = (o, id) => !!o && trainers(o).includes(id);
 
@@ -107,7 +110,7 @@ export const write = async (db, me, ops) => {
     if (coll !== 'sessions') no();
     if (!prev) {
       const mine = await outletCrew();
-      return { id: d.id, title: d.title, category: d.category, outletId: oid, batch: ['Batch 1', 'Batch 2'].includes(d.batch) ? d.batch : 'Batch 1', date: d.date, durationHours: d.durationHours, trainerId: null, trainerName: d.trainerName,
+      return { id: d.id, title: d.title, category: d.category, outletId: oid, batch: ['Batch 1', 'Batch 2'].includes(d.batch) ? d.batch : 'Batch 1', date: d.date, durationHours: d.durationHours, trainerId: mine.includes(d.trainerId) ? d.trainerId : null, trainerName: d.trainerName,
         trainerLevel: d.trainerLevel === 'Buddy' ? 'Buddy' : 'Store', code: d.code, status: 'Terjadwal', proof: d.proof, notes: d.notes, materiId: d.materiId || null, expected: (Array.isArray(d.expected) ? d.expected : []).filter((x) => mine.includes(x)), createdBy: me.name };
     }
     if (prev.outletId !== oid) no('Sesi ini bukan milik outletmu.');
@@ -120,6 +123,7 @@ export const write = async (db, me, ops) => {
       const rows = new Map((await queryDocs(db, `coll = 'att' AND ref = ?`, d.id)).map((r) => [r.id, r.d]));
       out.forEach((w) => { if (w.coll === 'att') rows.set(w.id, w.d); });
       need([...rows.values()].some((r) => !r.deleted && r.sid === d.id && r.status === 'Hadir'), 'Belum ada peserta Hadir. Isi presensi dulu.');
+      need((prev.photos || []).length, 'Ambil foto absensi trainer dulu sebagai bukti sesi berjalan.');
       Object.assign(next, { status: 'Pending', submittedBy: me.name, submittedAt: today(), rejectReason: null });
     }
     return next;

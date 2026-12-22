@@ -46,7 +46,7 @@ try {
   T('check-in kode salah / bukan peserta', (await S.call('checkin', { code: 'BK-NGASAL' })).s === 404 && (await S2.call('checkin', { code: 'BK-S1' })).s === 404);
   T('post-test sebelum check-in ditolak', (await S.call('quiz-start', { sid: 'S1' })).s === 400);
   await M.put(['quiz', { id: 'Q1', kategori: 'Mandatory', topik: 'x', level: 'Dasar', tipe: 'PG', pertanyaan: 'Satu?', opsiA: 'a', opsiB: 'b', jawaban: 'B', bobot: 1, aktif: true }], ['quiz', { id: 'Q2', kategori: 'Mandatory', topik: 'x', level: 'Dasar', tipe: 'MULTI', pertanyaan: 'Dua?', opsiA: 'a', opsiB: 'b', opsiC: 'c', jawaban: 'C,A', bobot: 3, aktif: true }]);
-  T('check-in', (await S.call('checkin', { code: 'bk-s1' })).s === 200); T('check-in dobel ditolak', (await S.call('checkin', { code: 'BK-S1' })).s === 400);
+  T('check-in', (await S.call('checkin', { code: 'bk-s1' })).s === 200); { const seq = (await M.all()).seq, ag = await S.call('checkin', { code: 'BK-S1' }); T('scan ulang tidak mencatat dobel', ag.s === 200 && ag.j.again && ag.j.sid === 'S1' && ag.j.score === null && (await M.all()).seq === seq, ag); }
   const q = await S.call('quiz-start', { sid: 'S1' }); T('soal tanpa kunci', q.s === 200 && q.j.questions.length === 2 && !/key|jawaban|bobot/.test(JSON.stringify(q.j)), q);
   T('soal tidak diacak ulang', JSON.stringify((await S.call('quiz-start', { sid: 'S1' })).j) === JSON.stringify(q.j));
   T('jawaban kurang ditolak', (await S.call('quiz-submit', { sid: 'S1', answers: [['A']] })).s === 400);
@@ -54,11 +54,29 @@ try {
   T('post-test kedua ditolak', (await S.call('quiz-submit', { sid: 'S1', answers: [['B'], ['B']] })).s === 400);
   T('trainer melihat skor', (await ST.all()).m.att['S1__BK-9002'].score === 75); T('crew lain tidak melihat skor', !(await S2.all()).m.att);
   // konflik & pengajuan
-  const cur = (await ST.all()).m.sessions.S1;
+  let cur = (await ST.all()).m.sessions.S1;
   T('versi basi ditolak', (await ST.put(['att', { id: 'S1__BK-9002', sid: 'S1', staffId: 'BK-9002', status: 'Hadir', score: 10 }, 0])).s === 409);
   T('trainer tidak bisa verifikasi sendiri', (await ST.put(['sessions', { ...cur, status: 'Terverifikasi' }, cur._s])).s === 403);
+  // foto absensi trainer
+  const jpg = '/9j/' + 'A'.repeat(400);
+  T('ajukan tanpa foto ditolak', (await ST.put(['sessions', { ...cur, status: 'Pending', photos: [{ id: 'F-palsu', at: 'x' }] }, cur._s])).s === 400);
+  T('foto: crew & trainer lain ditolak', (await S.call('photo', { sid: 'S1', data: jpg })).s === 403 && (await STB.call('photo', { sid: 'S1', data: jpg })).s === 403 && (await anon.call('photo', { sid: 'S1', data: jpg })).s === 401);
+  T('foto bukan JPEG / terlalu besar ditolak', (await ST.call('photo', { sid: 'S1', data: Buffer.from('<html>').toString('base64').padEnd(400, 'A') })).s === 400 && (await ST.call('photo', { sid: 'S1', data: '/9j/' + 'A'.repeat(400000) })).s === 400);
+  await ST.put(ses('SF', A, { date: '2099-01-01' })); T('foto sebelum hari sesi ditolak', (await ST.call('photo', { sid: 'SF', data: jpg })).s === 400);
+  const f1 = await ST.call('photo', { sid: 'S1', data: jpg }), f2 = await ST.call('photo', { sid: 'S1', data: jpg }); T('foto tersimpan', f1.s === 200 && f2.s === 200 && (await ST.call(`file?id=${f1.j.id}&n=0`)).j === jpg, f1);
+  T('crew tidak menerima foto', !('photos' in (await S.all()).m.sessions.S1) && (await S.call(`file?id=${f1.j.id}&n=0`)).s === 403);
+  T('hapus foto', (await STB.call('photo-remove', { sid: 'S1', id: f2.j.id })).s === 403 && (await ST.call('photo-remove', { sid: 'S1', id: f2.j.id })).s === 200 && (await ST.call('file?id=' + f2.j.id)).s === 404);
+  cur = (await ST.all()).m.sessions.S1; T('data foto dari server', cur.photos.length === 1 && cur.photos[0].byId === 'BK-9001' && cur.photos[0].by === 'Budi', cur.photos);
+  for (let i = 0; i < 2; i++) await ST.call('photo', { sid: 'S1', data: jpg }); T('maksimal 3 foto', (await ST.call('photo', { sid: 'S1', data: jpg })).s === 400); cur = (await ST.all()).m.sessions.S1;
   T('ajukan', (await ST.put(['sessions', { ...cur, status: 'Pending', title: 'DIGANTI', durationHours: 12 }, cur._s])).s === 200);
   m = await M.all(); T('kolom lain tidak ikut berubah', m.m.sessions.S1.title === 'Sesi S1' && m.m.sessions.S1.durationHours === 2 && m.m.sessions.S1.status === 'Pending');
+  T('foto terkunci setelah diajukan', (await ST.call('photo-remove', { sid: 'S1', id: f1.j.id })).s === 403);
+  // profil trainer
+  { await M.put(['profiles', { id: 'N-bos', name: 'Bos', department: 'HR', position: 'Trainer', joined: '2020-01-01' }]);
+    T('profil: trainer tidak bisa ubah', (await ST.put(['profiles', { id: 'N-x', name: 'x' }])).s === 403 && (await ST.call('profile-photo', { id: 'N-bos', data: jpg })).s === 403 && (await S.call('profile-photo', { id: 'BK-9002', data: jpg })).s === 403);
+    T('foto profil sendiri & oleh master', (await ST.call('profile-photo', { id: 'BK-9001', data: jpg })).s === 200 && (await M.call('profile-photo', { id: 'N-bos', data: jpg })).s === 200);
+    const lama = await M.all(), baru = await M.call('sync?since=0&scope=&v=2'), ch = await M.call(`sync?since=1&scope=${encodeURIComponent(lama.scope)}`);
+    T('aplikasi versi lama tidak menerima profil', !lama.m.profiles && !ch.j.full && !ch.j.changed.some((c) => c[0] === 'profiles') && baru.j.docs.some((x) => x.c === 'profiles') && (await ST.call('sync?since=0&scope=&v=2')).j.docs.some((x) => x.c === 'profiles') && !(await S.call('sync?since=0&scope=&v=2')).j.docs.some((x) => x.c === 'profiles')); }
   T('presensi terkunci setelah diajukan', (await ST.put(['att', { id: 'S1__BK-9001', sid: 'S1', staffId: 'BK-9001', status: 'Hadir' }])).s === 403);
   const atomic = await M.put(['tna', { id: 'T1', topic: 'uji', outletId: A, priority: 'Low', status: 'Pending', date: day }], ['att', { id: 'NIHIL__BK-9001', sid: 'NIHIL', staffId: 'BK-9001', status: 'Hadir' }]); T('satu gagal, semua batal', atomic.s === 400 && !(await M.all()).m.tna);
   const race = await Promise.all([1, 2, 3, 4].map((n) => M.put(['sessions', { ...m.m.sessions.S1, notes: 'n' + n }, m.m.sessions.S1._s]))); T('balapan simpan: hanya satu menang', race.filter((r) => r.s === 200).length === 1 && race.every((r) => [200, 409].includes(r.s)), race.map((r) => r.s));

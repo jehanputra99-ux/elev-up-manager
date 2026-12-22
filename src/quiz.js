@@ -50,13 +50,14 @@ export const checkin = async (db, me, code) => {
   code = String(code || '').trim().toUpperCase(); need(code && code.length <= 40, 'Masukkan kode sesi.');
   const [s] = await queryDocs(db, `coll = 'sessions' AND ref = ?`, code);
   need(s && s.d.expected.includes(me.id), 'Kode tidak valid untuk akunmu.', 404);
+  const id = s.id + '__' + me.id, cur = (await getDocs(db, [['att', id]])).get('att/' + id);
+  // scan ulang tidak mencatat dobel: langsung diarahkan lagi ke post-test
+  if (cur && !cur.deleted && cur.d.status === 'Hadir') return { sid: s.id, title: s.d.title, again: true, score: cur.d.score == null ? null : cur.d.score };
   need(s.d.status === 'Terjadwal', 'Sesi ini sudah ditutup untuk check-in.');
   need(s.d.date === today(), 'Check-in hanya bisa di hari sesi.');
-  const id = s.id + '__' + me.id, cur = (await getDocs(db, [['att', id]])).get('att/' + id);
-  need(!(cur && !cur.deleted && cur.d.status === 'Hadir'), 'Kamu sudah check-in untuk sesi ini.');
   await save(db, [{ coll: 'att', id, outlet: s.d.outletId, staff: me.id, ref: s.id, d: { id, sid: s.id, staffId: me.id, status: 'Hadir', checkIn: nowLocal(), score: null, _ts: Date.now() } }, audit(me, 'Check-in', s.id, me.name)],
     [['sessions', s.id, s.seq], ['att', id, cur ? cur.seq : 0]]);
-  return { sid: s.id, title: s.d.title };
+  return { sid: s.id, title: s.d.title, again: false, score: null };
 };
 
 const load = async (db, me, sid) => {

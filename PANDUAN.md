@@ -33,6 +33,15 @@ Menu di dashboard Cloudflare bisa berganti nama, tapi alurnya sama.
 
 Pasang di HP: Android/Chrome lewat tombol *Pasang aplikasi*; iPhone lewat Safari → Bagikan → *Tambah ke Layar Utama*.
 
+## Menjalankan training
+
+1. **Trainer:** jadwalkan sesi. Di hari sesi, buka *Beranda → Training Hari Ini* (atau detail sesinya) → **QR Absen**, lalu tampilkan ke peserta. Kode uniknya ada di bawah QR.
+2. **Peserta:** buka *Absen & Post-Test* → **Scan QR Absen**, atau ketik kode uniknya. Kehadiran langsung tercatat dan post-test terbuka. Scan dari kamera HP biasa juga bisa; kalau belum masuk, aplikasi meminta login dulu.
+3. **Store Trainer:** tekan **Foto Trainer** (maksimal 3 foto per sesi). Tanpa foto, sesi tidak bisa diajukan untuk verifikasi.
+4. **Master Trainer:** periksa presensi dan fotonya, lalu verifikasi. Hasilnya masuk ke *Jam Training → Performa Trainer → klik kartu atau nama trainer*, lengkap dengan **Export To PDF**.
+
+Foto dikecilkan otomatis menjadi sekitar 100–140 KB dan disimpan di database. Database 500 MB cukup untuk kira-kira 2.500 foto. Foto tidak ikut di backup JSON.
+
 ## Mengubah aplikasi
 
 Ubah file di GitHub (folder `web/` untuk tampilan, `src/` untuk server). Cloudflare menayangkan versi baru otomatis, dan semua HP mendapat tulisan **"Versi baru tersedia — Muat ulang"**. Kalau versi baru bermasalah, kembalikan lewat tab *Deployments* di Cloudflare.

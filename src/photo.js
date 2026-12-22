@@ -1,0 +1,50 @@
+// Foto absensi trainer (bukti sesi benar-benar berjalan) dan foto profil trainer. HP sudah mengecilkan fotonya jadi JPEG; hak akses dicek di sini.
+import { need, token, today } from './util.js';
+import { getDocs, save, audit } from './db.js';
+
+const MAX = 280000; // panjang base64, kira-kira 210 KB
+export const MAX_PHOTOS = 3;
+const store = async (db, name, data) => {
+  need(typeof data === 'string' && data.length > 100 && data.length <= MAX, 'Foto terlalu besar. Coba foto lain.');
+  need(data.startsWith('/9j/') && data.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(data), 'Foto tidak valid.');
+  const id = 'F-' + token(12);
+  await db.batch([
+    db.prepare(`INSERT INTO files (id, name, type, size, chunks) VALUES (?, ?, 'image/jpeg', ?, 1)`).bind(id, name, Math.floor(data.length * 0.75)),
+    db.prepare('INSERT INTO chunks (file_id, n, data) VALUES (?, 0, ?)').bind(id, data)]);
+  return id;
+};
+const drop = (db, id) => db.batch([db.prepare('DELETE FROM chunks WHERE file_id = ?').bind(id), db.prepare('DELETE FROM files WHERE id = ?').bind(id)]);
+// Simpan file dulu, lalu datanya. Kalau datanya gagal disimpan, filenya ikut dihapus supaya tidak menumpuk.
+const attach = async (db, name, data, fn) => { const id = await store(db, name, data); try { await fn(id); } catch (e) { await drop(db, id); throw e; } return id; };
+
+const sessionFor = async (db, me, sid) => {
+  const s = (await getDocs(db, [['sessions', sid]])).get('sessions/' + sid);
+  need(s && !s.deleted, 'Sesi tidak ditemukan.', 404);
+  if (me.role !== 'master_trainer') {
+    need(me.role === 'store_trainer' && s.d.outletId === me.outletId, 'Sesi ini bukan milik outletmu.', 403);
+    need(['Terjadwal', 'Ditolak'].includes(s.d.status), 'Sesi sudah diajukan, fotonya terkunci.', 403);
+  }
+  return s;
+};
+const saveSession = (db, me, s, photos, action) => save(db, [{ coll: 'sessions', id: s.id, outlet: s.d.outletId, ref: s.d.code, d: { ...s.d, photos, _ts: Date.now() } }, audit(me, action, s.id, s.d.title)], [['sessions', s.id, s.seq]]);
+
+export const add = async (db, me, sid, data) => {
+  const s = await sessionFor(db, me, sid), old = s.d.photos || [];
+  need(s.d.date <= today(), 'Foto baru bisa diambil di hari sesi.');
+  need(old.length < MAX_PHOTOS, `Maksimal ${MAX_PHOTOS} foto per sesi.`);
+  return { id: await attach(db, 'absensi-trainer.jpg', data, (id) => saveSession(db, me, s, [...old, { id, at: new Date().toISOString(), by: me.name, byId: me.id }], 'Foto absensi trainer')) };
+};
+export const remove = async (db, me, sid, id) => {
+  const s = await sessionFor(db, me, sid), old = s.d.photos || [];
+  need(old.some((p) => p.id === id), 'Foto tidak ditemukan.', 404);
+  await saveSession(db, me, s, old.filter((p) => p.id !== id), 'Foto absensi trainer dihapus'); await drop(db, id);
+  return { ok: true };
+};
+// Crew: foto disimpan di data crew. Trainer lain (Master Trainer): di data `profiles`.
+export const profile = async (db, me, pid, data) => {
+  need(me.role === 'master_trainer' || (me.role === 'store_trainer' && pid === me.id), 'Kamu hanya bisa mengganti fotomu sendiri.', 403);
+  const m = await getDocs(db, [['staff', pid], ['profiles', pid]]), p = [m.get('staff/' + pid), m.get('profiles/' + pid)].find((x) => x && !x.deleted); need(p, 'Profil tidak ditemukan.', 404);
+  const id = await attach(db, 'profil.jpg', data, (f) => save(db, [{ coll: p.coll, id: pid, outlet: p.coll === 'staff' ? p.d.outletId : null, d: { ...p.d, photoId: f, _ts: Date.now() } }, audit(me, 'Foto profil diganti', pid, p.d.name)], [[p.coll, pid, p.seq]]));
+  if (p.d.photoId) await drop(db, p.d.photoId);
+  return { id };
+};

@@ -9,7 +9,7 @@
   // Koleksi yang bisa dikelola langsung, dengan label & awalan ID record baru
   const DEV_COLLS = [
     ['sessions', 'Sesi training', 'SES'], ['att', 'Presensi & skor', 'ATT'], ['staff', 'Karyawan', 'BK'], ['certs', 'Sertifikat & belt', 'CRT'],
-    ['tna', 'TNA', 'TNA'], ['outlets', 'Outlet', 'OUT'], ['materi', 'Materi', 'MAT'], ['quiz', 'Bank soal', 'Q'],
+    ['tna', 'TNA', 'TNA'], ['outlets', 'Outlet', 'OUT'], ['materi', 'Materi', 'MAT'], ['quiz', 'Bank soal', 'Q'], ['profiles', 'Profil trainer', 'TRN'],
     ['inbox', 'Inbox', 'MSG'], ['audit', 'Jejak audit', 'AUD'],
   ];
   const label = (c) => (DEV_COLLS.find((x) => x[0] === c) || [c, c])[1];
@@ -41,7 +41,7 @@
     return cur != null && cur !== '' && !flat.includes(cur) ? [...list, cur] : list;
   };
   const NUMERIC = ['score', 'durationHours', 'bobot'];
-  const HIDDEN = ['_ts'];
+  const HIDDEN = ['_ts', 'photos', 'photoId']; // foto diatur dari halamannya sendiri
 
   const fieldHtml = (coll, k, v) => {
     const id = 'rec-f-' + k, en = enumFor(coll, k, v);

@@ -22,6 +22,7 @@
     const todoTitle = isMaster() ? 'Sesi Menunggu Verifikasi' : 'Sesi Perlu Tindakan';
     return `
     ${EU.filterBar(`Menampilkan ${sess.length} sesi (${f.year})`)}
+    ${EU.todayCard()}
     <div class="bk-kpis grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
       <div class="${card} p-5"><div class="text-xs font-semibold text-slate-500 uppercase">Total Outlet</div>
         <div class="flex items-baseline gap-2 mt-1"><span class="text-3xl font-extrabold">${k.outlets}</span><span class="text-xs font-bold text-bkBlue">Outlet Aktif</span></div>
@@ -171,7 +172,8 @@
         <div class="p-3 bg-slate-50 rounded-xl border"><div class="text-slate-500">Tanggal / Batch / Durasi</div><div class="font-bold mt-0.5">${EU.fmtDate(s.date)} • ${esc(s.batch)} • ${s.durationHours} jam</div></div>
         <div class="p-3 bg-slate-50 rounded-xl border"><div class="text-slate-500">Status</div><div class="mt-0.5">${EU.statusBadge(s.status)}</div></div>
       </div>
-      <div class="text-xs text-slate-600 bg-blue-50/50 p-3 rounded-xl border border-blue-100 mb-3"><strong>${esc(EU.cat(s.category))}</strong> — ${esc(s.notes || '')}<br>Bukti: <strong>${esc(s.proof)}</strong>${showCode ? ` • Kode sesi untuk check-in staf: <strong class="font-mono text-bkBlue">${esc(s.code)}</strong>` : ''}</div>
+      <div class="text-xs text-slate-600 bg-blue-50/50 p-3 rounded-xl border border-blue-100 mb-3"><strong>${esc(EU.cat(s.category))}</strong> — ${esc(s.notes || '')}<br>Bukti: <strong>${esc(s.proof)}</strong>${showCode ? ` • Kode absen: <strong class="font-mono text-bkBlue">${esc(s.code)}</strong>` : ''}</div>
+      ${showCode ? EU.sessionTools(s) : ''}
       ${s.status === 'Ditolak' ? `<div class="text-xs bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-xl mb-3"><strong>Ditolak oleh ${esc(s.reviewedBy || 'Master Trainer')}:</strong> ${esc(s.rejectReason || '-')}</div>` : ''}
       ${s.status === 'Terverifikasi' && s.reviewedBy ? `<div class="text-[11px] text-slate-500 mb-3">Diverifikasi oleh ${esc(s.reviewedBy)} pada ${EU.fmtDate(s.reviewedAt)}.</div>` : ''}
       ${EU.state.role === 'staff' ? '' : EU.sessionMateriBlock(s, (isMaster() || (isStoreTr() && s.outletId === EU.state.outletId)) && s.status !== 'Terverifikasi')}
@@ -191,7 +193,7 @@
       foot += EU.btn('Tolak…', `EU.openReject('${s.id}')`, 'bg-bkRed text-white hover:opacity-90');
       foot += EU.btn('Setujui &amp; Verifikasi', `EU.verifySession('${s.id}')`);
     }
-    EU.openModal(s.title, body, foot, true);
+    EU.openModal(s.title, body, `<div class="flex flex-wrap gap-2 justify-end">${foot}</div>`, true); EU.hydrateFiles(EU.$('modal-body'));
   };
 
   EU.saveAttendance = (sid, silent) => {
@@ -221,6 +223,7 @@
     if (s.date > EU.today()) return EU.toast('Sesi belum berlangsung — tidak bisa diajukan sebelum ' + EU.fmtDate(s.date) + '.', 'warning');
     const hadir = EU.attOfSession(sid).filter((r) => r.status === 'Hadir').length;
     if (!hadir) return EU.toast('Belum ada peserta Hadir. Isi presensi dulu.', 'warning');
+    if (isStoreTr() && !(s.photos || []).length) return EU.toast('Ambil foto absensi trainer dulu sebagai bukti sesi berjalan.', 'warning');
     Store.put('sessions', { ...s, status: 'Pending', submittedBy: EU.state.user.name, submittedAt: EU.today(), rejectReason: null });
     EU.audit('Sesi diajukan', sid, s.title);
     EU.notify('role:master_trainer', 'Verifikasi: ' + s.title, `${EU.outletName(s.outletId)} (${s.batch}, ${EU.fmtDate(s.date)}) diajukan oleh ${EU.state.user.name}. Hadir ${hadir}/${s.expected.length}.`);
@@ -297,6 +300,7 @@
     const ses = { id: EU.uid('SES'), title, category: EU.val('ns-cat'), outletId, areaId: o.areaId, batch: EU.val('ns-batch'), date, durationHours: dur,
       trainerId: null, trainerName: EU.val('ns-trainer') || EU.state.user.name, trainerLevel: EU.val('ns-tlevel'), code, status: 'Terjadwal',
       proof: EU.val('ns-proof'), notes: EU.val('ns-notes'), materiId: EU.val('ns-materi') || null, expected, createdBy: EU.state.user.name };
+    const tk = EU.trainerKeyer()(ses); if (EU.staffById(tk)) ses.trainerId = tk; // supaya masuk portofolio orang yang tepat
     Store.put('sessions', ses);
     EU.audit('Sesi dijadwalkan', ses.id, `${title} • ${o.name} • ${date}`);
     EU.notify('outlet:' + outletId, 'Sesi baru: ' + title, `${EU.fmtDate(date)} • ${ses.batch} • kode check-in ${code}`);
