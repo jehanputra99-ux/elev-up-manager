@@ -6,7 +6,7 @@
   const card = 'bk-card bg-white rounded-2xl border border-slate-200/80 shadow-sm';
   const th = (t, c = '') => `<th class="px-4 py-3 ${c}">${t}</th>`;
   const isMaster = () => EU.state.role === 'master_trainer';
-  EU.ui = EU.ui || { certStatus: 'ALL', masterTab: 'outlets', hoursQ: '', hoursOutlet: 'ALL', staffQ: '', invite: null };
+  EU.ui = EU.ui || { certStatus: 'ALL', attCat: 'ALL', masterTab: 'outlets', hoursQ: '', hoursOutlet: 'ALL', staffQ: '', invite: null };
 
   // =================================================================== PLAN
   V.planAnnual = () => {

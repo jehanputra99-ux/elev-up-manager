@@ -58,7 +58,7 @@
           <div class="space-y-3">${batches.map((b) => `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
             <div><div class="text-sm font-bold">${b.batch}</div><div class="text-[11px] text-slate-500">${b.sessions} sesi • ${b.scored} peserta dinilai</div></div>
             <div class="text-right"><div class="text-2xl font-extrabold text-bkBlue">${b.avg == null ? '-' : Math.round(b.avg)}</div><div class="text-[10px] text-slate-500">Rata-rata</div></div></div>`).join('')}</div></div>
-        <button onclick="EU.go('attendance_generic')" class="mt-5 w-full py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-bkBlue text-xs font-bold">Buka Attendance Tracker</button>
+        <button onclick="EU.go('attendance')" class="mt-5 w-full py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-bkBlue text-xs font-bold">Buka Attendance Tracker</button>
       </div>
     </div>`;
   };
@@ -80,15 +80,17 @@
   };
 
   // =================================================================== ATTENDANCE
-  const CAT_TITLES = { Mandatory: 'WAJIB', 'Generic & External': 'UMUM & EKSTERNAL', 'Outlet Technical': 'TEKNIS OUTLET', Certification: 'SERTIFIKASI SABUK' };
-
-  V.attendance = (category) => {
-    const rows = EU.sessions({ category });
+  const attCat = () => (EU.ui.attCat === 'ALL' ? '' : EU.ui.attCat); // kosong = semua kategori
+  V.attendance = () => {
+    const category = attCat(), rows = EU.sessions({ category });
     const f = EU.state.filters;
     return `
     ${EU.filterBar(`Menampilkan ${rows.length} sesi (${esc(f.year)})`)}
+    <div class="no-print flex flex-wrap items-center gap-2 mb-5" role="group" aria-label="Kategori training">
+      ${[['ALL', 'Semua Kategori'], ...EU.catOpts()].map(([c, l]) => `<button onclick="EU.ui.attCat='${c}'; EU.render()" aria-pressed="${EU.ui.attCat === c}" class="bk-chip ${EU.ui.attCat === c ? 'on' : ''}">${esc(l)}</button>`).join('')}
+    </div>
     <section class="print-card ${card} p-5 sm:p-6 mb-5">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4"><h2 class="text-sm font-bold tracking-wider uppercase">REKAP PESERTA — ${CAT_TITLES[category]}</h2>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4"><h2 class="text-sm font-bold tracking-wider uppercase">REKAP PESERTA — ${category ? esc(EU.cat(category)) : 'Semua Kategori'}</h2>
         <span class="text-xs text-slate-500">Area Aktif: <strong class="text-bkBlue">${f.area === 'ALL' ? 'Semua Area' : esc(f.area)}</strong></span></div>
       <div class="no-print flex flex-wrap gap-2 mb-4">
         ${['ALL', ...Store.seed.areas.map((a) => a.id)].map((a) => `<button ${isMaster() ? '' : 'disabled'} onclick="EU.setFilter('area','${a}')" class="bk-chip ${f.area === a ? 'on' : ''}">${a === 'ALL' ? 'Semua Area' : a}</button>`).join('')}
@@ -106,7 +108,7 @@
         <tbody class="divide-y divide-slate-200">${rows.length ? rows.map((r) => {
           const k = EU.sessionStats(r);
           return `<tr class="hover:bg-blue-50/40">
-            <td class="px-4 py-3.5 font-semibold">${esc(r.title)}</td><td class="px-4 py-3.5 text-slate-700">${esc(r.trainerName)}<div class="text-[10px] text-slate-400">${esc(r.trainerLevel)}</div></td>
+            <td class="px-4 py-3.5 font-semibold">${esc(r.title)}${category ? '' : `<div class="text-[10px] font-medium text-slate-500">${esc(EU.cat(r.category))}</div>`}</td><td class="px-4 py-3.5 text-slate-700">${esc(r.trainerName)}<div class="text-[10px] text-slate-400">${esc(r.trainerLevel)}</div></td>
             <td class="px-4 py-3.5"><div class="font-bold">${esc(r.areaId)}</div><div class="text-[11px] text-slate-500">Bagi Kopi ${esc(EU.outletName(r.outletId))}</div></td>
             <td class="px-4 py-3.5 text-center whitespace-nowrap">${esc(r.batch)}</td><td class="px-4 py-3.5 text-center whitespace-nowrap">${EU.fmtDate(r.date)}</td>
             <td class="px-4 py-3.5 text-center font-bold text-bkBlue">${EU.isRecorded(r) ? `${k.attended}/${k.expected}` : `<span class="text-slate-400 font-medium">–/${k.expected}</span>`}</td>
@@ -116,8 +118,8 @@
     </section>`;
   };
 
-  V.attendanceInit = (category) => {
-    const rows = EU.sessions({ category, status: ['Pending', 'Terverifikasi'] });
+  V.attendanceInit = () => {
+    const category = attCat(), rows = EU.sessions({ category, status: ['Pending', 'Terverifikasi'] });
     const actual = EU.WORK_TYPES.map(() => 0), expected = EU.WORK_TYPES.map(() => 0);
     rows.forEach((s) => {
       const ar = EU.attOfSession(s.id);

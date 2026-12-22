@@ -28,9 +28,7 @@
     tna: { t: 'KEBUTUHAN TRAINING (TNA)', s: () => 'Pengajuan kebutuhan training dari outlet', r: () => V.tna(), roles: ['master_trainer', 'store_trainer'] },
     plan_annual: { t: 'RENCANA TRAINING TAHUNAN', s: () => 'Rencana pelatihan tahunan dari data sesi', r: () => V.planAnnual(), roles: ['master_trainer', 'store_trainer'] },
     plan_monthly: { t: 'KALENDER TRAINING', s: () => 'Kalender training bulanan • maksimal 2 batch per bulan', r: () => V.planMonthly(), roles: ['master_trainer', 'store_trainer', 'staff'] },
-    attendance_mandatory: { t: 'ABSENSI TRAINING WAJIB', s: () => 'Rekap peserta • detail absensi', r: () => V.attendance('Mandatory'), i: () => V.attendanceInit('Mandatory'), roles: ['master_trainer', 'store_trainer'] },
-    attendance_generic: { t: 'ABSENSI TRAINING UMUM & EKSTERNAL', s: () => 'Rekap peserta • detail absensi', r: () => V.attendance('Generic & External'), i: () => V.attendanceInit('Generic & External'), roles: ['master_trainer', 'store_trainer'] },
-    attendance_technical: { t: 'ABSENSI TRAINING TEKNIS OUTLET', s: () => 'Rekap peserta • detail absensi', r: () => V.attendance('Outlet Technical'), i: () => V.attendanceInit('Outlet Technical'), roles: ['master_trainer', 'store_trainer'] },
+    attendance: { t: 'ABSENSI TRAINING', s: () => 'Rekap peserta • detail absensi semua kategori', r: () => V.attendance(), i: () => V.attendanceInit(), roles: ['master_trainer', 'store_trainer'] },
     attendance_certification: { t: 'SERTIFIKASI & SABUK CREW', s: () => 'Putih → Kuning → Merah → Hitam & sertifikasi', r: () => V.certification(), roles: ['master_trainer', 'store_trainer'] },
     hour_staff: { t: 'JAM TRAINING CREW', s: () => 'Jam training & skor asesmen per crew', r: () => V.staffHours(), roles: ['master_trainer', 'store_trainer'] },
     hour_trainer: { t: 'PERFORMA TRAINER', s: () => 'Performa 3 level trainer Bagi Kopi', r: () => V.trainer(), i: () => V.trainerInit(), roles: ['master_trainer', 'store_trainer'] },
@@ -45,6 +43,9 @@
     staff_checkin: { t: 'ABSEN & POST-TEST', s: () => 'Absen pakai kode sesi & kerjakan post-test', r: () => V.staffCheckin(), roles: ['staff'] },
     staff_certificate: { t: 'SERTIFIKAT SABUK SAYA', s: () => 'Sertifikat sabuk crew', r: () => V.staffCertificate(), roles: ['staff'] },
   };
+  // Alamat halaman dari tautan; tautan lama per kategori dibuka di halaman absensi gabungan
+  const OLD_CAT = { attendance_mandatory: 'Mandatory', attendance_generic: 'Generic & External', attendance_technical: 'Outlet Technical' };
+  const fromHash = () => { const h = (location.hash || '').slice(1).replace(/-/g, '_'); if (!OLD_CAT[h]) return h; EU.ui.attCat = OLD_CAT[h]; return 'attendance'; };
   const homeFor = (role) => (role === 'staff' ? 'staff_dashboard' : 'home');
 
   // ------------------------------------------------------------------ navigation
@@ -73,7 +74,7 @@
     if (role === 'none') { nav.innerHTML = ''; return; }
     nav.innerHTML = navBtn('home', 'BERANDA', I.home) + navBtn('tna', 'KEBUTUHAN TRAINING', I.tna)
       + grp('JADWAL TRAINING', I.cal, sub('plan_annual', 'Rencana Tahunan') + sub('plan_monthly', 'Kalender Training'))
-      + grp('ABSENSI TRAINING', I.users, sub('attendance_mandatory', 'Wajib') + sub('attendance_generic', 'Umum &amp; Eksternal') + sub('attendance_technical', 'Teknis Outlet') + sub('attendance_certification', 'Sertifikasi Sabuk'))
+      + grp('ABSENSI TRAINING', I.users, sub('attendance', 'Daftar Absensi') + sub('attendance_certification', 'Sertifikasi Sabuk'))
       + navBtn('materi', 'MATERI TRAINING', I.book)
       + (role === 'master_trainer' ? navBtn('quiz_bank', 'BANK SOAL', I.tna) : '')
       + grp('JAM TRAINING', I.clock, sub('hour_staff', 'Jam Training Crew') + sub('hour_trainer', 'Performa Trainer'))
@@ -92,7 +93,7 @@
   // ------------------------------------------------------------------ hero halaman (blok warna brand + logogram)
   const HERO = {
     home: ['Beranda', 'blue'], tna: ['Kebutuhan Training', 'orange'], plan_annual: ['Jadwal Training', 'orange'], plan_monthly: ['Jadwal Training', 'orange'],
-    attendance_mandatory: ['Absensi', 'blue'], attendance_generic: ['Absensi', 'blue'], attendance_technical: ['Absensi', 'blue'], attendance_certification: ['Absensi', 'yellow'],
+    attendance: ['Absensi', 'blue'], attendance_certification: ['Absensi', 'yellow'],
     hour_staff: ['Jam Training', 'navy'], hour_trainer: ['Jam Training', 'navy'], materi: ['Materi Training', 'orange'], materi_edit: ['Materi Training', 'orange'],
     report: ['Laporan', 'ink'], belts: ['Sabuk Crew', 'yellow'], quiz_bank: ['Materi Training', 'orange'], master_editor: ['Pengaturan', 'navy'], staff_dashboard: ['Portal Crew', 'blue'], staff_schedule: ['Portal Crew', 'orange'], staff_checkin: ['Portal Crew', 'blue'], staff_certificate: ['Portal Crew', 'yellow'],
   };
@@ -171,9 +172,9 @@
   }
   EU.authId = null;
   EU.enter = async (me, areas, snap) => { // dipanggil setelah login atau saat aplikasi dibuka
-    EU.ui.hoursOutlet = 'ALL'; EU.ui.hoursQ = ''; EU.ui.draft = null;
+    EU.ui.attCat = 'ALL'; EU.ui.hoursOutlet = 'ALL'; EU.ui.hoursQ = ''; EU.ui.draft = null;
     await Store.start(me, areas, snap); if (!Store.me) return;
-    applyAccount(); const h = (location.hash || '').slice(1).replace(/-/g, '_');
+    applyAccount(); const h = fromHash();
     activeView = VIEWS[h] && VIEWS[h].roles.includes(me.role) ? h : homeFor(me.role);
     EU.booted = true; EU.$('boot').classList.add('hidden'); EU.hideLogin(); EU.go(activeView);
   };
@@ -202,6 +203,6 @@
       EU.$('boot').innerHTML = `<div class="text-sm p-6 text-center">${esc(e.offline ? 'Tidak bisa terhubung ke server. Cek internet kamu.' : e.message)}<br><button onclick="location.reload()" class="mt-4 px-5 py-2 rounded-full bg-white text-bkBlue font-bold text-xs">Coba lagi</button></div>`;
     }
   }
-  window.addEventListener('hashchange', () => { const h = (location.hash || '').slice(1).replace(/-/g, '_'); if (EU.booted && VIEWS[h] && h !== activeView) { activeView = h; EU.render(); } });
+  window.addEventListener('hashchange', () => { const h = fromHash(); if (EU.booted && VIEWS[h] && h !== activeView) { activeView = h; EU.render(); } });
   window.addEventListener('DOMContentLoaded', boot);
 })();
