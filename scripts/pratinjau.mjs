@@ -16,6 +16,8 @@ buildSync({ entryPoints: ['pratinjau/layar.js'], outfile: join(out, 'js/pratinja
 // di panel, alamat file harus relatif
 edit('css/fonts.css', (s) => s.replaceAll('url(/fonts/', 'url(../fonts/'));
 for (const f of readdirSync(join(out, 'js'))) edit('js/' + f, (s) => s.replaceAll('`/vendor/', '`vendor/').replaceAll("'/vendor/", "'vendor/"));
+// penerbit artifact menolak karakter kontrol mentah di dalam file teks
+for (const f of readdirSync(join(out, 'vendor'))) edit('vendor/' + f, (s) => s.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, (c) => '\\x' + c.charCodeAt(0).toString(16).padStart(2, '0')));
 edit('index.html', (s) => s.replace(/\s*<link rel="manifest"[^>]*>/, '').replaceAll('href="/', 'href="').replace(/\s*<script src="js\/pwa.js"><\/script>/, '')
   .replace(/<title>.*?<\/title>/, '<title>Pratinjau Elev-Up Manager</title>\n  <meta name="claude:search" content="Pratinjau aplikasi manajemen training Bagi Kopi dengan data contoh. Pilih peran Master Trainer, Store Trainer, atau Crew untuk mencoba jadwal, absen selfie, materi, dan post-test.">')
   .replace('<script src="js/app.js"></script>', '<script src="vendor/sql.js"></script>\n  <script src="js/pratinjau.js"></script>\n  <script src="js/app.js"></script>'));
