@@ -261,12 +261,21 @@
       <div class="grid grid-cols-2 gap-3">${EU.field('Nama trainer', `<input id="ns-trainer" value="${esc(d.trainerName)}" class="${EU.inputCls}">`)}
         ${EU.field('Jenis trainer', `<select id="ns-tlevel" class="${EU.inputCls}">${EU.options([['Master', 'Master Trainer'], ['Store', 'Store Trainer'], ['Buddy', 'Buddy']], d.trainerLevel)}</select>`)}</div>
       ${EU.field('Materi (boleh dikosongkan)', `<select id="ns-materi" class="${EU.inputCls}"><option value="">Tanpa materi</option>${EU.options(mats, d.materiId)}</select>`)}
-      <details class="rounded-xl border border-slate-200" ${ses ? 'open' : ''}><summary class="px-3 py-2.5 cursor-pointer font-semibold">Peserta: <span id="ns-count"></span></summary><div id="ns-people" onchange="EU.nsCount()" class="max-h-56 overflow-y-auto border-t border-slate-200"></div></details>
+      <details class="rounded-xl border border-slate-200" open><summary class="px-3 py-2.5 cursor-pointer font-semibold">Peserta: <span id="ns-count"></span></summary><div id="ns-people" onchange="EU.nsCount()" class="max-h-56 overflow-y-auto border-t border-slate-200"></div></details><div id="ns-note"></div>
       <div class="grid grid-cols-2 gap-3">${EU.field('Batch asesmen', `<select id="ns-batch" class="${EU.inputCls}">${EU.options(['Batch 1', 'Batch 2'], d.batch)}</select>`)}
         ${EU.field('Catatan', `<input id="ns-notes" value="${esc(d.notes || '')}" class="${EU.inputCls}">`)}</div>
       <p class="text-[11px] text-slate-500">Setelah disimpan, Store Trainer dan peserta mendapat pemberitahuan di aplikasi.</p></div>`;
     EU.openModal(ses ? 'Ubah Jadwal' : 'Jadwalkan Training', body, `<div class="flex flex-wrap gap-2 w-full justify-end">${ses ? EU.btn('Batalkan training', `EU.cancelSession('${esc(ses.id)}')`, 'bg-bkRed text-white hover:opacity-90 mr-auto') : ''}${EU.btnCancel}${EU.btn('Simpan', ses ? `EU.saveSessionEdit('${esc(ses.id)}')` : 'EU.saveNewSession()')}</div>`);
-    const fill = () => { EU.$('ns-people').innerHTML = pickList(crewOf(EU.$('ns-outlet').value), (p) => !ses || ses.expected.includes(p.id), lock); count(); };
+    // Daftar ikut diperbarui kalau data crew berubah saat formulir terbuka; centang yang sudah diatur tidak hilang.
+    let shown = '';
+    const fill = (keep) => {
+      const oid = EU.$('ns-outlet').value, list = crewOf(oid), sig = JSON.stringify([oid, EU.trainerIds(EU.outlet(oid)), list.map((p) => [p.id, p.name, p.workType])]); if (keep && sig === shown) return; shown = sig;
+      const known = new Set(keep ? [...document.querySelectorAll('#ns-people input')].map((x) => x.value) : []), on = new Set(picked());
+      EU.$('ns-people').innerHTML = pickList(list, (p) => (known.has(p.id) ? on.has(p.id) : !ses || ses.expected.includes(p.id)), lock); count();
+      const tr = EU.trainerIds(EU.outlet(oid));
+      EU.$('ns-note').innerHTML = list.some((p) => !tr.includes(p.id)) ? '' : `<div id="ns-warn" class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">${list.length ? 'Outlet ini belum punya crew aktif selain Store Trainer, jadi tidak ada crew yang mendapat jadwal.' : 'Outlet ini belum punya crew aktif.'} <button type="button" onclick="EU.closeModal(); EU.ui.masterTab='staff'; EU.go('master_editor')" class="font-bold text-bkBlue underline">Buka daftar crew</button></div>`;
+    };
+    EU.nsSync = () => { if (EU.modalOpen() && EU.$('ns-people')) fill(true); };
     let autoName = EU.val('ns-trainer');
     EU.$('ns-outlet').onchange = () => {
       fill(); if (EU.val('ns-trainer') !== autoName) return; // sudah diketik manual: jangan ditimpa

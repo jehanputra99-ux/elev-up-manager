@@ -161,7 +161,7 @@
     clearTimeout(pending);
     pending = setTimeout(() => {
       if (!EU.booted) return;
-      applyAccount();
+      applyAccount(); if (EU.nsSync) EU.nsSync();
       if (activeView === 'materi_edit' || EU.$('presenter').childElementCount) { EU.updateInboxBadge(); return; }
       const a = document.activeElement;
       const typing = a && a.tagName === 'INPUT' && ['text', 'search', 'number', 'date'].includes(a.type) && !EU.modalOpen() && EU.$('main-content').contains(a);
