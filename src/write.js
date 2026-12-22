@@ -22,7 +22,7 @@ const SHAPE = {
   certs: (d) => isId(d.staffId) && str(d.certType, 100) && date(d.issued) && date(d.expires) && opt(d.belt, 20),
   tna: (d) => str(d.topic) && d.topic.trim().length >= 3 && isId(d.outletId) && ['Low', 'Medium', 'High'].includes(d.priority) && ['Pending', 'Approved', 'Rejected'].includes(d.status) && date(d.date),
   outlets: (d) => str(d.name) && d.name.trim() && str(d.areaId, 40) && d.areaId && (d.storeTrainerIds == null || ids(d.storeTrainerIds)),
-  inbox: (d) => str(d.to, 100) && str(d.subject) && opt(d.body, 2000) && str(d.ts, 40),
+  inbox: (d) => str(d.to, 100) && str(d.subject) && opt(d.body, 2000) && str(d.ts, 40) && (d.link == null || /^[a-z]{1,20}(\/[\w.-]{1,80})?$/.test(d.link)),
   audit: (d) => str(d.action) && opt(d.target) && opt(d.detail, 2000),
   materi: (d) => str(d.title) && CATS.includes(d.category) && ['slide', 'pdf', 'link'].includes(d.type) && ['Published', 'Draft', 'Archived'].includes(d.status) && (d.slides == null || Array.isArray(d.slides)) && (!d.linkUrl || /^https:\/\//.test(d.linkUrl)),
   profiles: (d) => str(d.name) && d.name.trim() && opt(d.department, 100) && opt(d.position, 100) && opt(d.joined, 40) && opt(d.photoId, 80),

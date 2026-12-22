@@ -24,7 +24,7 @@
     const tot = (k) => EU.sum(rows, (r) => r[k]);
     return `${EU.filterBar(`Rencana Tahunan ${esc(f.year)}`)}
     <div class="bk-kpis grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-      ${[['Total Sesi', tot('total'), 'text-bkBlack'], ['Terverifikasi', tot('done'), 'text-emerald-600'], ['Menunggu / Ditolak', tot('open'), 'text-bkOrange'], ['Terjadwal', tot('plan'), 'text-bkBlue']].map(([l, v, c]) => `<div class="${card} p-5"><div class="text-xs font-semibold text-slate-500 uppercase">${l}</div><div class="text-3xl font-extrabold mt-1 ${c}">${v}</div></div>`).join('')}
+      ${[['Total Sesi', tot('total'), 'text-bkBlack', 'ALL'], ['Terverifikasi', tot('done'), 'text-emerald-600', 'Terverifikasi'], ['Menunggu / Ditolak', tot('open'), 'text-bkOrange', 'OPEN'], ['Terjadwal', tot('plan'), 'text-bkBlue', 'Terjadwal']].map(([l, v, c, k]) => `<button type="button" onclick="EU.state.filters.month='ALL'; EU.openAtt('${k}')" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs font-semibold text-slate-500 uppercase">${l}</div><div class="text-3xl font-extrabold mt-1 ${c}">${v}</div></button>`).join('')}
     </div>
     <div class="${card} overflow-x-auto"><table class="w-full text-left border-collapse text-xs">
       <thead><tr class="bg-bkBlueLight text-white font-bold">${th('Bulan')}${EU.CATEGORIES.map((c) => th(esc(EU.cat(c)), 'text-center')).join('')}${th('Total', 'text-center')}${th('Terverifikasi', 'text-center')}${th('Terjadwal', 'text-center')}${th('', 'text-center')}</tr></thead>
@@ -332,7 +332,7 @@
       Store.put('staff', { id: staffNo(max), name: r.name, email: r.email, outletId: r.outletId, workType: r.workType, belt: 'Putih', joined: EU.today(), active: true });
     });
     EU.audit('Bulk invite', 'staff', inv.ok.length + ' karyawan');
-    EU.notify('role:master_trainer', 'Bulk invite selesai', `${inv.ok.length} karyawan baru ditambahkan oleh ${EU.state.user.name}. Buatkan kode aktivasi di Pengaturan → Akun Login.`);
+    EU.notify('role:master_trainer', 'Bulk invite selesai', `${inv.ok.length} karyawan baru ditambahkan oleh ${EU.state.user.name}. Buatkan kode aktivasi di Pengaturan → Akun Login.`, 'accounts');
     EU.toast(inv.ok.length + ' karyawan diimport.'); EU.ui.invite = null; EU.render();
   };
 
@@ -347,10 +347,10 @@
     const myAtt = Store.all('att').filter((a) => a.staffId === st.id).map((a) => ({ a, s: Store.get('sessions', a.sid) })).filter((x) => x.s).sort((x, y) => (x.s.date < y.s.date ? 1 : -1)).slice(0, 8);
     const certs = Store.all('certs').filter((c) => c.staffId === st.id);
     return `${EU.crewQuizCard()}<div class="bk-kpis grid grid-cols-1 sm:grid-cols-4 gap-4 mb-5">
-      <div class="${card} p-5"><div class="text-xs text-slate-500">Total Jam (${esc(f.year)})</div><div class="text-3xl font-extrabold text-bkBlue mt-1">${h.total}h</div></div>
-      <div class="${card} p-5"><div class="text-xs text-slate-500">Rata-rata Skor</div><div class="text-3xl font-extrabold mt-1">${h.avgScore == null ? '-' : Math.round(h.avgScore)}</div></div>
-      <div class="${card} p-5"><div class="text-xs text-slate-500 mb-2">Sabuk Crew</div>${EU.beltBadge(st.belt)}</div>
-      <div class="${card} p-5"><div class="text-xs text-slate-500">Sertifikat Aktif</div><div class="text-3xl font-extrabold mt-1">${certs.filter((c) => EU.certStatus(c) !== 'Kedaluwarsa').length}/${certs.length}</div></div></div>
+      <button type="button" onclick="EU.go('staff_schedule')" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs text-slate-500">Total Jam (${esc(f.year)})</div><div class="text-3xl font-extrabold text-bkBlue mt-1">${h.total}h</div></button>
+      <button type="button" onclick="EU.go('staff_quiz')" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs text-slate-500">Rata-rata Skor</div><div class="text-3xl font-extrabold mt-1">${h.avgScore == null ? '-' : Math.round(h.avgScore)}</div></button>
+      <button type="button" onclick="EU.go('belts')" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs text-slate-500 mb-2">Sabuk Crew</div>${EU.beltBadge(st.belt)}</button>
+      <button type="button" onclick="EU.go('staff_certificate')" class="${card} p-5 text-left w-full transition hover:opacity-90"><div class="text-xs text-slate-500">Sertifikat Aktif</div><div class="text-3xl font-extrabold mt-1">${certs.filter((c) => EU.certStatus(c) !== 'Kedaluwarsa').length}/${certs.length}</div></button></div>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <div class="${card} p-5"><h2 class="text-sm font-bold mb-3">Sesi Mendatang</h2>${upcoming.length ? upcoming.map((s) => `<div class="py-2 border-b border-slate-100 text-xs"><div class="font-semibold">${esc(s.title)}</div><div class="text-slate-500">${EU.fmtDate(s.date)} • ${esc(s.batch)} • ${s.durationHours} jam${s.date === EU.today() ? ' • <strong class="text-bkOrange">Hari ini</strong>' : ''}</div></div>`).join('') : '<p class="text-xs text-slate-400">Belum ada sesi terjadwal.</p>'}</div>
       <div class="${card} p-5"><h2 class="text-sm font-bold mb-3">Riwayat Kehadiran</h2>${myAtt.length ? myAtt.map(({ a, s }) => `<div class="py-2 border-b border-slate-100 text-xs flex justify-between gap-2"><div><div class="font-semibold">${esc(s.title)}</div><div class="text-slate-500">${EU.fmtDate(s.date)} • ${esc(EU.cat(s.category))}</div></div><div class="text-right"><div class="font-bold ${a.status === 'Hadir' ? 'text-emerald-600' : 'text-slate-500'}">${esc(a.status)}</div><div class="text-slate-500">${a.score != null ? 'Skor ' + a.score : ''}</div></div></div>`).join('') : '<p class="text-xs text-slate-400">Belum ada riwayat.</p>'}</div></div>`;

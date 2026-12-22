@@ -88,8 +88,8 @@
       + `<div class="pt-1">${navBtn('report', 'LAPORAN', I.report)}</div>`
       + (role === 'master_trainer' ? `<div class="pt-2 mt-2 border-t border-white/15">${navBtn('master_editor', 'PENGATURAN', I.gear)}</div>` : '');
   }
-  EU.go = (v) => {
-    activeView = v;
+  EU.go = (v, keep) => {
+    activeView = v; if (!keep) EU.ui.attStatus = 'ALL'; // saringan status hanya terbawa dari kartu beranda
     try { history.replaceState(null, '', '#' + v.replace(/_/g, '-')); } catch (e) {}
     EU.toggleSidebar(false); EU.render();
     window.scrollTo(0, 0); // halaman baru selalu mulai dari atas

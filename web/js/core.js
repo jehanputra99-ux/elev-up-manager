@@ -56,8 +56,9 @@
     const u = EU.state.user, by = u ? (u.account ? `${u.name} (${u.account})` : u.name) : 'sistem';
     Store.put('audit', { id: EU.uid('AUD'), ts: new Date().toISOString(), by, role: EU.state.role, action, target, detail: detail || '' });
   };
-  EU.notify = (to, subject, body) => {
-    Store.put('inbox', { id: EU.uid('MSG'), to, subject, body, ts: new Date().toISOString(), by: EU.state.user ? EU.state.user.name : 'sistem' });
+  // link: tujuan saat notifikasi ditekan, misalnya 'sessions/ID' atau 'tna/ID'
+  EU.notify = (to, subject, body, link) => {
+    Store.put('inbox', { id: EU.uid('MSG'), to, subject, body, link: link || null, ts: new Date().toISOString(), by: EU.state.user ? EU.state.user.name : 'sistem' });
   };
 
   // ------------------------------------------------------------------ STATE / SCOPE

@@ -38,6 +38,7 @@ try {
   T('trainer tidak bisa ubah sesi outlet lain', (await ST.put(['sessions', { ...ses('SB', B)[1], outletId: A }, (await M.all()).m.sessions.SB._s])).s === 403);
   T('trainer tidak bisa ubah crew/outlet/materi/soal', (await Promise.all([ST.put(crew('BK-9001', 'X', A)), ST.put(['outlets', { id: A, name: 'x', areaId: 'JBR 1' }]), ST.put(['materi', { id: 'M', title: 'x' }]), ST.put(['quiz', { id: 'Q' }])])).every((r) => r.s === 403 || r.s === 409));
   T('trainer tidak bisa kelola akun', (await ST.call('accounts')).s === 403 && (await ST.call('codes', { ids: ['BK-9002'], reset: true })).s === 403 && (await ST.call('master-remove', { id: 'MT-01' })).s === 403);
+  T('tautan notifikasi diperiksa', (await ST.put(['inbox', { id: 'I2', to: 'role:master_trainer', subject: 'x', ts: 'x', link: 'sessions/S1' }])).s === 200 && (await ST.put(['inbox', { id: 'I3', to: 'role:master_trainer', subject: 'x', ts: 'x', link: 'https://jahat.id' }])).s === 400);
   T('trainer tidak bisa kirim pesan ke outlet lain', (await ST.put(['inbox', { id: 'I1', to: 'outlet:' + B, subject: 'x', ts: 'x' }])).s === 403);
   const v = await ST.all(), txt = JSON.stringify(v.docs); T('trainer hanya melihat outletnya', !v.m.sessions.SB && !v.m.staff['BK-9004'] && !/BK-9004@x/.test(txt) && v.m.belts['BK-9004'].name === 'Dewi' && !v.m.belts['BK-9004'].email && !v.m.quiz);
   T('trainer lain tidak melihat S1', !(await STB.all()).m.sessions.S1);

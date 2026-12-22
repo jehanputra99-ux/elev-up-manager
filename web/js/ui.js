@@ -67,16 +67,43 @@
     const b = $('inbox-unread-badge');
     b.textContent = n; b.classList.toggle('hidden', n === 0);
   };
+  // Tujuan notifikasi: [jenis, id]. Notifikasi lama belum menyimpan tautan, jadi dicari dari judul dan tanggalnya.
+  const LINK = { sessions: 'Buka sesi', tna: 'Buka TNA', materi: 'Buka materi', accounts: 'Buka akun login' };
+  const target = (m) => {
+    if (m.link) { const [k, id] = m.link.split('/'); return LINK[k] ? [k, id] : null; }
+    const x = /^(Verifikasi|Terverifikasi|Ditolak|Sesi baru|TNA baru|TNA disetujui|TNA ditolak|Materi baru|Materi diperbarui): (.+)$/.exec(m.subject || ''), S = EU.Store;
+    if (!x) return m.subject === 'Bulk invite selesai' ? ['accounts'] : null;
+    if (x[1].startsWith('Materi')) return ['materi'];
+    const oid = m.to.startsWith('outlet:') ? m.to.slice(7) : null, body = m.body || '', fit = (o) => (oid ? o === oid : body.includes(EU.outletName(o)));
+    if (x[1].startsWith('TNA')) { const t = S.all('tna').filter((d) => d.topic === x[2] && fit(d.outletId)); return ['tna', t.length === 1 ? t[0].id : undefined]; }
+    const same = S.all('sessions').filter((s) => s.title === x[2] && fit(s.outletId)), dated = same.filter((s) => body.includes(EU.fmtDate(s.date))), hit = dated.length ? dated : same;
+    return ['sessions', hit.length === 1 ? hit[0].id : undefined]; // kalau ada beberapa yang mirip, cukup buka daftarnya
+  };
+  EU.openNotif = (id) => {
+    const m = EU.Store.get('inbox', id); if (!m) return; const t = target(m); EU.markRead(id); if (!t) return; EU.toggleInbox(false);
+    const [k, tid] = t, f = EU.state.filters, master = EU.state.role === 'master_trainer', d = tid && EU.Store.get(k, tid);
+    if (tid && !d) EU.toast('Data ini sudah dihapus.', 'warning');
+    if (k === 'accounts' && master) { EU.ui.masterTab = 'access'; EU.go('master_editor'); }
+    else if (k === 'materi') EU.go('materi');
+    else if (k === 'tna') { EU.go('tna'); const r = d && document.querySelector(`[data-row="${CSS.escape(tid)}"]`); if (r) { r.classList.add('bg-amber-50'); r.scrollIntoView({ block: 'center' }); } }
+    else if (k === 'sessions') {
+      // saringan yang menyembunyikan sesi ini dilonggarkan, supaya barisnya ada di halaman di belakang jendelanya
+      if (d) { if (f.year !== 'ALL') f.year = d.date.slice(0, 4); if (f.month !== 'ALL' && +f.month !== +d.date.slice(5, 7) - 1) f.month = 'ALL'; if (master && f.area !== 'ALL' && f.area !== d.areaId) f.area = 'ALL'; }
+      EU.openAtt('ALL'); if (d) EU.openSession(tid);
+    }
+  };
   EU.renderInbox = () => {
     const rs = readSet();
     const list = EU.inboxFor();
-    $('inbox-list').innerHTML = list.length ? list.map((m) => `
-      <div class="p-3.5 rounded-xl bg-white border ${rs.has(m.id) ? 'border-slate-200' : 'border-bkOrange ring-1 ring-bkOrange/30'} shadow-sm">
-        <div class="flex items-start justify-between gap-2"><span class="text-[11px] font-bold text-bkBlue">${esc(m.by)}</span><span class="text-[10px] text-slate-400">${EU.fmtDate(m.ts)} ${EU.fmtTime(m.ts)}</span></div>
-        <div class="text-xs font-bold text-bkBlack mt-1">${esc(m.subject)}</div>
-        <p class="text-[11px] text-slate-600 mt-1">${esc(m.body)}</p>
-        ${rs.has(m.id) ? '' : `<button onclick="EU.markRead('${m.id}')" class="mt-2 text-[10px] font-semibold text-bkOrange hover:underline">Tandai dibaca</button>`}
-      </div>`).join('') : `<div class="text-center text-xs text-slate-400 py-10">Inbox kosong.</div>`;
+    $('inbox-list').innerHTML = list.length ? list.map((m) => { const t = target(m); return `
+      <div class="rounded-xl bg-white border ${rs.has(m.id) ? 'border-slate-200' : 'border-bkOrange ring-1 ring-bkOrange/30'} shadow-sm">
+        <button type="button" onclick="EU.openNotif('${esc(m.id)}')" class="block w-full text-left p-3.5 rounded-xl hover:bg-blue-50/60">
+          <span class="flex items-start justify-between gap-2"><span class="text-[11px] font-bold text-bkBlue">${esc(m.by)}</span><span class="text-[10px] text-slate-500">${EU.fmtDate(m.ts)} ${EU.fmtTime(m.ts)}</span></span>
+          <span class="block text-xs font-bold text-bkBlack mt-1">${esc(m.subject)}</span>
+          <span class="block text-[11px] text-slate-600 mt-1">${esc(m.body)}</span>
+          ${t ? `<span class="block text-[11px] font-semibold text-bkBlue mt-2">${LINK[t[0]]} →</span>` : ''}</button>
+        ${rs.has(m.id) ? '' : `<button type="button" onclick="EU.markRead('${esc(m.id)}')" class="px-3.5 pb-3 text-[10px] font-semibold text-bkOrange hover:underline">Tandai dibaca</button>`}
+      </div>`; }).join('') : `<div class="text-center text-xs text-slate-400 py-10">Inbox kosong.</div>`;
   };
   EU.toggleInbox = (open) => {
     if (open) EU.renderInbox();

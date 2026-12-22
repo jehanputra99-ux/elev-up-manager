@@ -50,7 +50,7 @@
     const publish = status === 'Published';
     Store.put('materi', { ...m, status, version: publish ? (m.version || 0) + 1 : m.version || 0, updatedAt: EU.today(), updatedBy: EU.state.user.name });
     EU.audit('Materi ' + status, id, m.title);
-    if (publish) EU.notify('role:store_trainer', 'Materi baru: ' + m.title, `${m.category} • v${(m.version || 0) + 1}. Tersedia di menu Materi Training.`);
+    if (publish) EU.notify('role:store_trainer', 'Materi baru: ' + m.title, `${m.category} • v${(m.version || 0) + 1}. Tersedia di menu Materi Training.`, 'materi');
     EU.toast(publish ? 'Materi diterbitkan ke Store Trainer.' : 'Status materi diperbarui.', 'info');
   };
 
@@ -154,7 +154,7 @@
     doc.version = status === 'Published' ? ((prev && prev.version) || 0) + 1 : (prev && prev.version) || 0;
     Store.put('materi', doc);
     EU.audit(status === 'Published' ? 'Materi diterbitkan' : 'Materi disimpan draft', doc.id, `${doc.title} v${doc.version}`);
-    if (status === 'Published') EU.notify('role:store_trainer', 'Materi ' + (doc.version > 1 ? 'diperbarui' : 'baru') + ': ' + doc.title, `${doc.category} • v${doc.version}. Tersedia di menu Materi Training.`);
+    if (status === 'Published') EU.notify('role:store_trainer', 'Materi ' + (doc.version > 1 ? 'diperbarui' : 'baru') + ': ' + doc.title, `${doc.category} • v${doc.version}. Tersedia di menu Materi Training.`, 'materi');
     EU.ui.draft = null; EU.toast(status === 'Published' ? 'Materi diterbitkan.' : 'Draft disimpan.'); EU.go('materi');
   };
   EU.previewDraft = () => {

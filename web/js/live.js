@@ -85,7 +85,7 @@
     return [`<div class="lv-in"><h2>${r.of ? 'Juara post-test!' : 'Tidak ada yang menjawab'}</h2><p>${esc(r.title)} • ${r.of} crew</p>${podium(r.top)}</div>`, (miss ? btn(`Ronde susulan (${miss} crew)`, "EU.liveAct('open')", 'alt') : '') + (r.of ? btn('Lihat semua nilai', `EU.openQuizResult('${esc(g.sid)}')`) : '') + btn('Selesai', 'EU.closeLive()', 'alt')];
   };
   const crewView = (g, r) => {
-    if (r.phase === 'none') return [`<div class="lv-in s"><h2>${r.missed ? 'Ronde ini sudah selesai' : 'Tunggu trainer, ya'}</h2><p>${r.missed ? 'Kamu belum punya nilai. Minta trainer membuka ronde susulan.' : 'Trainer belum membuka post-test. Biarkan layar ini terbuka, nanti kamu masuk otomatis.'}</p></div>`, btn('Cek lagi', 'EU.liveCheck()')];
+    if (r.phase === 'none') return [`<div class="lv-in s"><h2>${r.missed ? 'Ronde ini sudah selesai' : 'Kamu sudah tercatat hadir!'}</h2><p>${r.missed ? 'Kamu belum punya nilai. Minta trainer membuka ronde susulan.' : 'Simak dulu materi dari trainer. Setelah materinya selesai, buka menu Post-Test. Kalau layar ini dibiarkan terbuka, kamu masuk otomatis saat trainer memulai.'}</p></div>`, btn('Cek lagi', 'EU.liveCheck()')];
     if (r.phase === 'late') return ['<div class="lv-in s"><h2>Permainan sudah berjalan</h2><p>Kamu belum bisa ikut di tengah jalan. Minta trainer membuka ronde susulan setelah ini selesai.</p></div>', btn('Cek lagi', 'EU.liveCheck()')];
     if (r.phase === 'lobby') return [`<div class="lv-in s"><h2>Kamu sudah masuk!</h2><p>${r.players} crew siap main. Trainer akan memulai sebentar lagi.</p><p>Jawab yang benar secepat mungkin supaya poinnya besar. Untuk lulus, cukup jawabannya yang benar.</p></div>`, ''];
     if (r.phase === 'q') {
