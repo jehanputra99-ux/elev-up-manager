@@ -57,6 +57,20 @@ Menu Store Trainer hanya lima: *Beranda*, *Jadwal Training*, *Materi Training*, 
 
 Selfie crew sekitar 45 KB. Foto dikecilkan otomatis menjadi sekitar 100–140 KB dan disimpan di database. Database 500 MB cukup untuk kira-kira 2.500 foto. Foto tidak ikut di backup JSON.
 
+## Alamat uji coba
+
+Perubahan dicoba dulu di `https://elev-up-manager-coba.<nama-akun>.workers.dev`, baru ditayangkan. Databasenya terpisah, jadi tidak ada yang menyentuh data asli.
+
+Pasang sekali di Cloudflare:
+
+1. *Workers & Pages* → *Create application* → *Import a repository* → pilih repository ini.
+2. Nama: `elev-up-manager-coba`. Build command: kosongkan. Deploy command: `npx wrangler deploy --env coba`.
+3. Setelah jadi, buka *Settings → Build → Branch control*, lalu ganti branch-nya ke `uji-coba`.
+4. *Settings → Variables and Secrets* → tambah **Secret** `SETUP_KEY`, buat Master Trainer di alamat uji coba, lalu hapus lagi `SETUP_KEY`-nya. Pakai password yang berbeda dari aplikasi asli.
+5. Di Beranda, tekan **Isi data contoh hari ini**. Kode login contoh untuk Store Trainer dan crew langsung muncul.
+
+Jangan memulihkan backup asli ke alamat uji coba.
+
 ## Mengubah aplikasi
 
 Ubah file di GitHub (folder `web/` untuk tampilan, `src/` untuk server). Cloudflare menayangkan versi baru otomatis, dan semua HP mendapat tulisan **"Versi baru tersedia — Muat ulang"**. Kalau versi baru bermasalah, kembalikan lewat tab *Deployments* di Cloudflare.
