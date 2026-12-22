@@ -38,10 +38,12 @@
     report: { t: 'LAPORAN & EXPORT', s: () => 'Export data, sumber data & jejak audit', r: () => V.report(), roles: ['master_trainer', 'store_trainer'] },
     master_editor: { t: 'PENGATURAN', s: () => 'Outlet, crew, data & developer, undang massal & akun login', r: () => V.masterEditor(), i: () => { if (EU.ui.masterTab === 'access') V.me_accessInit(); }, roles: ['master_trainer'] },
     quiz_bank: { t: 'BANK SOAL POST-TEST', s: () => 'Kerangka soal per kategori, topik & level', r: () => V.quizBank(), roles: ['master_trainer'] },
+    quiz_results: { t: 'HASIL POST-TEST', s: () => 'Nilai & peringkat crew dari semua outlet', r: () => V.quizResults(), roles: ['master_trainer'] },
     belts: { t: 'SABUK CREW', s: () => 'Sabuk seluruh crew • terbuka untuk semua', r: () => V.belts(), roles: ['master_trainer', 'store_trainer', 'staff'] },
     staff_dashboard: { t: 'BERANDA SAYA', s: () => 'Portal Crew • ' + (EU.state.user.subtitle || ''), r: () => V.staffDashboard(), roles: ['staff'] },
     staff_schedule: { t: 'JADWAL TRAINING', s: () => 'Jadwal training outlet', r: () => V.planMonthly(), roles: ['staff'] },
-    staff_checkin: { t: 'ABSEN & POST-TEST', s: () => 'Absen pakai kode sesi & kerjakan post-test', r: () => V.staffCheckin(), roles: ['staff'] },
+    staff_quiz: { t: 'POST-TEST', s: () => 'Main bareng, dipandu trainer', r: () => V.staffQuiz(), roles: ['staff'] },
+    staff_checkin: { t: 'ABSEN TRAINING', s: () => 'Scan QR atau ketik kode dari trainer', r: () => V.staffCheckin(), roles: ['staff'] },
     staff_certificate: { t: 'SERTIFIKAT SABUK SAYA', s: () => 'Sertifikat sabuk crew', r: () => V.staffCertificate(), roles: ['staff'] },
   };
   // Alamat halaman dari tautan; tautan lama per kategori dibuka di halaman absensi gabungan
@@ -74,13 +76,13 @@
   };
   function renderSidebar() {
     const I = EU.icons, nav = EU.$('sidebar-nav'), role = EU.state.role;
-    if (role === 'staff') { nav.innerHTML = navBtn('staff_dashboard', 'BERANDA SAYA', I.home) + navBtn('staff_schedule', 'JADWAL TRAINING', I.cal) + navBtn('staff_checkin', 'ABSEN &amp; POST-TEST', I.users) + navBtn('staff_certificate', 'SERTIFIKAT SABUK', I.report) + navBtn('belts', 'SABUK CREW', I.users); return; }
+    if (role === 'staff') { nav.innerHTML = navBtn('staff_dashboard', 'BERANDA SAYA', I.home) + navBtn('staff_schedule', 'JADWAL TRAINING', I.cal) + navBtn('staff_checkin', 'ABSEN TRAINING', I.qr) + navBtn('staff_quiz', 'POST-TEST', I.tna) + navBtn('staff_certificate', 'SERTIFIKAT SABUK', I.report) + navBtn('belts', 'SABUK CREW', I.users); return; }
     if (role === 'none') { nav.innerHTML = ''; return; }
     nav.innerHTML = navBtn('home', 'BERANDA', I.home) + navBtn('tna', 'KEBUTUHAN TRAINING', I.tna)
       + grp('JADWAL TRAINING', I.cal, sub('plan_annual', 'Rencana Tahunan') + sub('plan_monthly', 'Kalender Training'))
       + grp('ABSENSI TRAINING', I.users, sub('attendance', 'Daftar Absensi') + sub('attendance_certification', 'Sertifikasi Sabuk'))
       + navBtn('materi', 'MATERI TRAINING', I.book)
-      + (role === 'master_trainer' ? navBtn('quiz_bank', 'BANK SOAL', I.tna) : '')
+      + (role === 'master_trainer' ? grp('POST-TEST', I.tna, sub('quiz_results', 'Hasil Post-Test') + sub('quiz_bank', 'Bank Soal')) : '')
       + grp('JAM TRAINING', I.clock, sub('hour_staff', 'Jam Training Crew') + sub('hour_trainer', 'Performa Trainer'))
       + navBtn('belts', 'SABUK CREW', I.users)
       + `<div class="pt-1">${navBtn('report', 'LAPORAN', I.report)}</div>`
@@ -99,7 +101,7 @@
     home: ['Beranda', 'blue'], tna: ['Kebutuhan Training', 'orange'], plan_annual: ['Jadwal Training', 'orange'], plan_monthly: ['Jadwal Training', 'orange'],
     attendance: ['Absensi', 'blue'], attendance_certification: ['Absensi', 'yellow'],
     hour_staff: ['Jam Training', 'navy'], hour_trainer: ['Jam Training', 'navy'], trainer_detail: ['Performa Trainer', 'navy'], materi: ['Materi Training', 'orange'], materi_edit: ['Materi Training', 'orange'],
-    report: ['Laporan', 'ink'], belts: ['Sabuk Crew', 'yellow'], quiz_bank: ['Materi Training', 'orange'], master_editor: ['Pengaturan', 'navy'], staff_dashboard: ['Portal Crew', 'blue'], staff_schedule: ['Portal Crew', 'orange'], staff_checkin: ['Portal Crew', 'blue'], staff_certificate: ['Portal Crew', 'yellow'],
+    report: ['Laporan', 'ink'], belts: ['Sabuk Crew', 'yellow'], quiz_bank: ['Post-Test', 'orange'], quiz_results: ['Post-Test', 'blue'], staff_quiz: ['Portal Crew', 'orange'], master_editor: ['Pengaturan', 'navy'], staff_dashboard: ['Portal Crew', 'blue'], staff_schedule: ['Portal Crew', 'orange'], staff_checkin: ['Portal Crew', 'blue'], staff_certificate: ['Portal Crew', 'yellow'],
   };
   const TONE = {
     blue: { bg: '#0076F9', to: '#0059BA', fg: '#FFFFFF', shape: 'rgba(0,45,110,.28)', dot: '#FFFFFF' },
@@ -183,7 +185,7 @@
     EU.booted = true; EU.$('boot').classList.add('hidden'); EU.hideLogin(); EU.go(activeView); useScan();
   };
   EU.leave = async (msg) => {
-    Store.stop(); EU.booted = false; EU.authId = null; EU.state.role = 'none'; EU.closeModal(); EU.toggleInbox(false); if (EU.$('presenter').childElementCount) EU.closePresenter();
+    Store.stop(); EU.booted = false; EU.authId = null; EU.state.role = 'none'; EU.closeLive(); EU.closeModal(); EU.toggleInbox(false); if (EU.$('presenter').childElementCount) EU.closePresenter();
     EU.$('main-content').innerHTML = ''; EU.$('sidebar-nav').innerHTML = ''; await Store.forget(); // hapus salinan data dari HP
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
     EU.showLogin(); if (msg) EU.toast(msg, 'warning');

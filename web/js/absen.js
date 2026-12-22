@@ -21,6 +21,7 @@
     x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#191919';
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect((c + m) * k, (r + m) * k, k, k);
   };
+  EU.drawQR = (cv, code) => drawQR(cv, link(code));
   const live = (s) => { const k = EU.sessionStats(s); return `<span class="text-2xl font-extrabold text-bkBlue">${k.attended}/${k.expected}</span><span class="text-xs text-slate-500">hadir • ${k.scored} sudah post-test</span>`; };
   EU.downloadQR = (id) => { const s = Store.get('sessions', id); if (s) EU.downloadCanvas(EU.$('qr-cv'), `QR ${s.code}.png`, `${s.title} — ${s.code}`); };
   EU.openQR = async (id) => {
@@ -32,9 +33,9 @@
       <canvas id="qr-cv" role="img" aria-label="QR absen" class="mx-auto w-full max-w-[300px] h-auto rounded-xl border border-slate-200"></canvas>
       <div class="text-[11px] text-slate-500 mt-3">Kode unik</div><div class="text-2xl sm:text-3xl font-extrabold font-mono tracking-wider">${esc(s.code)}</div>
       <div id="qr-live" class="mt-3 flex items-baseline justify-center gap-2">${live(s)}</div>
-      <p class="text-xs text-slate-500 mt-3">Peserta: buka <strong>Absen &amp; Post-Test</strong>, lalu scan QR atau ketik kodenya. Kehadiran tercatat dan post-test langsung terbuka.</p></div>`,
+      <p class="text-xs text-slate-500 mt-3">Crew: buka <strong>Absen Training</strong>, lalu scan QR atau ketik kodenya. Kehadiran tercatat dan crew langsung masuk ruang tunggu post-test.</p></div>`,
       EU.btn('Unduh QR', `EU.downloadQR('${esc(s.id)}')`, 'bg-slate-200 hover:bg-slate-300') + EU.btn('Tutup', 'EU.closeModal()'));
-    const cv = EU.$('qr-cv'); drawQR(cv, link(s.code));
+    const cv = EU.$('qr-cv'); EU.drawQR(cv, s.code);
     // jumlah hadir ikut bergerak selama QR ditampilkan
     const tick = setInterval(() => { if (!cv.isConnected || !EU.modalOpen()) return clearInterval(tick); if (document.hidden) return; Store.kick().then(() => { const el = EU.$('qr-live'), n = Store.get('sessions', id); if (el && cv.isConnected && n) el.innerHTML = live(n); }); }, 8000);
   };
@@ -82,7 +83,7 @@
         : `<p class="text-[11px] text-slate-500 mt-2">${s.date > EU.today() ? 'Foto bisa diambil di hari sesi.' : 'Belum ada foto.'}</p>`}`;
   };
   // Blok alat di detail sesi: QR peserta + foto trainer
-  EU.sessionTools = (s) => `${s.status === 'Terjadwal' ? `<button type="button" onclick="EU.openQR('${esc(s.id)}')" class="w-full sm:w-auto mb-3 px-4 py-2.5 rounded-xl bg-bkBlue hover:bg-bkBlueDark text-white text-xs font-bold inline-flex items-center justify-center gap-2">${EU.icons.qr}Tampilkan QR Absen</button>` : ''}
+  EU.sessionTools = (s) => `${s.status === 'Terjadwal' ? `<button type="button" onclick="EU.openQR('${esc(s.id)}')" class="w-full sm:w-auto mb-3 px-4 py-2.5 rounded-xl bg-bkBlue hover:bg-bkBlueDark text-white text-xs font-bold inline-flex items-center justify-center gap-2">${EU.icons.qr}Tampilkan QR Absen</button>` : ''} ${EU.liveButtons(s, 'w-full sm:w-auto mb-3 px-4 py-2.5 rounded-xl text-xs font-bold')}
     <div id="ph-box" data-sid="${esc(s.id)}" class="p-3 rounded-xl border border-slate-200 mb-3">${photoHtml(s)}</div>`;
   // Hanya kotak fotonya yang digambar ulang, supaya presensi yang sedang diisi di jendela yang sama tidak hilang
   const refresh = (sid) => { const b = EU.$('ph-box'), s = Store.get('sessions', sid); if (b && b.dataset.sid === sid && s) { b.innerHTML = photoHtml(s); EU.hydrateFiles(b); } };
@@ -108,7 +109,7 @@
     const list = EU.sessions({ ignoreFilters: true }).filter((s) => s.date === EU.today() && s.status === 'Terjadwal'); if (!list.length) return '';
     return `<section class="bk-card bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 mb-5"><h2 class="text-sm font-bold mb-3">Training Hari Ini</h2><div class="space-y-3">${list.map((s) => { const k = EU.sessionStats(s), n = (s.photos || []).length; return `<div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-slate-200">
       <div class="min-w-0"><div class="text-sm font-bold">${esc(s.title)}</div><div class="text-[11px] text-slate-500">${esc(s.batch)} • ${s.durationHours} jam • hadir ${k.attended}/${k.expected} • ${n ? n + ' foto trainer' : 'belum ada foto trainer'}</div></div>
-      <div class="flex flex-wrap gap-2"><button type="button" onclick="EU.openQR('${esc(s.id)}')" class="px-4 py-2 rounded-lg bg-bkBlue text-white text-xs font-semibold inline-flex items-center gap-2">${EU.icons.qr}QR Absen</button>${n < MAX ? pick(s.id, true, 'Foto Trainer', 'bg-bkOrange text-white hover:opacity-90') : ''}
+      <div class="flex flex-wrap gap-2"><button type="button" onclick="EU.openQR('${esc(s.id)}')" class="px-4 py-2 rounded-lg bg-bkBlue text-white text-xs font-semibold inline-flex items-center gap-2">${EU.icons.qr}QR Absen</button>${EU.liveButtons(s, 'px-4 py-2 rounded-lg text-xs font-semibold')}${n < MAX ? pick(s.id, true, 'Foto Trainer', 'bg-bkOrange text-white hover:opacity-90') : ''}
         <button type="button" onclick="EU.openSession('${esc(s.id)}')" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-xs font-semibold">Detail</button></div></div>`; }).join('')}</div></section>`;
   };
 })();

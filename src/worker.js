@@ -4,6 +4,7 @@ import { init, getDocs, save, audit } from './db.js';
 import { sync } from './sync.js';
 import { write, isId, isTrainerOf } from './write.js';
 import * as quiz from './quiz.js';
+import * as live from './live.js';
 import * as photo from './photo.js';
 import { AREAS, OUTLETS } from './seed.js';
 
@@ -110,8 +111,12 @@ const PRIVATE = {
   'GET sync': async ({ db, me, url }) => json(await sync(db, me, Math.max(0, parseInt(url.searchParams.get('since'), 10) || 0), url.searchParams.get('scope'), +url.searchParams.get('v') || 1)),
   'POST write': async ({ db, me, body }) => ({ saved: await write(db, me, body.ops) }),
   'POST checkin': async ({ db, me, body }) => { const k = 'ci:' + me.id; await limit(db, k, 15); try { return await quiz.checkin(db, me, body.code); } catch (e) { if (e.status === 404) await hit(db, k); throw e; } },
-  'POST quiz-start': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return quiz.start(db, me, body.sid); },
-  'POST quiz-submit': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return quiz.submit(db, me, body.sid, body.answers); },
+  'POST quiz-start': () => { throw new Fail(400, 'Post-test sekarang dimulai bersama trainer. Tutup lalu buka lagi aplikasinya.'); }, // aplikasi versi lama
+  'GET live': ({ db, me, url }) => { const sid = url.searchParams.get('sid'); need(isId(sid), 'Sesi tidak valid.'); return live.state(db, me, sid); },
+  'GET live-report': ({ db, me, url }) => { const sid = url.searchParams.get('sid'); need(isId(sid), 'Sesi tidak valid.'); return live.report(db, me, sid); },
+  'POST live-join': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return live.join(db, me, body.sid); },
+  'POST live-answer': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return live.answer(db, me, body.sid, body); },
+  'POST live-host': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return live.host(db, me, body.sid, body); },
   'POST photo': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return photo.add(db, me, body.sid, body.data); },
   'POST photo-remove': ({ db, me, body }) => { need(isId(body.sid) && isId(body.id), 'Foto tidak valid.'); return photo.remove(db, me, body.sid, body.id); },
   'POST profile-photo': ({ db, me, body }) => { need(isId(body.id), 'Profil tidak valid.'); return photo.profile(db, me, body.id, body.data); },

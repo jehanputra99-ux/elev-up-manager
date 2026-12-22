@@ -13,7 +13,12 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS logins (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, exp INTEGER NOT NULL) WITHOUT ROWID`,
   `CREATE INDEX IF NOT EXISTS logins_user ON logins (user_id)`,
   `CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL) WITHOUT ROWID`,
+  // attempts: post-test cara lama (dikerjakan sendiri), hanya disimpan sebagai arsip
   `CREATE TABLE IF NOT EXISTS attempts (sid TEXT NOT NULL, staff_id TEXT NOT NULL, qs TEXT NOT NULL, PRIMARY KEY (sid, staff_id)) WITHOUT ROWID`,
+  // post-test serempak. live: satu baris per ronde (qi -1 = ruang tunggu; done 1 = selesai, 2 = dibatalkan)
+  `CREATE TABLE IF NOT EXISTS live (sid TEXT NOT NULL, round INTEGER NOT NULL, qs TEXT NOT NULL, qi INTEGER NOT NULL DEFAULT -1, t0 INTEGER NOT NULL DEFAULT 0, closed INTEGER, done INTEGER NOT NULL DEFAULT 0, host TEXT, at INTEGER, PRIMARY KEY (sid, round)) WITHOUT ROWID`,
+  `CREATE TABLE IF NOT EXISTS live_players (sid TEXT NOT NULL, round INTEGER NOT NULL, staff_id TEXT NOT NULL, name TEXT, at INTEGER, PRIMARY KEY (sid, round, staff_id)) WITHOUT ROWID`,
+  `CREATE TABLE IF NOT EXISTS live_ans (sid TEXT NOT NULL, round INTEGER NOT NULL, qi INTEGER NOT NULL, staff_id TEXT NOT NULL, ans TEXT NOT NULL, ok INTEGER NOT NULL, pts INTEGER NOT NULL, ms INTEGER NOT NULL, PRIMARY KEY (sid, round, qi, staff_id)) WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, name TEXT, type TEXT NOT NULL, size INTEGER NOT NULL, chunks INTEGER NOT NULL) WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS chunks (file_id TEXT NOT NULL, n INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (file_id, n))`,

@@ -46,15 +46,39 @@ try {
   T('crew bukan peserta tidak melihat sesi', !(await S2.all()).m.sessions);
   T('crew tidak bisa menulis', (await S.put(['att', { id: 'S1__BK-9002', sid: 'S1', staffId: 'BK-9002', status: 'Hadir', score: 100 }])).s === 403);
   T('check-in kode salah / bukan peserta', (await S.call('checkin', { code: 'BK-NGASAL' })).s === 404 && (await S2.call('checkin', { code: 'BK-S1' })).s === 404);
-  T('post-test sebelum check-in ditolak', (await S.call('quiz-start', { sid: 'S1' })).s === 400);
+  T('post-test sebelum check-in ditolak', (await S.call('live?sid=S1')).s === 403 && (await S.call('live-join', { sid: 'S1' })).s === 403);
   await M.put(['quiz', { id: 'Q1', kategori: 'Mandatory', topik: 'x', level: 'Dasar', tipe: 'PG', pertanyaan: 'Satu?', opsiA: 'a', opsiB: 'b', jawaban: 'B', bobot: 1, aktif: true }], ['quiz', { id: 'Q2', kategori: 'Mandatory', topik: 'x', level: 'Dasar', tipe: 'MULTI', pertanyaan: 'Dua?', opsiA: 'a', opsiB: 'b', opsiC: 'c', jawaban: 'C,A', bobot: 3, aktif: true }]);
   T('check-in', (await S.call('checkin', { code: 'bk-s1' })).s === 200); { const seq = (await M.all()).seq, ag = await S.call('checkin', { code: 'BK-S1' }); T('scan ulang tidak mencatat dobel', ag.s === 200 && ag.j.again && ag.j.sid === 'S1' && ag.j.score === null && (await M.all()).seq === seq, ag); }
-  const q = await S.call('quiz-start', { sid: 'S1' }); T('soal tanpa kunci', q.s === 200 && q.j.questions.length === 2 && !/key|jawaban|bobot/.test(JSON.stringify(q.j)), q);
-  T('soal tidak diacak ulang', JSON.stringify((await S.call('quiz-start', { sid: 'S1' })).j) === JSON.stringify(q.j));
-  T('jawaban kurang ditolak', (await S.call('quiz-submit', { sid: 'S1', answers: [['A']] })).s === 400);
-  const sub = await S.call('quiz-submit', { sid: 'S1', answers: q.j.questions.map((x) => (x.tipe === 'MULTI' ? ['A', 'C'] : ['A'])) }); T('skor berbobot = 75', sub.j.score === 75, sub);
-  T('post-test kedua ditolak', (await S.call('quiz-submit', { sid: 'S1', answers: [['B'], ['B']] })).s === 400);
+  // post-test serempak
+  const nap = (ms) => new Promise((r) => setTimeout(r, ms)), H = (c, sid, act, g) => c.call('live-host', { sid, act, round: g?.round, qi: g?.qi ?? -1 }), G = (c, sid) => c.call('live?sid=' + sid);
+  const ANS = { 'Satu?': ['B'], 'Dua?': ['C', 'A'] }, sendA = (c, sid, g, ans) => c.call('live-answer', { sid, round: g.round, qi: g.qi, ans });
+  T('hanya Store Trainer outletnya yang bisa memandu', (await Promise.all([M, S, STB].map((c) => H(c, 'S1', 'open')))).every((r) => r.s === 403) && (await G(M, 'S1')).s === 403 && (await G(STB, 'S1')).s === 403);
+  T('belum dibuka', (await G(S, 'S1')).j.phase === 'none' && (await S.call('quiz-start', { sid: 'S1' })).s === 400);
+  let h = (await H(ST, 'S1', 'open')).j; T('ruang tunggu', h.phase === 'lobby' && h.total === 2 && !h.names.length, h); T('mulai tanpa crew ditolak', (await H(ST, 'S1', 'start', h)).s === 400);
+  T('crew masuk, bukan peserta ditolak', (await S.call('live-join', { sid: 'S1' })).j.joined && (await S2.call('live-join', { sid: 'S1' })).s === 403 && (await ST.call('live-join', { sid: 'S1' })).s === 403);
+  h = (await H(ST, 'S1', 'start', h)).j; T('soal pertama', h.phase === 'q' && h.wait > 2000 && h.players === 1, h); T('jawab sebelum soal terbuka ditolak', (await sendA(S, 'S1', h, ['A'])).s === 409);
+  T('tombol tertekan dua kali diabaikan', (await H(ST, 'S1', 'start', { round: 1, qi: -1 })).s === 409 && (await H(ST, 'S1', 'next', h)).s === 400);
+  T('kunci tidak bocor sebelum ditutup', !/"(key|why|jawaban|bobot|pts|picks|ok)"/.test(JSON.stringify([(await G(S, 'S1')).j, h])));
+  for (let i = 0; i < 2; i++) {
+    await nap(4100); T('jawaban tidak sah ditolak', (await sendA(S, 'S1', h, ['Z'])).s === 400 && (await sendA(S, 'S1', h, [])).s === 400);
+    const multi = h.q.pertanyaan === 'Dua?', r = await sendA(S, 'S1', h, multi ? ['C', 'A'] : ['A']); T('jawaban masuk', r.s === 200 && !('ok' in r.j), r); T('jawaban tidak bisa diganti', (await sendA(S, 'S1', h, ['B'])).s === 409);
+    const g = (await G(S, 'S1')).j; T('semua menjawab: langsung dibahas', g.phase === 'reveal' && g.ok === multi && g.rank === 1 && (multi ? g.pts > 500 : g.got === 0), g); h = (await H(ST, 'S1', 'next', h)).j;
+  }
+  T('selesai', h.phase === 'done' && h.of === 1 && h.top[0].name === 'Sari', h);
+  { const g = (await G(S, 'S1')).j; T('nilai berbobot = 75', g.phase === 'done' && g.score === 75 && g.quiz.ok === 1 && g.quiz.total === 2, g); T('post-test kedua ditolak', (await S.call('live-join', { sid: 'S1' })).s === 400 && (await H(ST, 'S1', 'open')).s === 400);
+    const rp = await M.call('live-report?sid=S1'); T('laporan per soal', rp.j.rounds[0].questions.length === 2 && rp.j.rounds[0].questions.find((x) => x.pertanyaan === 'Dua?').ok === 1 && (await S.call('live-report?sid=S1')).s === 403 && (await STB.call('live-report?sid=S1')).s === 403, rp); }
   T('trainer melihat skor', (await ST.all()).m.att['S1__BK-9002'].score === 75); T('crew lain tidak melihat skor', !(await S2.all()).m.att);
+  // dua pemain: peringkat, telat masuk, ronde susulan, poin tidak bisa dipalsukan
+  await ST.put(ses('SL', A, { expected: ['BK-9002', 'BK-9003'] })); await S.call('checkin', { code: 'BK-SL' }); h = (await H(ST, 'SL', 'open')).j; await S.call('live-join', { sid: 'SL' });
+  h = (await H(ST, 'SL', 'start', h)).j; await S2.call('checkin', { code: 'BK-SL' }); T('telat masuk menunggu susulan', (await S2.call('live-join', { sid: 'SL' })).j.phase === 'late' && (await sendA(S2, 'SL', h, ['A'])).s === 409);
+  T('batal: tidak ada nilai', (await H(ST, 'SL', 'cancel', h)).j.phase === 'none' && (await G(S, 'SL')).j.phase === 'none');
+  h = (await H(ST, 'SL', 'open')).j; T('ronde baru', h.phase === 'lobby' && h.round === 2, h); await S.call('live-join', { sid: 'SL' }); await S2.call('live-join', { sid: 'SL' }); h = (await H(ST, 'SL', 'start', h)).j;
+  for (let i = 0; i < 2; i++) {
+    await nap(4050); await sendA(S2, 'SL', h, ANS[h.q.pertanyaan]); if (!i) { const g = (await G(ST, 'SL')).j; T('menunggu yang lain', g.phase === 'q' && g.answered === 1 && g.players === 2, g); } await nap(900); await sendA(S, 'SL', h, ANS[h.q.pertanyaan]); h = (await H(ST, 'SL', 'next', h)).j;
+  }
+  { const at = (await M.all()).m.att, a = at['SL__BK-9002'], b = at['SL__BK-9003']; T('yang lebih cepat juara, nilai tetap sama', h.phase === 'done' && a.score === 100 && b.score === 100 && b.quiz.rank === 1 && a.quiz.rank === 2 && b.quiz.pts > a.quiz.pts, [a, b]);
+    const { _s, ...d } = (await ST.all()).m.att['SL__BK-9002']; await ST.put(['att', { ...d, score: 90, quiz: { ...d.quiz, rank: 1, pts: 99999 } }, _s]); const c = (await M.all()).m.att['SL__BK-9002']; T('poin tidak bisa dipalsukan', c.score === 90 && c.quiz.rank === 2 && c.quiz.pts === a.quiz.pts, c);
+    await ST.put(['att', { ...d, score: null }, c._s]); T('nilai dikosongkan: bisa ikut susulan', !('quiz' in (await M.all()).m.att['SL__BK-9002']) && (await H(ST, 'SL', 'open')).j.round === 3 && (await S.call('live-join', { sid: 'SL' })).j.joined && (await S2.call('live-join', { sid: 'SL' })).s === 400); }
   // konflik & pengajuan
   let cur = (await ST.all()).m.sessions.S1;
   T('versi basi ditolak', (await ST.put(['att', { id: 'S1__BK-9002', sid: 'S1', staffId: 'BK-9002', status: 'Hadir', score: 10 }, 0])).s === 409);
@@ -94,7 +118,7 @@ try {
   const cur1 = (await M.all()).m.sessions.SB; await M.put(['sessions', { id: 'SB', deleted: true }, cur1._s]); T('sesi dihapus tidak bisa dihidupkan trainer', !(await STB.all()).m.sessions?.SB && (await STB.put(ses('SB', B, { expected: ['BK-9004'] }))).s >= 400);
   const o = (await M.all()).m.outlets[A]; await M.put(['outlets', { ...o, storeTrainerIds: ['BK-9003'] }, o._s]); T('peran dicabut langsung berlaku', (await ST.call('me')).j.me.role === 'staff' && (await S2.call('me')).j.me.role === 'store_trainer' && (await ST.all(b3.seq, b3.scope)).full);
   // audit
-  const au = Object.values((await M.all()).m.audit); T('audit mencatat', au.some((a) => a.action === 'Check-in') && au.some((a) => a.action === 'Post-test') && au.some((a) => a.action === 'Login' || a.action === 'Aktivasi akun'));
+  const au = Object.values((await M.all()).m.audit); T('audit mencatat', au.some((a) => a.action === 'Check-in') && au.some((a) => a.action === 'Post-test selesai') && au.some((a) => a.action === 'Login' || a.action === 'Aktivasi akun'));
   T('audit tidak bisa diubah', (await M.put(['audit', { ...au[0], action: 'x' }, au[0]._s])).s === 403 && (await M.put(['audit', { id: au[0].id, deleted: true }, au[0]._s])).s === 403);
   await S2.put(['audit', { id: 'AUDX', action: 'Tes', by: 'Bos', role: 'master_trainer', target: '', detail: '' }]); T('pelaku audit tidak bisa dipalsukan', (await M.all()).m.audit.AUDX.by === 'Tono');
   // file

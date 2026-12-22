@@ -17,7 +17,7 @@ const photos = (v) => v == null || (Array.isArray(v) && v.length <= 10 && v.ever
 const SHAPE = {
   sessions: (d) => str(d.title) && d.title.trim().length >= 3 && CATS.includes(d.category) && isId(d.outletId) && date(d.date) && num(d.durationHours, 0.25, 24) && S_STATUS.includes(d.status) && ids(d.expected)
     && opt(d.batch, 40) && opt(d.trainerName) && opt(d.trainerLevel, 20) && opt(d.code, 40) && opt(d.proof, 100) && opt(d.notes, 2000) && opt(d.materiId, 80) && (d.presentations == null || Array.isArray(d.presentations)) && opt(d.trainerId, 80) && photos(d.photos),
-  att: (d) => isId(d.sid) && isId(d.staffId) && d.id === d.sid + '__' + d.staffId && A_STATUS.includes(d.status) && (d.score == null || (num(d.score, 0, 100) && d.status === 'Hadir')) && opt(d.checkIn, 40),
+  att: (d) => isId(d.sid) && isId(d.staffId) && d.id === d.sid + '__' + d.staffId && A_STATUS.includes(d.status) && (d.score == null || (num(d.score, 0, 100) && d.status === 'Hadir')) && opt(d.checkIn, 40) && (d.quiz == null || (typeof d.quiz === 'object' && ['round', 'rank', 'of', 'pts', 'ok', 'total'].every((k) => num(d.quiz[k], 0, 1e6)))),
   staff: (d) => str(d.name) && d.name.trim() && isId(d.outletId) && (d.belt == null || BELTS.includes(d.belt)) && opt(d.workType, 60) && opt(d.email) && opt(d.photoId, 80) && (d.active == null || typeof d.active === 'boolean'),
   certs: (d) => isId(d.staffId) && str(d.certType, 100) && date(d.issued) && date(d.expires) && opt(d.belt, 20),
   tna: (d) => str(d.topic) && d.topic.trim().length >= 3 && isId(d.outletId) && ['Low', 'Medium', 'High'].includes(d.priority) && ['Pending', 'Approved', 'Rejected'].includes(d.status) && date(d.date),
@@ -84,6 +84,8 @@ export const write = async (db, me, ops) => {
       if (prev && prev.outletId !== d.outletId) (await queryDocs(db, `coll = 'att' AND ref = ?`, id)).forEach((r) => { if (!out.has('att/' + r.id)) { cur.set('att/' + r.id, r); put('att', r.id, r.d, { outlet: d.outletId, staff: r.d.staffId, ref: id }); } });
     } else if (coll === 'att') {
       const s = at('sessions', d.sid); need(s, 'Sesi tidak ditemukan.');
+      // poin & peringkat post-test hanya ditulis server (live.js); mengosongkan skor ikut menghapusnya
+      if (!restore) { delete d.quiz; if (prev && prev.quiz && d.score != null) d.quiz = prev.quiz; }
       put(coll, id, d, { outlet: s.outletId, staff: d.staffId, ref: d.sid });
     } else if (coll === 'staff') {
       need(at('outlets', d.outletId), 'Outlet tidak ditemukan.'); put(coll, id, d, { outlet: d.outletId });

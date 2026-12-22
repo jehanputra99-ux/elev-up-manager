@@ -39,6 +39,7 @@
   EU.daysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
   EU.uid = (p) => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   EU.sum = (a, f) => a.reduce((x, y) => x + (f ? f(y) : y), 0);
+  EU.num = (n) => Number(n || 0).toLocaleString('id-ID');
   EU.avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
   EU.round = (n, d = 0) => (n == null ? null : Math.round(n * 10 ** d) / 10 ** d);
   EU.csvCell = (v) => {

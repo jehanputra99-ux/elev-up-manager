@@ -41,7 +41,7 @@
     return cur != null && cur !== '' && !flat.includes(cur) ? [...list, cur] : list;
   };
   const NUMERIC = ['score', 'durationHours', 'bobot'];
-  const HIDDEN = ['_ts', 'photos', 'photoId']; // foto diatur dari halamannya sendiri
+  const HIDDEN = ['_ts', 'photos', 'photoId', 'quiz']; // foto diatur dari halamannya sendiri
 
   const fieldHtml = (coll, k, v) => {
     const id = 'rec-f-' + k, en = enumFor(coll, k, v);

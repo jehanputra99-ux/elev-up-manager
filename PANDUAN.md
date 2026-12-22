@@ -40,9 +40,18 @@ Pasang di HP: Android/Chrome lewat tombol *Pasang aplikasi*; iPhone lewat Safari
 ## Menjalankan training
 
 1. **Trainer:** jadwalkan sesi. Di hari sesi, buka *Beranda → Training Hari Ini* (atau detail sesinya) → **QR Absen**, lalu tampilkan ke peserta. Kode uniknya ada di bawah QR.
-2. **Peserta:** buka *Absen & Post-Test* → **Scan QR Absen**, atau ketik kode uniknya. Kehadiran langsung tercatat dan post-test terbuka. Scan dari kamera HP biasa juga bisa; kalau belum masuk, aplikasi meminta login dulu.
+2. **Crew:** buka *Absen Training* → **Scan QR Absen**, atau ketik kode uniknya. Kehadiran langsung tercatat, lalu crew masuk ruang tunggu post-test. Scan dari kamera HP biasa juga bisa; kalau belum masuk, aplikasi meminta login dulu.
 3. **Store Trainer:** tekan **Foto Trainer** (maksimal 3 foto per sesi). Tanpa foto, sesi tidak bisa diajukan untuk verifikasi.
 4. **Master Trainer:** periksa presensi dan fotonya, lalu verifikasi. Hasilnya masuk ke *Jam Training → Performa Trainer → klik kartu atau nama trainer*, lengkap dengan **Export To PDF**.
+
+### Post-test serempak
+
+- Hanya **Store Trainer** outlet itu yang bisa memandu. Tekan **Mulai Post-Test** di kartu *Training Hari Ini* atau detail sesi, tunggu crew masuk, lalu **Mulai**.
+- Crew menjawab dari HP masing-masing (menu *Post-Test*). Semua mendapat soal yang sama, 30 detik per soal. Soal ditutup kalau semua sudah menjawab, waktunya habis, atau trainer menekan **Tutup soal sekarang**.
+- **Nilai** dihitung dari jawaban benar (lulus ≥ 70). **Poin** (500–1.000 per soal benar, makin cepat makin besar) hanya menentukan juara.
+- Crew yang telat atau belum punya nilai ikut **Ronde susulan** setelah ronde pertama selesai. Untuk mengulang nilai seseorang, kosongkan skornya di presensi sesi, lalu buka ronde susulan.
+- **Master Trainer** melihat semua hasil di *Post-Test → Hasil Post-Test*.
+- Soal diambil dari *Post-Test → Bank Soal* sesuai kategori sesi. Kalau kategorinya masih kosong, dipakai 3 soal contoh.
 
 Foto dikecilkan otomatis menjadi sekitar 100–140 KB dan disimpan di database. Database 500 MB cukup untuk kira-kira 2.500 foto. Foto tidak ikut di backup JSON.
 

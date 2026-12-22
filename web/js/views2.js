@@ -346,26 +346,25 @@
     const upcoming = Store.all('sessions').filter((s) => s.expected.includes(st.id) && s.status === 'Terjadwal').sort((a, b) => (a.date < b.date ? -1 : 1));
     const myAtt = Store.all('att').filter((a) => a.staffId === st.id).map((a) => ({ a, s: Store.get('sessions', a.sid) })).filter((x) => x.s).sort((x, y) => (x.s.date < y.s.date ? 1 : -1)).slice(0, 8);
     const certs = Store.all('certs').filter((c) => c.staffId === st.id);
-    return `<div class="bk-kpis grid grid-cols-1 sm:grid-cols-4 gap-4 mb-5">
+    return `${EU.crewQuizCard()}<div class="bk-kpis grid grid-cols-1 sm:grid-cols-4 gap-4 mb-5">
       <div class="${card} p-5"><div class="text-xs text-slate-500">Total Jam (${esc(f.year)})</div><div class="text-3xl font-extrabold text-bkBlue mt-1">${h.total}h</div></div>
       <div class="${card} p-5"><div class="text-xs text-slate-500">Rata-rata Skor</div><div class="text-3xl font-extrabold mt-1">${h.avgScore == null ? '-' : Math.round(h.avgScore)}</div></div>
       <div class="${card} p-5"><div class="text-xs text-slate-500 mb-2">Sabuk Crew</div>${EU.beltBadge(st.belt)}</div>
       <div class="${card} p-5"><div class="text-xs text-slate-500">Sertifikat Aktif</div><div class="text-3xl font-extrabold mt-1">${certs.filter((c) => EU.certStatus(c) !== 'Kedaluwarsa').length}/${certs.length}</div></div></div>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <div class="${card} p-5"><h2 class="text-sm font-bold mb-3">Sesi Mendatang</h2>${upcoming.length ? upcoming.map((s) => `<div class="py-2 border-b border-slate-100 text-xs"><div class="font-semibold">${esc(s.title)}</div><div class="text-slate-500">${EU.fmtDate(s.date)} • ${esc(s.batch)} • ${s.durationHours} jam${s.date === EU.today() ? ' • <strong class="text-bkOrange">Hari ini — buka Check-in</strong>' : ''}</div></div>`).join('') : '<p class="text-xs text-slate-400">Belum ada sesi terjadwal.</p>'}</div>
+      <div class="${card} p-5"><h2 class="text-sm font-bold mb-3">Sesi Mendatang</h2>${upcoming.length ? upcoming.map((s) => `<div class="py-2 border-b border-slate-100 text-xs"><div class="font-semibold">${esc(s.title)}</div><div class="text-slate-500">${EU.fmtDate(s.date)} • ${esc(s.batch)} • ${s.durationHours} jam${s.date === EU.today() ? ' • <strong class="text-bkOrange">Hari ini</strong>' : ''}</div></div>`).join('') : '<p class="text-xs text-slate-400">Belum ada sesi terjadwal.</p>'}</div>
       <div class="${card} p-5"><h2 class="text-sm font-bold mb-3">Riwayat Kehadiran</h2>${myAtt.length ? myAtt.map(({ a, s }) => `<div class="py-2 border-b border-slate-100 text-xs flex justify-between gap-2"><div><div class="font-semibold">${esc(s.title)}</div><div class="text-slate-500">${EU.fmtDate(s.date)} • ${esc(EU.cat(s.category))}</div></div><div class="text-right"><div class="font-bold ${a.status === 'Hadir' ? 'text-emerald-600' : 'text-slate-500'}">${esc(a.status)}</div><div class="text-slate-500">${a.score != null ? 'Skor ' + a.score : ''}</div></div></div>`).join('') : '<p class="text-xs text-slate-400">Belum ada riwayat.</p>'}</div></div>`;
   };
 
   V.staffCheckin = () => {
     const st = mine(); if (!st) return V.gate();
     const t = EU.today();
-    const pendingQuiz = Store.all('att').filter((a) => a.staffId === st.id && a.status === 'Hadir' && a.score == null).map((a) => Store.get('sessions', a.sid)).filter((s) => s && s.status !== 'Terverifikasi');
     const today = Store.all('sessions').filter((s) => s.expected.includes(st.id) && s.status === 'Terjadwal' && s.date === t);
-    return `<div class="${card} p-5 max-w-lg mb-5"><h2 class="text-sm font-bold mb-1">Absen Training</h2><p class="text-xs text-slate-500 mb-3">Scan QR dari trainer atau ketik kodenya. Kehadiranmu langsung tercatat dan post-test terbuka. Absen hanya bisa di hari sesi.${today.length ? ` Hari ini kamu terjadwal: <strong>${esc(today.map((s) => s.title).join(', '))}</strong>.` : ''}</p>
+    return `<div class="${card} p-5 max-w-lg mb-5"><h2 class="text-sm font-bold mb-1">Absen Training</h2><p class="text-xs text-slate-500 mb-3">Scan QR dari trainer atau ketik kodenya. Kehadiranmu langsung tercatat dan kamu masuk ruang tunggu post-test. Absen hanya bisa di hari sesi.${today.length ? ` Hari ini kamu terjadwal: <strong>${esc(today.map((s) => s.title).join(', '))}</strong>.` : ''}</p>
       <button onclick="EU.openScanner()" class="w-full mb-3 px-4 py-3 rounded-xl bg-bkOrange text-white text-sm font-bold flex items-center justify-center gap-2">${EU.icons.qr}<span>Scan QR Absen</span></button>
       <div class="text-[11px] text-slate-400 text-center mb-3">atau ketik kode unik</div>
       <div class="flex gap-2"><input id="ci-code" autocomplete="off" autocapitalize="characters" class="flex-1 min-w-0 px-3 py-2 border border-slate-300 rounded-lg text-xs uppercase font-mono" placeholder="BK-2026-XXXX"><button onclick="EU.doCheckin()" class="px-4 py-2 rounded-lg bg-bkBlue text-white text-xs font-semibold">Absen</button></div></div>
-      ${pendingQuiz.length ? `<div class="${card} p-5 max-w-lg"><h2 class="text-sm font-bold mb-2">Post-test belum dikerjakan</h2>${pendingQuiz.map((s) => `<div class="flex justify-between items-center py-2 border-b border-slate-100 text-xs"><span class="font-semibold">${esc(s.title)} <span class="text-slate-400">(${EU.fmtDate(s.date)})</span></span><button onclick="EU.openQuiz('${s.id}')" class="px-3 py-1.5 rounded-full bg-bkOrange text-white text-[11px] font-semibold">Kerjakan</button></div>`).join('')}</div>` : ''}`;
+      <div class="max-w-lg">${EU.crewQuizCard()}</div>`;
   };
   // Check-in dan penilaian dikerjakan server; kunci jawaban tidak pernah ada di HP.
   const once = (fn) => { let busy = false; return async (...a) => { if (busy) return; busy = true; try { await fn(...a); } catch (e) { EU.toast(e.message, 'error'); } finally { busy = false; } }; };
@@ -375,23 +374,10 @@
   });
   const checkin = async (code) => {
     const r = await EU.api('checkin', { code }); Store.kick();
-    if (r.score != null) return EU.toast(`Kamu sudah absen dan post-test di sesi ini (skor ${r.score}).`, 'info');
-    EU.toast(r.again ? 'Kamu sudah absen. Lanjut ke post-test.' : 'Absen berhasil. Lanjut ke post-test.'); await openQuiz(r.sid);
+    if (r.score != null) return EU.toast(`Kamu sudah absen dan post-test di sesi ini (nilai ${r.score}).`, 'info');
+    EU.toast(r.again ? 'Kamu sudah absen.' : 'Absen berhasil.'); await EU.openLive(r.sid);
   };
   EU.checkinCode = once(checkin); // dipakai hasil scan & tautan QR
-  const openQuiz = async (sid) => {
-    const r = await EU.api('quiz-start', { sid }), qs = (EU.ui.quizQs = r.questions.map((q) => ({ ...q, _opts: q.opts })));
-    EU.openModal('Post-test — ' + r.title, `<p class="text-[11px] text-slate-500 mb-3">Lulus bila skor ≥ ${EU.PASS_SCORE}. Satu kali pengerjaan. ${qs.length} soal.</p>
-      ${qs.map((q, i) => EU.quizQuestionHtml(q, i)).join('')}`,
-      EU.btnCancel + EU.btn('Kirim Jawaban', `EU.submitQuiz('${esc(sid)}')`));
-  };
-  EU.openQuiz = once(openQuiz);
-  EU.submitQuiz = once(async (sid) => {
-    const answers = EU.ui.quizQs.map((q, i) => [...document.querySelectorAll(`input[name="q${i}"]:checked`)].map((x) => x.value));
-    if (answers.some((a) => !a.length)) return EU.toast('Jawab semua pertanyaan.', 'warning');
-    const { score } = await EU.api('quiz-submit', { sid, answers }), ok = score >= EU.PASS_SCORE;
-    EU.closeModal(); EU.toast(`Skor ${score} — ${ok ? 'Lulus' : 'Belum lulus'}.`, ok ? 'success' : 'warning'); Store.kick();
-  });
 
   V.staffCertificate = () => {
     const st = mine(); if (!st) return V.gate();
