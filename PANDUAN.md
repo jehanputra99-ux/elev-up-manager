@@ -57,17 +57,9 @@ Menu Store Trainer hanya lima: *Beranda*, *Jadwal Training*, *Materi Training*, 
 
 Selfie crew sekitar 45 KB. Foto dikecilkan otomatis menjadi sekitar 100–140 KB dan disimpan di database. Database 500 MB cukup untuk kira-kira 2.500 foto. Foto tidak ikut di backup JSON.
 
-## Mencoba di laptop sebelum tayang
+## Melihat dulu sebelum tayang
 
-Aplikasi berjalan di laptop saja dengan data percobaan. Tidak tersambung ke data asli.
-
-1. Sekali saja: pasang Node.js versi LTS dari https://nodejs.org.
-2. Unduh kode versi yang mau dicoba (ZIP), lalu ekstrak.
-3. Windows: klik dua kali `Coba-di-Windows.bat`. Mac: buka Terminal di folder itu, lalu jalankan `npm run coba`.
-4. Browser terbuka di `http://localhost:8787`. Pakai Chrome atau Edge, bukan Safari. Buat akun Master Trainer percobaan (kode setupnya terisi sendiri).
-5. Di Beranda, tekan **Isi data contoh hari ini**. Kode login Store Trainer dan crew contoh langsung muncul; pakai di jendela Samaran atau browser lain.
-
-Data percobaan tersimpan di folder `elev-up-data-percobaan` di laptop. Jangan memulihkan backup asli ke sini.
+Claude menyusun pratinjau yang bisa dibuka di samping chat: aplikasi lengkap dengan data contoh, tidak tersambung ke data asli. Pilih peran (Master Trainer, Store Trainer, Crew) di bagian atas. Semua isian kembali seperti semula setiap pratinjau dimuat ulang.
 
 ## Mengubah aplikasi
 

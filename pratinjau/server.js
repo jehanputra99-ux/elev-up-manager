@@ -1,0 +1,118 @@
+// Pratinjau di samping chat: server asli (src/) dijalankan di dalam browser, dengan data contoh yang hilang saat halaman dimuat ulang.
+import worker from '../src/worker.js';
+import { write } from '../src/write.js';
+import { checkin } from '../src/quiz.js';
+import { add } from '../src/photo.js';
+import * as live from '../src/live.js';
+import { sha, today } from '../src/util.js';
+
+// ---- pengganti D1
+const d1 = (raw) => {
+  const run = (sql, args) => {
+    const st = raw.prepare(sql), results = [];
+    try { if (args.length) st.bind(args.map((a) => (a === undefined ? null : typeof a === 'boolean' ? +a : a))); while (st.step()) results.push(st.getAsObject()); } finally { st.free(); }
+    return { results, meta: { changes: raw.getRowsModified() } };
+  };
+  const stmt = (sql, args = []) => ({ bind: (...a) => stmt(sql, a), exec: () => run(sql, args), all: async () => run(sql, args), run: async () => run(sql, args), first: async () => run(sql, args).results[0] || null });
+  return { prepare: (sql) => stmt(sql), batch: async (list) => { raw.run('BEGIN'); try { const r = list.map((s) => s.exec()); raw.run('COMMIT'); return r; } catch (e) { raw.run('ROLLBACK'); throw e; } } };
+};
+
+let env, role = 'master';
+const tokens = {}, ORIGIN = 'https://pratinjau.lokal';
+const call = async (path, method, body, token) => {
+  const h = { cookie: token ? '__Host-eu=' + token : '', origin: ORIGIN };
+  const r = await worker.fetch({ url: ORIGIN + path, method, headers: { get: (k) => h[k.toLowerCase()] || null }, json: async () => JSON.parse(body), text: async () => String(body) }, env);
+  const set = r.headers['set-cookie']; return { r, cookie: set && (/=([0-9a-f]{64});/.exec(set) || [])[1] };
+};
+
+// ---- gambar contoh: wajah kartun, bukan foto orang
+const FACE = ['#F5DCC3', '#D9A679', '#B97F56'], BG = ['#BFE1FF', '#FFE2C7', '#FFF0B8', '#D7E3F7'];
+export const face = (n, blink) => {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 480;
+  const dot = (a, b, r, col) => { x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); };
+  x.fillStyle = BG[n % 4]; x.fillRect(0, 0, 480, 480); x.fillStyle = '#0076F9'; x.beginPath(); x.ellipse(240, 480, 170, 130, 0, 0, 7); x.fill();
+  dot(240, 215, 122, '#2B211C'); dot(240, 240, 108, FACE[n % 3]); x.fillStyle = '#0059BA'; x.fillRect(128, 128, 224, 46); x.fillRect(110, 168, 260, 14);
+  if (blink) { x.fillStyle = '#191919'; x.fillRect(188, 236, 28, 5); x.fillRect(264, 236, 28, 5); } else { dot(202, 238, 11, '#191919'); dot(278, 238, 11, '#191919'); }
+  x.lineWidth = 8; x.lineCap = 'round'; x.strokeStyle = '#191919'; x.beginPath(); x.arc(240, 268, 40, 0.35, 2.8); x.stroke(); return c;
+};
+const jpg = (n) => face(n).toDataURL('image/jpeg', 0.6).split(',')[1];
+
+// ---- data contoh (semua nama karangan)
+const O = 'OUT-KRANGGAN', MASTER = { id: 'MT-01', name: 'Master Trainer', role: 'master_trainer', outletId: null };
+const TEAM = { [O]: ['Raka Contoh', 'Sinta Contoh', 'Bagas Contoh', 'Dewi Contoh', 'Yoga Contoh'], 'OUT-MARGONDA': ['Tari Contoh', 'Ilham Contoh', 'Nadia Contoh', 'Fajar Contoh'], 'OUT-BUAH_BATU': ['Galih Contoh', 'Putri Contoh', 'Rizky Contoh', 'Laras Contoh'], 'OUT-PEKAYON': ['Wulan Contoh', 'Arif Contoh', 'Citra Contoh', 'Bayu Contoh'] };
+export const PEOPLE = { store: { id: 'CTH-01', name: 'Raka Contoh', role: 'store_trainer', outletId: O }, crew: { id: 'CTH-02', name: 'Sinta Contoh', role: 'staff', outletId: O } };
+const day = (n) => new Date(Date.parse(today()) + n * 864e5).toISOString().slice(0, 10);
+const seed = async (db) => {
+  tokens.master = (await call('/api/setup', 'POST', JSON.stringify({ code: env.SETUP_KEY, id: MASTER.id, name: MASTER.name, key: '0'.repeat(64) }))).cookie;
+  const ops = [], put = (coll, d, restore) => ops.push({ coll, id: d.id, data: d, restore }), flush = async () => { await write(db, MASTER, ops.splice(0)); };
+  const outlets = Object.fromEntries((await db.prepare(`SELECT id, data FROM docs WHERE coll = 'outlets'`).all()).results.map((r) => [r.id, JSON.parse(r.data)]));
+  const crew = {}; let n = 0;
+  for (const [o, names] of Object.entries(TEAM)) {
+    crew[o] = names.map((name, i) => { const id = 'CTH-' + String(++n).padStart(2, '0'); put('staff', { id, name, outletId: o, workType: ['Barista', 'Barista', 'Kitchen', 'Waiters', 'Barista'][i], belt: ['Merah', 'Putih', 'Kuning', 'Putih', 'Kuning'][i], active: true }); return id; });
+    put('outlets', { ...outlets[o], storeTrainerIds: [crew[o][0]] });
+  }
+  const slide = (title, ...bullets) => ({ title, bullets, notes: '', imageId: null });
+  put('materi', { id: 'MAT-1', title: 'Dasar Espresso', description: 'Takaran, gilingan, dan waktu ekstraksi.', category: 'Outlet Technical', type: 'slide', durationMin: 45, status: 'Published', version: 1, slides: [slide('Dasar Espresso', 'Materi contoh untuk pratinjau'), slide('Tiga hal yang dijaga', 'Takaran kopi', 'Ukuran gilingan', 'Waktu ekstraksi'), slide('Kalau rasanya asam', 'Gilingan dibuat lebih halus', 'Ulangi dan catat hasilnya')] });
+  put('materi', { id: 'MAT-2', title: 'Keamanan Pangan', description: 'Label, FIFO, dan suhu simpan.', category: 'Mandatory', type: 'slide', durationMin: 60, status: 'Published', version: 1, slides: [slide('Keamanan Pangan', 'Materi contoh untuk pratinjau'), slide('Aturan utama', 'Beri label tanggal', 'Bahan lama keluar lebih dulu')] });
+  const sess = (id, o, title, category, date, status, x) => put('sessions', { id, title, category, outletId: o, batch: 'Batch 1', date, durationHours: 2, trainerId: crew[o][0], trainerName: TEAM[o][0], trainerLevel: 'Store', code: 'BK-' + id, status, proof: 'Foto Dokumentasi', notes: '', materiId: null, expected: crew[o], ...x });
+  const att = (sid, p, date, status, score) => put('att', { id: sid + '__' + p, sid, staffId: p, status, checkIn: status === 'Hadir' ? date + 'T09:0' + (p.charCodeAt(5) % 9) + ':00' : null, score });
+  const topics = [['Kebersihan Bar', 'Mandatory'], ['Latte Art Dasar', 'Outlet Technical'], ['Layanan Pelanggan', 'Generic & External'], ['Keamanan Pangan', 'Mandatory'], ['Manual Brew', 'Outlet Technical']];
+  for (let i = 0; i < 20; i++) {
+    const o = Object.keys(TEAM)[i % 4], id = 'P' + (i + 1), date = day(-12 - i * 15), [t, c] = topics[i % 5]; sess(id, o, t, c, date, 'Terverifikasi');
+    crew[o].forEach((p, k) => { const absent = k && (i * 3 + k) % 9 === 0; att(id, p, date, absent ? 'Izin' : 'Hadir', !k || absent ? null : 55 + ((i * 17 + k * 23) % 10) * 5); });
+  }
+  sess('H1', O, 'Kalibrasi Espresso', 'Outlet Technical', today(), 'Terjadwal', { materiId: 'MAT-1' });
+  sess('H2', 'OUT-MARGONDA', 'Keamanan Pangan', 'Mandatory', today(), 'Terjadwal', { materiId: 'MAT-2' });
+  sess('L1', O, 'Kebersihan Bar Lanjutan', 'Mandatory', day(-4), 'Ditolak', { rejectReason: 'Foto trainer buram, tolong ambil ulang.' });
+  sess('N1', O, 'Layanan Pelanggan', 'Generic & External', day(6), 'Terjadwal'); sess('N2', 'OUT-BUAH_BATU', 'Manual Brew', 'Outlet Technical', day(9), 'Terjadwal');
+  put('tna', { id: 'TNA-1', topic: 'Latte art untuk crew baru', outletId: O, requesterId: 'CTH-01', requesterName: 'Raka Contoh', priority: 'High', status: 'Pending', date: day(-1) });
+  put('tna', { id: 'TNA-2', topic: 'Menangani komplain ojol', outletId: 'OUT-MARGONDA', requesterId: 'CTH-06', requesterName: 'Tari Contoh', priority: 'Medium', status: 'Pending', date: day(-3) });
+  [['CTH-03', 'Kuning', 200], ['CTH-05', 'Kuning', 25], ['CTH-08', 'Kuning', -10]].forEach(([p, belt, left], i) => put('certs', { id: 'CRT-' + i, staffId: p, certType: 'Verified Staff Belt', belt, issued: day(left - 365), expires: day(left) }));
+  put('inbox', { id: 'INB-1', to: 'role:master_trainer', subject: 'Usulan training: Latte art untuk crew baru', body: 'Raka Contoh (Kranggan) mengusulkan training ini.', ts: new Date().toISOString(), link: 'tna' }, true);
+  put('inbox', { id: 'INB-2', to: 'outlet:' + O, subject: 'Sesi baru: Layanan Pelanggan', body: 'Training baru untuk outletmu.', ts: new Date().toISOString(), link: 'sesi/N1' }, true);
+  await flush();
+  await checkin(db, { ...PEOPLE.crew, id: 'CTH-03', name: 'Bagas Contoh' }, { sid: 'H1', photo: jpg(1) });
+  await checkin(db, { ...PEOPLE.crew, id: 'CTH-04', name: 'Dewi Contoh' }, { sid: 'H1', photo: jpg(2) });
+  await add(db, { id: 'CTH-06', name: 'Tari Contoh', role: 'store_trainer', outletId: 'OUT-MARGONDA' }, 'H2', jpg(5));
+  for (const [k, me] of Object.entries(PEOPLE)) {
+    tokens[k] = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    await db.prepare(`INSERT INTO users (id, role, hash, salt) VALUES (?, 'crew', 'x', 'x')`).bind(me.id).run(); await db.prepare('INSERT INTO logins (token, user_id, exp) VALUES (?, ?, ?)').bind(await sha(tokens[k]), me.id, Date.now() + 864e5).run();
+  }
+};
+
+// ---- lawan main post-test: crew lain ikut menjawab; saat kamu jadi crew, trainernya juga otomatis
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), bots = new Set();
+const play = async (sid) => {
+  if (bots.has(sid)) return; bots.add(sid);
+  const db = env.DB, s = JSON.parse((await db.prepare(`SELECT data FROM docs WHERE coll = 'sessions' AND id = ?`).bind(sid).first()).data);
+  const boss = { id: s.trainerId, name: s.trainerName, role: 'store_trainer', outletId: s.outletId }, auto = role === 'crew', act = (r, a) => live.host(db, boss, sid, { act: a, round: r.round, qi: r.phase === 'lobby' ? -1 : r.qi });
+  try {
+    if (auto) { await wait(2500); await live.host(db, boss, sid, { act: 'open' }); }
+    const here = (await db.prepare(`SELECT a.staff_id id, s.data FROM docs a JOIN docs s ON s.coll = 'staff' AND s.id = a.staff_id WHERE a.coll = 'att' AND a.ref = ? AND a.deleted = 0 AND json_extract(a.data, '$.status') = 'Hadir' AND json_extract(a.data, '$.score') IS NULL`).bind(sid).all()).results.map((r) => ({ id: r.id, name: JSON.parse(r.data).name, role: 'staff', outletId: s.outletId })).filter((p) => p.id !== boss.id && !(auto && p.id === PEOPLE.crew.id));
+    for (const p of here) { await wait(900); await live.join(db, p, sid).catch(() => {}); }
+    let seen = -1, open = 0;
+    for (;;) {
+      await wait(400); const r = await live.state(db, boss, sid); if (['none', 'done'].includes(r.phase)) break;
+      if (r.phase === 'lobby') { if (r.names.includes(PEOPLE.crew.name)) open += 400; if (auto && open >= 3000) await act(r, 'start').catch(() => {}); continue; }
+      if (r.phase === 'q' && r.qi !== seen) {
+        seen = r.qi; const key = JSON.parse((await db.prepare('SELECT qs FROM live WHERE sid = ? AND round = ?').bind(sid, r.round).first()).qs)[r.qi].key.split(',');
+        here.forEach((p) => setTimeout(() => live.answer(db, p, sid, { round: r.round, qi: r.qi, ans: Math.random() < 0.75 ? key : ['A'] }).catch(() => {}), r.wait + 2000 + Math.random() * 6000));
+      }
+      if (r.phase === 'reveal' && auto) { await wait(5000); await act(r, 'next').catch(() => {}); }
+    }
+  } catch (e) { console.warn(e.message); } finally { bots.delete(sid); }
+};
+
+export const start = async () => {
+  const SQL = await window.initSqlJs(); env = { DB: d1(new SQL.Database()), SETUP_KEY: 'pratinjau-saja' };
+  await call('/api/status', 'GET'); await seed(env.DB);
+};
+export const as = (r) => { role = r; };
+export const api = async (path, opts) => {
+  const { r, cookie } = await call(path, opts.method || 'GET', opts.body, tokens[role]); if (cookie) tokens[role] = cookie;
+  if (r.status === 200) {
+    const sid = path.startsWith('/api/live?') ? new URL(ORIGIN + path).searchParams.get('sid') : null, b = path === '/api/live-host' ? JSON.parse(opts.body) : null;
+    if (role === 'crew' && sid && JSON.parse(r.body).phase === 'none') play(sid); if (b && b.act === 'open') play(b.sid);
+  }
+  return new window.Response(r.body, { status: r.status, headers: { 'content-type': r.headers['content-type'] || 'text/plain' } });
+};

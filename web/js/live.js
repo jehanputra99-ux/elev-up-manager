@@ -47,7 +47,7 @@
     if (r.phase === 'q') g.end = Math.min(g.end, t + r.left); // sinyal lambat hanya membuat sisa waktu terlihat lebih lama, jadi ambil yang terkecil
     if (r.phase !== 'none' && r.phase !== 'late') g.since = Date.now();
     const ended = r.phase === 'done' && (!g.r || g.r.phase !== 'done'); g.r = r; g.asked = false;
-    draw(); again(g); if (ended) Store.kick();
+    if (r.phase !== 'done') g.synced = false; draw(); again(g); if (ended) Store.kick().then(() => { if (G === g) { g.synced = true; draw(); } });
   };
   const left = () => Math.max(0, G.end - performance.now()), waiting = () => G.r.phase === 'q' && left() > G.r.limit;
   function clock() {
@@ -81,7 +81,7 @@
       : [`<div class="lv-in">${question(r)}<p><strong data-sec></strong> detik • <strong>${r.answered}/${r.players}</strong> sudah menjawab</p>${opts(r, () => ({}))}</div>`, btn('Tutup soal sekarang', "EU.liveAct('close')")];
     if (r.phase === 'reveal') return [`<div class="lv-in">${question(r)}${opts(r, (k, i) => ({ cls: r.key.includes(k) ? '' : 'dim', tag: `${r.key.includes(k) ? '✓ ' : ''}${r.picks[i]} orang` }))}${why(r)}<h2 style="margin-top:.9em;font-size:1.3rem">Peringkat sementara</h2>${ranks(r.top)}</div>`,
       btn(r.qi + 1 < r.total ? 'Soal berikutnya' : 'Lihat juara', "EU.liveAct('next')")];
-    const miss = EU.attOfSession(g.sid).filter((a) => a.status === 'Hadir' && a.score == null).length;
+    const miss = g.synced ? EU.needsTest(s).length : 0; // dihitung setelah nilai ronde ini sampai di HP
     return [`<div class="lv-in"><h2>${r.of ? 'Juara post-test!' : 'Tidak ada yang menjawab'}</h2><p>${esc(r.title)} • ${r.of} crew</p>${podium(r.top)}</div>`, (miss ? btn(`Ronde susulan (${miss} crew)`, "EU.liveAct('open')", 'alt') : '') + (r.of ? btn('Lihat semua nilai', `EU.openQuizResult('${esc(g.sid)}')`) : '') + btn('Selesai', 'EU.closeLive()', 'alt')];
   };
   const crewView = (g, r) => {

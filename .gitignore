@@ -6,3 +6,4 @@ dist/
 *backup*.json
 *store_trainer*.json
 kode_aktivasi*.csv
+.pratinjau/
