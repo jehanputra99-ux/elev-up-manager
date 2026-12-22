@@ -153,7 +153,7 @@
     EU.$('topbar-title').textContent = d.t; EU.$('topbar-subtitle').textContent = d.s();
     const heroHtml = EU.hero(activeView, d);
     EU.$('topbar-title').parentElement.classList.toggle('hidden', !!heroHtml);
-    try { mc.innerHTML = heroHtml + (EU.sampleBanner ? EU.sampleBanner() : '') + d.r(); if (d.i) d.i(); EU.hydrateFiles(mc); } catch (e) { console.error(e); mc.innerHTML = `<div class="p-6 bg-white rounded-2xl text-sm text-bkRed">Terjadi kesalahan render: ${esc(e.message)}</div>`; }
+    try { mc.innerHTML = heroHtml + (EU.sampleBanner ? EU.sampleBanner() : '') + (['home', 'tna', 'plan_monthly', 'master_editor'].includes(activeView) ? EU.dupBanner() : '') + d.r(); if (d.i) d.i(); EU.hydrateFiles(mc); } catch (e) { console.error(e); mc.innerHTML = `<div class="p-6 bg-white rounded-2xl text-sm text-bkRed">Terjadi kesalahan render: ${esc(e.message)}</div>`; }
     EU.updateInboxBadge();
   };
   // Re-render saat data berubah, kecuali pengguna sedang mengetik di kolom input halaman

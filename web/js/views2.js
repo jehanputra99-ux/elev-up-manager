@@ -185,6 +185,30 @@
   };
   V.me_outlets = () => `<div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="bg-bkBlueLight text-white font-bold">${th('Area')}${th('Outlet')}${th('Store Trainer')}${th('Karyawan', 'text-center')}${th('Aksi', 'text-center')}</tr></thead>
     <tbody class="divide-y divide-slate-200">${Store.all('outlets').map((o) => { const tn = EU.trainerNames(o); return `<tr><td class="px-4 py-2.5 font-bold text-bkBlue">${esc(o.areaId)}</td><td class="px-4 py-2.5 font-medium">${esc(o.name)}</td><td class="px-4 py-2.5">${tn.length ? tn.map(esc).join('<br>') : '<span class="text-bkOrange font-semibold">Belum ada</span>'}</td><td class="px-4 py-2.5 text-center">${EU.staffOfOutlet(o.id).length}</td><td class="px-4 py-2.5 text-center"><button onclick="EU.openReplaceTrainer('${o.id}')" class="px-3 py-1 rounded-full bg-bkOrange text-white text-[11px] font-semibold">Atur Trainer</button> ${EU.editBtn('outlets', o.id)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  // Outlet bernama sama tercatat dua kali: crew, trainer, dan jadwalnya jadi tidak saling melihat
+  EU.sameName = (o) => String(o.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  EU.dupOutlets = () => { // tiap kelompok: yang dipertahankan di urutan pertama (punya Store Trainer, lalu crew terbanyak)
+    const by = new Map(); Store.all('outlets').forEach((o) => { const k = EU.sameName(o); by.set(k, [...(by.get(k) || []), o]); });
+    const w = (o) => (EU.trainerIds(o).length ? 1e6 : 0) + EU.staffOfOutlet(o.id).length;
+    return [...by.values()].filter((l) => l.length > 1).map((l) => l.sort((a, b) => w(b) - w(a)));
+  };
+  EU.dupBanner = () => (EU.state.role !== 'master_trainer' ? '' : EU.dupOutlets().map((l) => `<div class="no-print mb-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-3"><div class="min-w-0"><strong>Outlet ${esc(l[0].name)} tercatat ${l.length} kali.</strong><div class="mt-1">Crew dan Store Trainer-nya terpisah, jadi jadwal dan absennya tidak saling terlihat.</div>${l.map((o) => `<div class="mt-1">${esc(o.areaId)}: ${EU.staffOfOutlet(o.id).map((s) => esc(s.name)).slice(0, 6).join(', ') || 'tidak ada crew'}</div>`).join('')}</div><button type="button" onclick="EU.mergeOutlets('${esc(l[0].id)}')" class="px-4 py-2 rounded-full bg-bkBlue text-white font-semibold">Gabungkan</button></div>`).join(''));
+  let merging = false;
+  EU.mergeOutlets = async (id) => {
+    const l = EU.dupOutlets().find((x) => x[0].id === id); if (!l || merging || EU.state.role !== 'master_trainer') return;
+    const main = l[0], old = l.slice(1).map((o) => o.id), rows = () => ['staff', 'sessions', 'tna'].flatMap((c) => Store.all(c).filter((d) => old.includes(d.outletId)).map((d) => [c, d])), all = rows();
+    const n = (c) => all.filter((x) => x[0] === c).length;
+    if (!confirm(`Gabungkan ${l.length} data outlet ${main.name} menjadi satu di ${main.areaId}? ${n('staff')} orang, ${n('sessions')} jadwal, dan ${n('tna')} usulan dipindahkan. Absen dan nilai tetap tersimpan.`)) return;
+    merging = true;
+    try {
+      const tr = [...new Set(l.flatMap(EU.trainerIds))];
+      for (let i = 0; i < all.length; i += 40) { all.slice(i, i + 40).forEach(([c, d]) => Store.put(c, { ...d, outletId: main.id, ...(c === 'sessions' ? { areaId: main.areaId } : {}) })); await Store.idle(); if (rows().length > all.length - Math.min(i + 40, all.length)) return; } // ditolak server: pesannya sudah tampil
+      if (rows().length) return EU.toast('Belum semua data pindah. Tekan Gabungkan sekali lagi.', 'warning');
+      Store.put('outlets', { ...EU.outlet(main.id), storeTrainerIds: tr, storeTrainerId: tr[0] || null }); old.forEach((x) => Store.put('outlets', { id: x, deleted: true }));
+      EU.audit('Outlet digabung', main.name, `${n('staff')} orang, ${n('sessions')} jadwal, ${n('tna')} usulan`); await Store.idle();
+      if (!old.some((x) => EU.outlet(x))) EU.toast(`Outlet ${main.name} sudah digabung.`);
+    } finally { merging = false; EU.render(); }
+  };
   EU.openReplaceTrainer = (id) => {
     const o = EU.outlet(id), list = EU.staffOfOutlet(id), cur = EU.trainerIds(o);
     const rows = list.map((s) => `<label class="flex items-center gap-2 py-1"><input type="checkbox" class="rep-staff" value="${esc(s.id)}" ${cur.includes(s.id) ? 'checked' : ''}> <span>${esc(s.name)} <span class="text-slate-400">(${esc(s.position || s.workType)})</span></span></label>`).join('');
@@ -210,7 +234,7 @@
     <div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead><tr class="bg-bkBlueLight text-white font-bold">${th('ID')}${th('Nama')}${th('Outlet')}${th('Jabatan')}${th('Belt', 'text-center')}${th('Status', 'text-center')}${th('', 'text-center')}</tr></thead><tbody id="staff-body" class="divide-y divide-slate-200">${staffBody(list)}</tbody></table></div>`;
   };
   const isTrainer = (s) => EU.trainerIds(EU.outlet(s.outletId)).includes(s.id);
-  const staffBody = (list) => list.slice(0, 120).map((s) => `<tr><td class="px-4 py-2 font-mono text-[11px]">${esc(s.id)}</td><td class="px-4 py-2 font-semibold">${esc(s.name)}<div class="text-[10px] text-slate-400">${esc(s.email || '')}</div></td><td class="px-4 py-2">${esc(EU.outletName(s.outletId))}</td><td class="px-4 py-2">${esc(s.workType)}${isTrainer(s) ? '<div class="text-[10px] font-bold text-bkOrange whitespace-nowrap">Store Trainer</div>' : ''}</td><td class="px-4 py-2 text-center">${EU.beltBadge(s.belt)}</td>
+  const staffBody = (list, dup = new Set(EU.dupOutlets().flat().map((o) => o.id))) => list.slice(0, 120).map((s) => `<tr><td class="px-4 py-2 font-mono text-[11px]">${esc(s.id)}</td><td class="px-4 py-2 font-semibold">${esc(s.name)}<div class="text-[10px] text-slate-400">${esc(s.email || '')}</div></td><td class="px-4 py-2">${esc(EU.outletName(s.outletId))}<div class="text-[10px] text-slate-500">${esc(EU.areaOf(s.outletId) || '')}${dup.has(s.outletId) ? ' • <strong class="text-bkOrange">data ganda</strong>' : ''}</div></td><td class="px-4 py-2">${esc(s.workType)}${isTrainer(s) ? '<div class="text-[10px] font-bold text-bkOrange whitespace-nowrap">Store Trainer</div>' : ''}</td><td class="px-4 py-2 text-center">${EU.beltBadge(s.belt)}</td>
     <td class="px-4 py-2 text-center">${s.active === false ? '<span class="text-rose-600 font-bold">Nonaktif</span>' : '<span class="text-emerald-600 font-bold">Aktif</span>'}</td>
     <td class="px-4 py-2 text-center">${s.active === false || !EU.outlet(s.outletId) ? '' : `<button onclick="EU.toggleTrainer('${esc(s.id)}')" class="text-bkBlue font-semibold hover:underline whitespace-nowrap">${isTrainer(s) ? 'Jadikan crew biasa' : 'Jadikan Store Trainer'}</button> · `}<button onclick="EU.toggleStaff('${s.id}')" class="text-bkBlue font-semibold hover:underline">${s.active === false ? 'Aktifkan' : 'Nonaktifkan'}</button> · ${EU.editBtn('staff', s.id)}</td></tr>`).join('');
   EU.refreshStaff = () => {

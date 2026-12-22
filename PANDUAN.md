@@ -25,6 +25,7 @@ Menu di dashboard Cloudflare bisa berganti nama, tapi alurnya sama.
 
 - **Satu orang:** *Pengaturan → Crew* → **+ Daftarkan Crew**. ID dan kode aktivasinya langsung muncul; tekan **Salin pesan** lalu kirim ke orangnya.
 - **Banyak sekaligus:** *Pengaturan → Undang Crew (CSV/XLSX)*, lalu buat kodenya di *Akun Login*.
+- **Outlet tercatat dua kali:** kalau muncul peringatan kuning di *Beranda* atau *Pengaturan*, tekan **Gabungkan**. Crew, jadwal, absen, dan usulannya disatukan.
 - **Jadikan Store Trainer:** di daftar *Crew*, klik **Jadikan Store Trainer** di samping namanya. Akun dan passwordnya tetap sama. Klik lagi untuk mengembalikannya jadi crew biasa.
 
 ## Hak Master Trainer

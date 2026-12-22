@@ -90,6 +90,7 @@
       if (!EU.staffById(o.staffId)) return 'Karyawan (staffId) tidak ditemukan.';
       if (isNew) { o.id = o.sid + '__' + o.staffId; if (Store.get('att', o.id)) return 'Presensi karyawan ini di sesi itu sudah ada.'; }
     }
+    if (coll === 'outlets') { const same = Store.all('outlets').find((x) => x.id !== o.id && EU.sameName(x) === EU.sameName(o)); if (same) return `Outlet "${same.name}" sudah ada di ${same.areaId}. Pakai outlet itu supaya crew dan jadwalnya tidak terpisah.`; }
     if (coll === 'outlets' && Array.isArray(o.storeTrainerIds)) o.storeTrainerId = o.storeTrainerIds[0] || null;
     return '';
   };
