@@ -15,3 +15,8 @@ export const rint = (n) => { const lim = Math.floor(2 ** 32 / n) * n; let x; do 
 const wib = (d = new Date()) => new Date(d.getTime() + 7 * 3600e3).toISOString();
 export const today = () => wib().slice(0, 10);
 export const nowLocal = () => wib().slice(0, 19);
+// Absen dibuka 1 jam sebelum mulai sampai akhir hari itu; training yang lewat tengah malam sampai selesai. Jadwal lama tanpa jam: sepanjang harinya.
+export const absenState = (s, now = Date.now()) => {
+  const day = Date.parse(s.date + 'T00:00:00+07:00'), m = /^(\d\d):(\d\d)$/.exec(s.startTime || ''), start = day + (m ? (+m[1] * 60 + +m[2]) * 6e4 : 0);
+  return now < (m ? start - 36e5 : day) ? 'early' : now >= Math.max(day + 864e5, m ? start + s.durationHours * 36e5 : 0) ? 'closed' : 'open';
+};

@@ -156,6 +156,13 @@
     try { mc.innerHTML = heroHtml + (EU.sampleBanner ? EU.sampleBanner() : '') + (['home', 'tna', 'plan_monthly', 'master_editor'].includes(activeView) ? EU.dupBanner() : '') + d.r(); if (d.i) d.i(); EU.hydrateFiles(mc); } catch (e) { console.error(e); mc.innerHTML = `<div class="p-6 bg-white rounded-2xl text-sm text-bkRed">Terjadi kesalahan render: ${esc(e.message)}</div>`; }
     EU.updateInboxBadge();
   };
+  // Tombol absen muncul sendiri saat waktunya tiba, tanpa memuat ulang
+  let absenSig = '';
+  setInterval(() => {
+    if (!EU.booted || !['staff', 'store_trainer'].includes(EU.state.role) || document.hidden) return;
+    const sig = Store.all('sessions').filter((s) => s.status === 'Terjadwal').map((s) => s.id + EU.absenState(s)).join(); if (sig === absenSig) return;
+    const first = !absenSig; absenSig = sig; if (!first && !EU.modalOpen()) EU.onStoreChange();
+  }, 20000);
   // Re-render saat data berubah, kecuali pengguna sedang mengetik di kolom input halaman
   EU.onStoreChange = () => {
     clearTimeout(pending);

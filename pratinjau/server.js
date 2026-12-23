@@ -4,7 +4,8 @@ import { write } from '../src/write.js';
 import { checkin } from '../src/quiz.js';
 import { add } from '../src/photo.js';
 import * as live from '../src/live.js';
-import { sha, today } from '../src/util.js';
+import { SOAL } from './soal.js';
+import { sha, today, nowLocal } from '../src/util.js';
 
 // ---- pengganti D1
 const d1 = (raw) => {
@@ -61,8 +62,10 @@ const seed = async (db) => {
     const o = Object.keys(TEAM)[i % 4], id = 'P' + (i + 1), date = day(-12 - i * 15), [t, c] = topics[i % 5]; sess(id, o, t, c, date, 'Terverifikasi');
     crew[o].forEach((p, k) => { const absent = k && (i * 3 + k) % 9 === 0; att(id, p, date, absent ? 'Izin' : 'Hadir', !k || absent ? null : 55 + ((i * 17 + k * 23) % 10) * 5); });
   }
-  sess('H1', O, 'Kalibrasi Espresso', 'Outlet Technical', today(), 'Terjadwal', { materiId: 'MAT-1' });
-  sess('H2', 'OUT-MARGONDA', 'Keamanan Pangan', 'Mandatory', today(), 'Terjadwal', { materiId: 'MAT-2' });
+  SOAL.forEach((x) => put('quiz', x));
+  const jam = nowLocal().slice(11, 13) + ':00'; // sesi hari ini selalu sedang berjalan
+  sess('H1', O, 'Kalibrasi Espresso', 'Outlet Technical', today(), 'Terjadwal', { startTime: jam, materiId: 'MAT-1' });
+  sess('H2', 'OUT-MARGONDA', 'Keamanan Pangan', 'Mandatory', today(), 'Terjadwal', { startTime: jam, materiId: 'MAT-2' });
   sess('L1', O, 'Kebersihan Bar Lanjutan', 'Mandatory', day(-4), 'Ditolak', { rejectReason: 'Foto trainer buram, tolong ambil ulang.' });
   sess('N1', O, 'Layanan Pelanggan', 'Generic & External', day(6), 'Terjadwal'); sess('N2', 'OUT-BUAH_BATU', 'Manual Brew', 'Outlet Technical', day(9), 'Terjadwal');
   put('tna', { id: 'TNA-1', topic: 'Latte art untuk crew baru', outletId: O, requesterId: 'CTH-01', requesterName: 'Raka Contoh', priority: 'High', status: 'Pending', date: day(-1) });
@@ -75,9 +78,11 @@ const seed = async (db) => {
   await checkin(db, { ...PEOPLE.crew, id: 'CTH-03', name: 'Bagas Contoh' }, { sid: 'H1', photo: jpg(1) });
   await checkin(db, { ...PEOPLE.crew, id: 'CTH-04', name: 'Dewi Contoh' }, { sid: 'H1', photo: jpg(2) });
   await add(db, { id: 'CTH-06', name: 'Tari Contoh', role: 'store_trainer', outletId: 'OUT-MARGONDA' }, 'H2', jpg(5));
+  // semua akun aktif kecuali Yoga, supaya tanda "akun belum aktif" terlihat
+  for (const id of Object.values(crew).flat()) if (id !== 'CTH-05') await db.prepare(`INSERT INTO users (id, role, hash, salt) VALUES (?, 'crew', 'x', 'x')`).bind(id).run();
   for (const [k, me] of Object.entries(PEOPLE)) {
     tokens[k] = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
-    await db.prepare(`INSERT INTO users (id, role, hash, salt) VALUES (?, 'crew', 'x', 'x')`).bind(me.id).run(); await db.prepare('INSERT INTO logins (token, user_id, exp) VALUES (?, ?, ?)').bind(await sha(tokens[k]), me.id, Date.now() + 864e5).run();
+    await db.prepare('INSERT INTO logins (token, user_id, exp) VALUES (?, ?, ?)').bind(await sha(tokens[k]), me.id, Date.now() + 864e5).run();
   }
 };
 

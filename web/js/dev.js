@@ -134,9 +134,10 @@
     delete obj._ts;
     if (r.coll === 'quiz' && EU.quizValidate) { const err = EU.quizValidate(obj); if (err) return EU.toast('Soal belum valid: ' + err, 'warning'); }
     const bad = prepare(r.coll, obj, !r.id); if (bad) return EU.toast(bad, 'warning');
+    const from = r.coll === 'staff' && r.id ? (Store.get('staff', r.id) || {}).outletId : null;
     Store.put(r.coll, obj);
     EU.audit(r.id ? 'Data diedit (pengelola)' : 'Data ditambah (pengelola)', `${r.coll}/${obj.id}`, summary(r.coll, obj));
-    EU.closeModal(); EU.toast('Tersimpan.'); EU.render();
+    EU.closeModal(); EU.toast('Tersimpan.'); EU.render(); if (from && from !== obj.outletId) EU.staffMoved(obj.id, from);
   };
   EU.deleteRecord = (coll, id) => {
     if (!isMaster()) return;

@@ -28,7 +28,7 @@
     ];
   };
   const stepCard = (s) => {
-    const list = steps(s), next = list.findIndex((x) => !x.ok && !x.skip), today = s.date === EU.today();
+    const list = steps(s), next = list.findIndex((x) => !x.ok && !x.skip), today = EU.isNow(s);
     return `<div class="p-4 rounded-xl border border-slate-200"><div class="flex flex-wrap items-start justify-between gap-2 mb-2"><div class="min-w-0"><div class="text-sm font-bold">${esc(s.title)}</div><div class="text-xs text-slate-500">${meta(s)}</div></div>${today ? '' : pill('Terlewat', 'wait')}</div>
       ${s.status === 'Ditolak' ? `<p class="text-xs bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-xl mb-2"><strong>Dikembalikan Master Trainer:</strong> ${esc(s.rejectReason || '-')}</p>` : ''}
       <ol class="divide-y divide-slate-100">${list.map((x, i) => { const on = i === next, cls = on ? 'bg-bkOrange text-white hover:opacity-90' : 'bg-white border border-slate-300 hover:bg-slate-50';
@@ -38,7 +38,7 @@
 
   // ---- Beranda
   V.outletHome = () => {
-    const y = year(), all = sessions(), me = EU.state.staffId, keyOf = EU.trainerKeyer(), act = active(), t = EU.today(), today = act.filter((s) => s.date === t), late = act.filter((s) => s.date !== t);
+    const y = year(), all = sessions(), me = EU.state.staffId, keyOf = EU.trainerKeyer(), act = active(), t = EU.today(), today = act.filter(EU.isNow), late = act.filter((s) => !EU.isNow(s));
     const done = all.filter((s) => EU.isCounted(s) && s.date.slice(0, 4) === y), taught = done.filter((s) => s.trainerLevel !== 'Master' && keyOf(s) === me);
     const rows = done.flatMap((s) => people(s).filter((x) => !x.trainer)), hadir = rows.filter((x) => x.a.status === 'Hadir').length, sc = rows.filter((x) => x.a.score != null).map((x) => x.a.score);
     const next = all.filter((s) => s.status === 'Terjadwal' && s.date > t).sort(byDate(1))[0];
@@ -56,7 +56,7 @@
   // ---- Jadwal: sesi dari Master Trainer + usulan training
   V.outletSchedule = () => {
     const t = EU.today(), all = sessions(), coming = all.filter((s) => s.status !== 'Terverifikasi').sort(byDate(1)), done = all.filter((s) => s.status === 'Terverifikasi').sort(byDate(-1)), max = EU.ui.outletMore ? done.length : 10;
-    const row = (s) => { const k = EU.sessionStats(s), late = s.date < t && s.status !== 'Terverifikasi'; return `<button type="button" onclick="EU.openSession('${esc(s.id)}')" class="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-left"><span class="min-w-0"><span class="block text-sm font-bold">${esc(s.title)}</span><span class="block text-xs text-slate-500">${meta(s)}</span><span class="block text-xs text-slate-500">Trainer: ${esc(s.trainerName)}${EU.isCounted(s) ? ` • hadir ${k.attended}/${k.expected}` : ''}</span></span>${s.status === 'Terverifikasi' ? pill('Selesai', 'ok') : s.status === 'Ditolak' ? pill('Dikembalikan', 'bad') : s.date === t ? pill('Hari ini', 'ok') : late ? pill('Terlewat', 'wait') : pill('Akan datang', 'off')}</button>`; };
+    const row = (s) => { const k = EU.sessionStats(s), late = s.date < t && !EU.isNow(s) && s.status !== 'Terverifikasi'; return `<button type="button" onclick="EU.openSession('${esc(s.id)}')" class="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-left"><span class="min-w-0"><span class="block text-sm font-bold">${esc(s.title)}</span><span class="block text-xs text-slate-500">${meta(s)}</span><span class="block text-xs text-slate-500">Trainer: ${esc(s.trainerName)}${EU.isCounted(s) ? ` • hadir ${k.attended}/${k.expected}` : ''}</span></span>${s.status === 'Terverifikasi' ? pill('Selesai', 'ok') : s.status === 'Ditolak' ? pill('Dikembalikan', 'bad') : s.date === t ? pill('Hari ini', 'ok') : late ? pill('Terlewat', 'wait') : pill('Akan datang', 'off')}</button>`; };
     const ask = Store.all('tna').filter((x) => x.outletId === EU.state.outletId).sort(byDate(-1)), L = { Pending: ['Menunggu', 'wait'], Approved: ['Disetujui', 'ok'], Rejected: ['Ditolak', 'bad'] };
     return `${box('Jadwal dari Master Trainer', coming.length ? `<div class="space-y-2">${coming.map(row).join('')}</div>` : none('Belum ada jadwal baru.'), 'Tekan training untuk melihat materi dan pesertanya.')}
       ${box('Usulan Training', `${small('Usulkan training', 'EU.openAddTNA()', 'bg-bkBlue text-white hover:bg-bkBlueDark mb-3')}${ask.length ? `<div class="space-y-2">${ask.slice(0, 10).map((x) => { const [l, c] = L[x.status] || L.Pending; return `<div data-row="${esc(x.id)}" class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200"><div class="min-w-0"><div class="text-xs font-bold">${esc(x.topic)}</div><div class="text-[11px] text-slate-500">${EU.fmtDate(x.date)} • ${esc(x.requesterName || '-')}</div></div>${pill(l, c)}</div>`; }).join('')}</div>` : ''}`, 'Butuh topik tertentu untuk outletmu? Kirim ke Master Trainer supaya dijadwalkan.')}

@@ -92,7 +92,7 @@
     else if (k === 'sessions') {
       // saringan yang menyembunyikan sesi ini dilonggarkan, supaya barisnya ada di halaman di belakang jendelanya
       if (d) { if (f.year !== 'ALL') f.year = d.date.slice(0, 4); if (f.month !== 'ALL' && +f.month !== +d.date.slice(5, 7) - 1) f.month = 'ALL'; if (master && f.area !== 'ALL' && f.area !== d.areaId) f.area = 'ALL'; }
-      if (EU.state.role === 'staff') { const now = d && d.date === EU.today() && d.status === 'Terjadwal'; EU.go(now ? 'staff_checkin' : 'staff_dashboard'); if (d && !now) EU.openSession(tid); return; }
+      if (EU.state.role === 'staff') { const now = d && EU.isNow(d) && d.status === 'Terjadwal'; EU.go(now ? 'staff_checkin' : 'staff_dashboard'); if (d && !now) EU.openSession(tid); return; }
       if (master) EU.openAtt('ALL'); else EU.go(plan); if (d) EU.openSession(tid);
     }
   };

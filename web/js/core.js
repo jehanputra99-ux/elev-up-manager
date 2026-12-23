@@ -33,6 +33,13 @@
   // Jam sesi, misalnya "09:00–11:00". Sesi lama belum punya jam mulai.
   EU.hoursOf = (s) => { const m = /^(\d\d):(\d\d)$/.exec(s.startTime || ''); if (!m) return ''; const e = +m[1] * 60 + +m[2] + Math.round(s.durationHours * 60), p = (n) => String(n).padStart(2, '0'); return `${m[0]}–${p(Math.floor(e / 60) % 24)}:${p(e % 60)}`; };
   EU.when = (s) => EU.fmtDate(s.date) + (s.startTime ? ' • ' + EU.hoursOf(s) : '');
+  // Sama dengan aturan server (src/util.js): dibuka 1 jam sebelum mulai, dihitung dalam WIB
+  EU.absenAt = (s) => Date.parse(`${s.date}T${s.startTime || '00:00'}:00+07:00`) - (s.startTime ? 36e5 : 0);
+  EU.absenState = (s) => { const now = Date.now(), day = Date.parse(s.date + 'T00:00:00+07:00'); return now < EU.absenAt(s) ? 'early' : now >= Math.max(day + 864e5, s.startTime ? EU.absenAt(s) + 36e5 + s.durationHours * 36e5 : 0) ? 'closed' : 'open'; };
+  EU.absenNote = (s) => 'Absen dibuka jam ' + new Date(EU.absenAt(s) + 7 * 36e5).toISOString().slice(11, 16);
+  EU.isNow = (s) => s.date === EU.today() || EU.absenState(s) === 'open';
+  // Hadir selain trainernya sendiri. Training oleh Master Trainer boleh diikuti Store Trainer saja.
+  EU.crewHere = (s) => { const tr = s.trainerLevel === 'Master' ? [] : [s.trainerId, ...EU.trainerIds(EU.outlet(s.outletId))]; return EU.attOfSession(s.id).filter((a) => a.status === 'Hadir' && !tr.includes(a.staffId)); };
   EU.byTime = (a, b) => { const k = (s) => s.date + (s.startTime || ''); return k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0; };
   EU.fmtTime = (iso) => { iso = toLocal(iso); return iso && iso.length >= 16 ? iso.slice(11, 16) : '-'; };
   EU.addMonths = (iso, n) => {

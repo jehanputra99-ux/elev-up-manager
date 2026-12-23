@@ -69,7 +69,7 @@
     const cell = (c, l) => bank.filter((x) => x.kategori === c && x.level === l && x.aktif !== false).length;
     const topics = (c) => [...new Set(bank.filter((x) => x.kategori === c).map((x) => x.topik))].length;
     return `<div class="${card} p-5 mb-5"><div class="flex flex-wrap justify-between gap-3 mb-3"><div><h3 class="text-sm font-bold">Kerangka Bank Soal</h3>
-      <p class="text-[11px] text-slate-500">Kategori → Topik → Level → Soal. Tiap post-test mengambil ${EU.QUIZ_COUNT} soal acak dari kategori sesi, sama untuk semua crew (diutamakan topik yang cocok dengan judul sesi), komposisi ${EU.QUIZ_LEVELS.map((l) => Math.round(EU.QUIZ_MIX[l] * 100) + '% ' + l).join(', ')}. Lulus bila skor ≥ ${EU.PASS_SCORE}. Selama bank masih kosong, post-test memakai 3 soal contoh bawaan.</p></div>
+      <p class="text-[11px] text-slate-500">Kategori → Topik → Level → Soal. Tiap post-test mengambil ${EU.QUIZ_COUNT} soal acak dari kategori sesi, sama untuk semua crew (diutamakan topik yang cocok dengan judul sesi), komposisi ${EU.QUIZ_LEVELS.map((l) => Math.round(EU.QUIZ_MIX[l] * 100) + '% ' + l).join(', ')}. Lulus bila skor ≥ ${EU.PASS_SCORE}. Kategori yang belum punya soal tidak bisa menjalankan post-test.</p></div>
       <div class="flex flex-wrap gap-2 items-start text-xs">
         <button onclick="EU.openRecord('quiz', null, EU.quizTemplate())" class="px-4 py-2 rounded-full bg-bkBlue text-white font-semibold">+ Tambah Soal</button>
         <button onclick="EU.downloadQuizTemplate()" class="px-4 py-2 rounded-full border border-slate-300 bg-white font-semibold">Unduh template</button>

@@ -38,6 +38,7 @@ export const write = async (db, me, ops) => {
   need(Array.isArray(ops) && ops.length > 0 && ops.length <= 400, 'Permintaan tidak valid.');
   const master = me.role === 'master_trainer', keys = [], seen = new Set();
   const want = (c, id) => { const k = c + '/' + id; if (isId(id) && !seen.has(k)) { seen.add(k); keys.push([c, id]); } };
+  if (!master && isId(me.outletId) && ops.some((o) => o && o.coll === 'sessions')) want('outlets', me.outletId); // untuk membedakan crew dari trainernya
   ops.forEach((o) => {
     need(o && COLLS.includes(o.coll) && isId(o.id) && o.data && typeof o.data === 'object' && !Array.isArray(o.data), 'Permintaan tidak valid.');
     want(o.coll, o.id);
@@ -128,7 +129,9 @@ export const write = async (db, me, ops) => {
       need(prev.date <= today(), 'Sesi belum berlangsung.');
       const rows = new Map((await queryDocs(db, `coll = 'att' AND ref = ?`, d.id)).map((r) => [r.id, r.d]));
       out.forEach((w) => { if (w.coll === 'att') rows.set(w.id, w.d); });
-      need([...rows.values()].some((r) => !r.deleted && r.sid === d.id && r.status === 'Hadir'), 'Belum ada peserta yang hadir.');
+      // training oleh Master Trainer boleh diikuti Store Trainer saja; selain itu harus ada crew-nya
+      const o = at('outlets', oid) || {}, tr = prev.trainerLevel === 'Master' ? [] : [prev.trainerId, o.storeTrainerId, ...(o.storeTrainerIds || [])];
+      need([...rows.values()].some((r) => !r.deleted && r.sid === d.id && r.status === 'Hadir' && !tr.includes(r.staffId)), 'Belum ada crew yang hadir. Minta crew Absen Selfie dulu.');
       need((prev.photos || []).length, 'Ambil foto absensi trainer dulu sebagai bukti sesi berjalan.');
       Object.assign(next, { status: 'Terverifikasi', submittedBy: me.name, submittedAt: today(), reviewedBy: null, reviewedAt: null, rejectReason: null });
     }

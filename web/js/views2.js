@@ -381,11 +381,11 @@
 
   V.staffCheckin = () => {
     const st = mine(); if (!st) return V.gate();
-    const t = EU.today(), my = Store.all('sessions').filter((s) => s.expected.includes(st.id) && s.status === 'Terjadwal' && s.date >= t).sort(EU.byTime);
-    const today = my.filter((s) => s.date === t), next = my.find((s) => s.date > t);
+    const t = EU.today(), my = Store.all('sessions').filter((s) => s.expected.includes(st.id) && s.status === 'Terjadwal' && (s.date >= t || EU.isNow(s))).sort(EU.byTime);
+    const today = my.filter(EU.isNow), next = my.find((s) => !EU.isNow(s));
     const row = (s) => {
-      const a = EU.attRow(s.id, st.id) || {}, here = a.status === 'Hadir', ask = !a.status || (here && !a.photoId && a.score == null);
-      const note = !a.status ? 'Belum absen' : here ? `Sudah tercatat hadir${a.checkIn ? ' ' + EU.fmtTime(a.checkIn) : ''}${ask ? ', selfie belum ada' : ''}` : `Dicatat trainer: ${esc(a.status)}. Hubungi trainer kalau keliru.`;
+      const a = EU.attRow(s.id, st.id) || {}, here = a.status === 'Hadir', early = EU.absenState(s) === 'early', ask = !early && (!a.status || (here && !a.photoId && a.score == null));
+      const note = !a.status ? (early ? EU.absenNote(s) : 'Belum absen') : here ? `Sudah tercatat hadir${a.checkIn ? ' ' + EU.fmtTime(a.checkIn) : ''}${ask ? ', selfie belum ada' : ''}` : `Dicatat trainer: ${esc(a.status)}. Hubungi trainer kalau keliru.`;
       return `<div class="p-4 rounded-xl border border-slate-200"><div class="text-sm font-bold">${esc(s.title)}</div><div class="text-xs text-slate-500 mt-0.5">${s.startTime ? `<strong>Jam ${EU.hoursOf(s)}</strong> • ` : ''}${esc(s.trainerName)} • ${s.durationHours} jam</div><div class="text-xs font-semibold mt-1 ${here ? 'text-emerald-600' : 'text-slate-600'}">${note}</div>
         ${ask ? `<button type="button" onclick="EU.absenSelfie('${esc(s.id)}')" class="w-full mt-3 px-4 py-3 rounded-xl bg-bkOrange text-white text-sm font-bold flex items-center justify-center gap-2">${EU.icons.cam}<span>${here ? 'Kirim Selfie' : 'Absen Selfie'}</span></button>` : ''}</div>`;
     };

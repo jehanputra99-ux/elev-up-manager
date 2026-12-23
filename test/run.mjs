@@ -1,4 +1,5 @@
 // Tes server: hak akses, keamanan, konflik. Jalankan: npm test
+import { absenState } from '../src/util.js';
 import { spawn } from 'node:child_process'; import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 const dir = mkdtempSync(join(tmpdir(), 'eu-')), port = 8790, base = `http://localhost:${port}`, KEY = 'kode-setup-untuk-tes';
 const srv = spawn('npx', ['wrangler', 'dev', '--port', port, '--local', '--persist-to', dir, '--var', 'SETUP_KEY:' + KEY], { detached: true, stdio: 'ignore' });
@@ -37,7 +38,8 @@ try {
   await M.put(ses('SB', B, { expected: ['BK-9004'] }));
   { const c = (await M.all()).m.sessions.S1, bad = (await M.put(['sessions', { ...c, startTime: '25:00' }, c._s])).s, ok = (await M.put(['sessions', { ...c, startTime: '09:30' }, c._s])).s, t = (await ST.all()).m.sessions.S1;
     T('jam mulai diperiksa server', bad === 400 && ok === 200 && t.startTime === '09:30', { bad, ok });
-    const r = await ST.put(['sessions', { ...t, startTime: '10:00', materiId: null }, t._s]); T('trainer tidak bisa mengubah jam', r.s === 200 && (await M.all()).m.sessions.S1.startTime === '09:30', r); }
+    const r = await ST.put(['sessions', { ...t, startTime: '10:00', materiId: null }, t._s]); T('trainer tidak bisa mengubah jam', r.s === 200 && (await M.all()).m.sessions.S1.startTime === '09:30', r);
+    const z = (await M.all()).m.sessions.S1; await M.put(['sessions', { ...z, startTime: null }, z._s]); } // tes berikutnya tidak bergantung pada jam
   T('trainer tidak bisa ubah sesi outlet lain', (await ST.put(['sessions', { ...ses('SB', B)[1], outletId: A }, (await M.all()).m.sessions.SB._s])).s === 403);
   T('trainer tidak bisa ubah crew/outlet/materi/soal', (await Promise.all([ST.put(crew('BK-9001', 'X', A)), ST.put(['outlets', { id: A, name: 'x', areaId: 'JBR 1' }]), ST.put(['materi', { id: 'M', title: 'x' }]), ST.put(['quiz', { id: 'Q' }])])).every((r) => r.s === 403 || r.s === 409));
   T('trainer tidak bisa kelola akun', (await ST.call('accounts')).s === 403 && (await ST.call('codes', { ids: ['BK-9002'], reset: true })).s === 403 && (await ST.call('master-remove', { id: 'MT-01' })).s === 403);
@@ -85,6 +87,12 @@ try {
   { await M.put(ses('SP', A, { expected: ['BK-9002'] })); await ST.put(['att', { id: 'SP__BK-9002', sid: 'SP', staffId: 'BK-9002', status: 'Hadir', checkIn: day + 'T09:00:00', score: null }]);
     const c = await S.call('checkin', { code: 'BK-SP', photo: selfie }), a = (await M.all()).m.att['SP__BK-9002']; T('ditandai trainer, selfie menyusul', c.s === 200 && !!a.photoId && a.checkIn === day + 'T09:00:00', a);
     T('trainer tidak bisa membatalkan absen selfie', (await ST.put(['att', { id: a.id, deleted: true }, a._s])).s === 403 && (await ST.put(['att', { ...a, status: 'Izin' }, a._s])).s === 403); await M.put(['att', { id: a.id, deleted: true }, a._s]); T('presensi dihapus, selfie ikut terhapus', (await M.call('file?id=' + a.photoId)).s === 404); }
+  { const at = (h) => { const x = new Date(Date.now() + 7 * 36e5 + h * 36e5).toISOString(); return { date: x.slice(0, 10), startTime: x.slice(11, 16) }; }, go = (sid) => S.call('checkin', { sid, photo: selfie });
+    await M.put(ses('W1', A, { expected: ['BK-9002'], ...at(1.2) }), ses('W2', A, { expected: ['BK-9002'], ...at(0.8) }), ses('W3', A, { expected: ['BK-9002'], ...at(-1) }), ses('W4', A, { expected: ['BK-9002'], ...at(-30) }));
+    const r = await Promise.all(['W1', 'W4'].map(go)), a = await go('W2'), b = await go('W3'); T('absen dibuka 1 jam sebelum mulai, ditutup setelah lewat', r[0].s === 400 && /1 jam/.test(r[0].j.error) && r[1].s === 400 && a.s === 200 && b.s === 200, [r, a, b]);
+    const i = [['23:50', '00:30', 'open'], ['23:50', '02:00', 'closed'], ['20:00', '00:10', 'closed']].map(([st, now]) => absenState({ date: '2026-12-23', startTime: st, durationHours: 2 }, Date.parse(`2026-12-24T${now}:00+07:00`))); T('training lewat tengah malam masih bisa absen', i.join() === 'open,closed,closed', i);
+    T('jadwal lama tanpa jam: sepanjang hari itu', ['2026-12-22T23:59', '2026-12-23T00:00', '2026-12-23T23:59', '2026-12-24T00:00'].map((x) => absenState({ date: '2026-12-23', durationHours: 2 }, Date.parse(x + ':00+07:00'))).join() === 'early,open,open,closed'); 
+    await M.put(ses('NQ', A, { category: 'Certification' })); T('kategori tanpa soal: post-test ditolak', (await H(ST, 'NQ', 'open')).s === 400); }
   // dua pemain: peringkat, telat masuk, ronde susulan, poin tidak bisa dipalsukan
   await M.put(ses('SL', A, { expected: ['BK-9002', 'BK-9003'] })); await S.call('checkin', { code: 'BK-SL', photo: selfie }); h = (await H(ST, 'SL', 'open')).j; await S.call('live-join', { sid: 'SL' });
   h = (await H(ST, 'SL', 'start', h)).j; await S2.call('checkin', { code: 'BK-SL', photo: selfie }); T('telat masuk menunggu susulan', (await S2.call('live-join', { sid: 'SL' })).j.phase === 'late' && (await sendA(S2, 'SL', h, ['A'])).s === 409);
@@ -115,7 +123,9 @@ try {
   m = await M.all(); T('kolom lain tidak ikut berubah', m.m.sessions.S1.title === 'Sesi S1' && m.m.sessions.S1.durationHours === 2 && m.m.sessions.S1.status === 'Terverifikasi' && m.m.sessions.S1.submittedBy === 'Budi' && !m.m.sessions.S1.reviewedBy);
   T('foto terkunci setelah selesai', (await ST.call('photo-remove', { sid: 'S1', id: f1.j.id })).s === 403);
   { await M.put(ses('SK', A, { expected: ['BK-9001', 'BK-9002'] })); await ST.call('photo', { sid: 'SK', data: jpg }); const at = (await M.all()).m.att, a = at['SK__BK-9001'];
-    T('trainer yang juga peserta: foto = hadir', a && a.status === 'Hadir' && !!a.checkIn && !at['SK__BK-9002'], a); T('foto kedua tidak mengubah absen', (await ST.call('photo', { sid: 'SK', data: jpg })).s === 200 && (await M.all()).m.att['SK__BK-9001']._s === a._s); }
+    T('trainer yang juga peserta: foto = hadir', a && a.status === 'Hadir' && !!a.checkIn && !at['SK__BK-9002'], a); T('foto kedua tidak mengubah absen', (await ST.call('photo', { sid: 'SK', data: jpg })).s === 200 && (await M.all()).m.att['SK__BK-9001']._s === a._s);
+    const fin = async (sid) => { const c = (await ST.all()).m.sessions[sid]; return ST.put(['sessions', { ...c, status: 'Terverifikasi' }, c._s]); }, x = await fin('SK'); T('selesai tanpa crew hadir ditolak', x.s === 400 && /crew/.test(x.j.error), x);
+    await M.put(ses('SM', A, { trainerLevel: 'Master', expected: ['BK-9001'] })); await ST.call('photo', { sid: 'SM', data: jpg }); T('training Master untuk Store Trainer tetap bisa selesai', (await fin('SM')).s === 200); }
   // profil trainer
   { await M.put(['profiles', { id: 'N-bos', name: 'Bos', department: 'HR', position: 'Trainer', joined: '2020-01-01' }]);
     T('profil: trainer tidak bisa ubah', (await ST.put(['profiles', { id: 'N-x', name: 'x' }])).s === 403 && (await ST.call('profile-photo', { id: 'N-bos', data: jpg })).s === 403 && (await S.call('profile-photo', { id: 'BK-9002', data: jpg })).s === 403);

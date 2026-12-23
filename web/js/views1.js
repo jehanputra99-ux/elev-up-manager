@@ -216,7 +216,7 @@
     const s = Store.get('sessions', sid); if (!s || !canEditAtt(s)) return;
     if (s.date > EU.today()) return EU.toast('Training belum berlangsung. Baru bisa diselesaikan ' + EU.fmtDate(s.date) + '.', 'warning');
     const here = EU.attOfSession(sid).filter((r) => r.status === 'Hadir'), miss = EU.needsTest(s).length;
-    if (!here.length) return EU.toast('Belum ada peserta yang hadir. Minta crew Absen Selfie dulu.', 'warning');
+    if (!EU.crewHere(s).length) return EU.toast('Belum ada crew yang hadir. Minta crew Absen Selfie dulu.', 'warning');
     if (isStoreTr() && !(s.photos || []).length) return EU.toast('Ambil Foto Trainer dulu sebagai bukti training berjalan.', 'warning');
     if (!confirm(`Selesaikan training ini? Hadir ${here.length}/${s.expected.length}.${miss ? ` ${miss} orang belum punya nilai post-test.` : ''}\n\nSetelah selesai, absen dan post-test ditutup.`)) return;
     const by = EU.state.user.name, at = EU.today(), m = isMaster();
@@ -243,9 +243,15 @@
   // Satu formulir untuk membuat dan mengubah jadwal. Hanya Master Trainer; server juga menolak yang lain.
   const trainerOf = (oid) => { const id = EU.trainerIds(EU.outlet(oid))[0], s = id && EU.staffById(id); return s ? s.name : ''; }; // trainer utama outlet
   const attended = (sid) => new Set(EU.attOfSession(sid).filter((a) => a.status).map((a) => a.staffId));
-  const pickList = (people, on, lock) => people.map((p) => `<label class="flex items-center gap-3 px-3 py-2.5 border-b border-slate-100 last:border-0 cursor-pointer"><input type="checkbox" value="${esc(p.id)}" ${on(p) ? 'checked' : ''} ${lock.has(p.id) ? 'disabled' : ''} class="w-4 h-4"><span class="flex-1 min-w-0"><span class="block font-semibold">${esc(p.name)}</span><span class="block text-[11px] text-slate-500">${esc(p.workType || '')}${lock.has(p.id) ? ' • sudah tercatat di absensi' : ''}</span></span></label>`).join('') || '<p class="p-3 text-slate-500">Outlet ini belum punya crew aktif.</p>';
+  let accts = null; // akun yang sudah aktif, diambil tiap formulir dibuka
+  const idle = (id) => !!accts && !accts.has(id);
+  const loadAccts = async () => { try { accts = new Set((await EU.api('accounts')).accounts.filter((u) => u.active).map((u) => u.id)); if (EU.nsSync) EU.nsSync(); } catch (e) { /* tanpa tanda akun, formulir tetap bisa dipakai */ } };
+  const bankSize = (c) => EU.quizBank().filter((x) => x.kategori === c && x.aktif !== false && !EU.quizValidate(x)).length;
+  const twinOf = (title, oid, date, id) => { const k = (t) => String(t).trim().toLowerCase().replace(/\s+/g, ' '); return title && Store.all('sessions').find((s) => s.id !== id && s.outletId === oid && s.date === date && k(s.title) === k(title)); };
+  const pickList = (people, on, lock) => people.map((p) => `<label class="flex items-center gap-3 px-3 py-2.5 border-b border-slate-100 last:border-0 cursor-pointer"><input type="checkbox" value="${esc(p.id)}" ${on(p) ? 'checked' : ''} ${lock.has(p.id) ? 'disabled' : ''} class="w-4 h-4"><span class="flex-1 min-w-0"><span class="block font-semibold">${esc(p.name)}</span><span class="block text-[11px] text-slate-500">${esc(p.workType || '')}${lock.has(p.id) ? ' • sudah tercatat di absensi' : ''}${idle(p.id) ? ' • <strong class="text-bkOrange">akun belum aktif</strong>' : ''}</span></span></label>`).join('') || '<p class="p-3 text-slate-500">Outlet ini belum punya crew aktif.</p>';
   const picked = () => [...document.querySelectorAll('#ns-people input:checked')].map((x) => x.value);
-  const count = () => { EU.$('ns-count').textContent = `${picked().length} dari ${document.querySelectorAll('#ns-people input').length} orang`; };
+  let notes = () => {};
+  const count = () => { notes(); EU.$('ns-count').textContent = `${picked().length} dari ${document.querySelectorAll('#ns-people input').length} orang`; };
   const sessionForm = (d, ses) => {
     const outlets = EU.scopedOutlets(), titles = [...new Set(Store.all('sessions').map((s) => s.title))].sort(), lock = ses ? attended(ses.id) : new Set();
     const crewOf = (oid) => { const l = EU.staffOfOutlet(oid).slice(); if (ses) ses.expected.forEach((id) => { const p = EU.staffById(id); if (p && !l.some((x) => x.id === id)) l.push(p); }); return l.sort((a, b) => a.name.localeCompare(b.name)); };
@@ -261,19 +267,29 @@
       <div class="grid grid-cols-2 gap-3">${EU.field('Nama trainer', `<input id="ns-trainer" value="${esc(d.trainerName)}" class="${EU.inputCls}">`)}
         ${EU.field('Jenis trainer', `<select id="ns-tlevel" class="${EU.inputCls}">${EU.options([['Master', 'Master Trainer'], ['Store', 'Store Trainer'], ['Buddy', 'Buddy']], d.trainerLevel)}</select>`)}</div>
       ${EU.field('Materi (boleh dikosongkan)', `<select id="ns-materi" class="${EU.inputCls}"><option value="">Tanpa materi</option>${EU.options(mats, d.materiId)}</select>`)}
-      <details class="rounded-xl border border-slate-200" open><summary class="px-3 py-2.5 cursor-pointer font-semibold">Peserta: <span id="ns-count"></span></summary><div id="ns-people" onchange="EU.nsCount()" class="max-h-56 overflow-y-auto border-t border-slate-200"></div></details><div id="ns-note"></div>
+      <div id="ns-note"></div>
+      <details class="rounded-xl border border-slate-200" open><summary class="px-3 py-2.5 cursor-pointer font-semibold">Peserta: <span id="ns-count"></span></summary><div id="ns-people" onchange="EU.nsCount()" class="max-h-56 overflow-y-auto border-t border-slate-200"></div></details>
       <div class="grid grid-cols-2 gap-3">${EU.field('Batch asesmen', `<select id="ns-batch" class="${EU.inputCls}">${EU.options(['Batch 1', 'Batch 2'], d.batch)}</select>`)}
         ${EU.field('Catatan', `<input id="ns-notes" value="${esc(d.notes || '')}" class="${EU.inputCls}">`)}</div>
       <p class="text-[11px] text-slate-500">Setelah disimpan, Store Trainer dan peserta mendapat pemberitahuan di aplikasi.</p></div>`;
     EU.openModal(ses ? 'Ubah Jadwal' : 'Jadwalkan Training', body, `<div class="flex flex-wrap gap-2 w-full justify-end">${ses ? EU.btn('Batalkan training', `EU.cancelSession('${esc(ses.id)}')`, 'bg-bkRed text-white hover:opacity-90 mr-auto') : ''}${EU.btnCancel}${EU.btn('Simpan', ses ? `EU.saveSessionEdit('${esc(ses.id)}')` : 'EU.saveNewSession()')}</div>`);
     // Daftar ikut diperbarui kalau data crew berubah saat formulir terbuka; centang yang sudah diatur tidak hilang.
     let shown = '';
+    // Hal yang bisa membuat training macet, ditampilkan sebelum disimpan
+    notes = () => {
+      const oid = EU.val('ns-outlet'), cat = EU.val('ns-cat'), tr = EU.trainerIds(EU.outlet(oid)), list = crewOf(oid), off = picked().filter(idle).length, twin = twinOf(EU.val('ns-title'), oid, EU.val('ns-date'), ses && ses.id);
+      const go = (t, tab, view) => `<button type="button" onclick="EU.closeModal(); ${tab ? `EU.ui.masterTab='${tab}'; ` : ''}EU.go('${view || 'master_editor'}')" class="font-bold text-bkBlue underline">${t}</button>`, l = [];
+      if (!list.some((p) => !tr.includes(p.id))) l.push((list.length ? 'Outlet ini belum punya crew aktif selain Store Trainer, jadi tidak ada crew yang mendapat jadwal.' : 'Outlet ini belum punya crew aktif.') + ' ' + go('Buka daftar crew', 'staff'));
+      if (!tr.length) l.push('Outlet ini belum punya Store Trainer, jadi post-test tidak bisa dimulai. ' + go('Atur Store Trainer', 'outlets'));
+      if (off) l.push(`${off} peserta belum punya akun aktif, jadi belum bisa absen. ` + go('Buka akun login', 'access'));
+      if (!bankSize(cat)) l.push(`Belum ada soal untuk kategori ${esc(EU.cat(cat))}, jadi post-test tidak bisa dimulai. ` + go('Buka bank soal', '', 'quiz_bank'));
+      if (twin) l.push(`Sudah ada jadwal dengan judul, outlet, dan tanggal yang sama (${EU.when(twin)}).`);
+      EU.$('ns-note').innerHTML = l.length ? `<div id="ns-warn" role="status" class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900"><strong>Perlu dicek:</strong><ul class="list-disc pl-4 mt-1 space-y-1">${l.map((x) => `<li>${x}</li>`).join('')}</ul></div>` : '';
+    };
     const fill = (keep) => {
-      const oid = EU.$('ns-outlet').value, list = crewOf(oid), sig = JSON.stringify([oid, EU.trainerIds(EU.outlet(oid)), list.map((p) => [p.id, p.name, p.workType])]); if (keep && sig === shown) return; shown = sig;
+      const oid = EU.$('ns-outlet').value, list = crewOf(oid), sig = JSON.stringify([oid, EU.trainerIds(EU.outlet(oid)), list.map((p) => [p.id, p.name, p.workType, idle(p.id)])]); if (keep && sig === shown) return; shown = sig;
       const known = new Set(keep ? [...document.querySelectorAll('#ns-people input')].map((x) => x.value) : []), on = new Set(picked());
       EU.$('ns-people').innerHTML = pickList(list, (p) => (known.has(p.id) ? on.has(p.id) : !ses || ses.expected.includes(p.id)), lock); count();
-      const tr = EU.trainerIds(EU.outlet(oid));
-      EU.$('ns-note').innerHTML = list.some((p) => !tr.includes(p.id)) ? '' : `<div id="ns-warn" class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">${list.length ? 'Outlet ini belum punya crew aktif selain Store Trainer, jadi tidak ada crew yang mendapat jadwal.' : 'Outlet ini belum punya crew aktif.'} <button type="button" onclick="EU.closeModal(); EU.ui.masterTab='staff'; EU.go('master_editor')" class="font-bold text-bkBlue underline">Buka daftar crew</button></div>`;
     };
     EU.nsSync = () => { if (EU.modalOpen() && EU.$('ns-people')) fill(true); };
     let autoName = EU.val('ns-trainer');
@@ -281,18 +297,24 @@
       fill(); if (EU.val('ns-trainer') !== autoName) return; // sudah diketik manual: jangan ditimpa
       const t = trainerOf(EU.$('ns-outlet').value); EU.$('ns-trainer').value = autoName = t || EU.state.user.name; EU.$('ns-tlevel').value = t ? 'Store' : 'Master';
     };
-    fill();
+    ['ns-title', 'ns-cat', 'ns-date'].forEach((id) => { EU.$(id).addEventListener('change', () => notes()); });
+    fill(); loadAccts();
   };
   EU.nsCount = count;
   // Isi formulir yang sudah diperiksa, atau null (alasannya sudah ditampilkan)
-  const readForm = () => {
+  const readForm = (sid) => {
     const bad = (m) => { EU.toast(m, 'warning'); return null; }, f = { title: EU.val('ns-title'), category: EU.val('ns-cat'), date: EU.val('ns-date'), startTime: EU.val('ns-start').slice(0, 5), durationHours: +EU.val('ns-dur'), batch: EU.val('ns-batch'),
       trainerName: EU.val('ns-trainer') || EU.state.user.name, trainerLevel: EU.val('ns-tlevel'), notes: EU.val('ns-notes'), materiId: EU.val('ns-materi') || null, expected: picked() };
     if (f.title.length < 3) return bad('Judul training wajib diisi.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) return bad('Tanggal wajib diisi.');
     if (!/^\d{2}:\d{2}$/.test(f.startTime)) return bad('Jam mulai wajib diisi, supaya crew tahu harus datang jam berapa.');
     if (!(f.durationHours >= 0.5 && f.durationHours <= 12)) return bad('Durasi 0,5 sampai 12 jam.');
-    return f.expected.length ? f : bad('Pilih minimal satu peserta.');
+    if (!f.expected.length) return bad('Pilih minimal satu peserta.');
+    const oid = EU.val('ns-outlet'), tr = EU.trainerIds(EU.outlet(oid)), twin = twinOf(f.title, oid, f.date, sid);
+    if (f.trainerLevel !== 'Master' && f.expected.every((id) => tr.includes(id))) return bad('Pilih minimal satu crew selain Store Trainer.');
+    if (twin && !confirm(`Training "${twin.title}" di ${EU.outletName(oid)} sudah dijadwalkan ${EU.when(twin)}. Tetap simpan jadwal ini juga?`)) return null;
+    if (!sid && !tr.length && !confirm(`${EU.outletName(oid)} belum punya Store Trainer, jadi post-test tidak bisa dimulai. Tetap jadwalkan?`)) return null;
+    return f;
   };
   const withTrainer = (ses) => { ses = { ...ses, trainerId: null }; const tk = EU.trainerKeyer()(ses); return EU.staffById(tk) ? { ...ses, trainerId: tk } : ses; }; // supaya masuk portofolio orang yang tepat
   // Store Trainer sudah mendapat pesan outlet, jadi tidak dikirimi dua kali
@@ -321,7 +343,7 @@
     sessionForm(s, s);
   };
   EU.saveSessionEdit = (id) => {
-    const s = Store.get('sessions', id), f = isMaster() && s && readForm(); if (!f) return;
+    const s = Store.get('sessions', id), f = isMaster() && s && readForm(id); if (!f) return;
     const n = withTrainer({ ...s, ...f }), link = 'sessions/' + id, moved = EU.when(s) !== EU.when(n), named = s.title !== n.title || s.trainerName !== n.trainerName;
     const plus = n.expected.filter((x) => !s.expected.includes(x)), minus = s.expected.filter((x) => !n.expected.includes(x)), stay = n.expected.filter((x) => s.expected.includes(x));
     Store.put('sessions', n); EU.audit('Jadwal diubah', id, `${n.title} • ${EU.when(n)}${plus.length ? ` • +${plus.length} peserta` : ''}${minus.length ? ` • -${minus.length} peserta` : ''}`);
@@ -330,6 +352,22 @@
     if (soon && (moved || named)) tellCrew(n, stay, 'Jadwal berubah: ' + n.title, `Sekarang ${brief(n)}`, link);
     if (soon) { tellCrew(n, plus, 'Training untukmu: ' + n.title, brief(n), link); tellCrew(n, minus, 'Kamu tidak jadi ikut: ' + n.title, `Training ${EU.when(n)} tidak lagi ada di jadwalmu.`); }
     EU.closeModal(); EU.toast(tell ? 'Jadwal diubah. Yang terkait sudah diberi tahu.' : 'Perubahan disimpan.');
+  };
+  // Crew pindah outlet: jadwal lamanya tidak lagi terlihat di HP-nya, dan ia belum masuk jadwal outlet baru
+  EU.staffMoved = (id, from) => {
+    const p = EU.staffById(id); if (!p || !isMaster()) return; const t = EU.today(), next = Store.all('sessions').filter((s) => s.status === 'Terjadwal' && s.date >= t).sort(EU.byTime);
+    const out = next.filter((s) => s.outletId === from && s.expected.includes(id) && !(EU.attRow(s.id, id) || {}).status), into = next.filter((s) => s.outletId === p.outletId && !s.expected.includes(id)); if (!out.length && !into.length) return;
+    const list = (title, l, kind) => (l.length ? `<div><div class="font-bold mb-1">${title}</div><div class="rounded-xl border border-slate-200">${l.map((s) => `<label class="flex items-center gap-3 px-3 py-2.5 border-b border-slate-100 last:border-0 cursor-pointer"><input type="checkbox" class="w-4 h-4 mv-${kind}" value="${esc(s.id)}" checked><span class="min-w-0"><span class="block font-semibold">${esc(s.title)}</span><span class="block text-[11px] text-slate-500">${EU.when(s)}</span></span></label>`).join('')}</div></div>` : '');
+    EU.openModal('Jadwal ' + p.name, `<div class="space-y-4 text-xs"><p class="text-slate-600">${esc(p.name)} pindah ke ${esc(EU.outletName(p.outletId))}. Jadwalnya mau disesuaikan juga?</p>${list(`Keluarkan dari jadwal ${esc(EU.outletName(from))}`, out, 'out')}${list(`Masukkan ke jadwal ${esc(EU.outletName(p.outletId))}`, into, 'in')}</div>`,
+      EU.btn('Lewati', 'EU.closeModal()', 'bg-slate-200 hover:bg-slate-300') + EU.btn('Sesuaikan jadwal', `EU.applyMove('${esc(id)}')`));
+  };
+  EU.applyMove = (id) => {
+    const p = EU.staffById(id), ids = (k) => [...document.querySelectorAll('.mv-' + k + ':checked')].map((x) => x.value); if (!p || !isMaster()) return; let n = 0;
+    const each = (l, fn) => l.forEach((sid) => { const s = Store.get('sessions', sid); if (s) { fn(s); n++; } });
+    each(ids('out'), (s) => { Store.put('sessions', { ...s, expected: s.expected.filter((x) => x !== id) }); EU.notify('outlet:' + s.outletId, 'Jadwal berubah: ' + s.title, `${p.name} pindah outlet dan tidak jadi ikut.`, 'sessions/' + s.id); EU.notify('staff:' + id, 'Kamu tidak jadi ikut: ' + s.title, `Training ${EU.when(s)} tidak lagi ada di jadwalmu.`); });
+    each(ids('in'), (s) => { const x = { ...s, expected: [...s.expected, id] }; Store.put('sessions', x); EU.notify('outlet:' + s.outletId, 'Jadwal berubah: ' + s.title, `${p.name} ditambahkan sebagai peserta.`, 'sessions/' + s.id); tellCrew(x, [id], 'Training untukmu: ' + s.title, brief(x), 'sessions/' + s.id); });
+    if (n) EU.audit('Jadwal disesuaikan', id, `${p.name} pindah ke ${EU.outletName(p.outletId)}: ${n} jadwal`);
+    EU.closeModal(); if (n) EU.toast(`${n} jadwal disesuaikan. Yang terkait sudah diberi tahu.`); EU.render();
   };
   EU.cancelSession = (id) => {
     const s = Store.get('sessions', id); if (!s || !isMaster()) return; const rows = EU.attOfSession(id);
