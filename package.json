@@ -19,7 +19,6 @@
     "jszip": "^3.10.1",
     "papaparse": "^5.4.1",
     "pdfjs-dist": "^3.11.174",
-    "qrcode-generator": "^2.0.4",
     "tailwindcss": "^3.4.19",
     "wrangler": "^4.176.2",
     "xlsx": "^0.18.5"

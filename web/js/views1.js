@@ -166,7 +166,7 @@
     // Crew hanya melihat presensi dan skornya sendiri
     const rows = s.expected.map((sid) => EU.staffById(sid)).filter((p) => p && (EU.state.role !== 'staff' || p.id === EU.state.staffId));
     const att = (sid) => EU.attRow(s.id, sid);
-    const showCode = EU.state.role !== 'staff';
+    const notStaff = EU.state.role !== 'staff';
     const body = `
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mb-4">
         <div class="p-3 bg-slate-50 rounded-xl border"><div class="text-slate-500">Area / Outlet</div><div class="font-bold mt-0.5">${esc(s.areaId)} • ${esc(EU.outletName(s.outletId))}</div></div>
@@ -174,13 +174,13 @@
         <div class="p-3 bg-slate-50 rounded-xl border"><div class="text-slate-500">Waktu</div><div class="font-bold mt-0.5">${EU.when(s)} • ${s.durationHours} jam</div>${isMaster() ? `<div class="text-slate-500">${esc(s.batch)}</div>` : ''}</div>
         <div class="p-3 bg-slate-50 rounded-xl border"><div class="text-slate-500">Status</div><div class="mt-0.5">${EU.statusBadge(s.status)}</div></div>
       </div>
-      <div class="text-xs text-slate-600 bg-blue-50/50 p-3 rounded-xl border border-blue-100 mb-3"><strong>${esc(EU.cat(s.category))}</strong>${s.notes ? ` — ${esc(s.notes)}` : ''}${showCode ? `<br>Kode absen: <strong class="font-mono text-bkBlue">${esc(s.code)}</strong>` : ''}</div>
-      ${showCode ? EU.sessionTools(s) : ''}
+      <div class="text-xs text-slate-600 bg-blue-50/50 p-3 rounded-xl border border-blue-100 mb-3"><strong>${esc(EU.cat(s.category))}</strong>${s.notes ? ` — ${esc(s.notes)}` : ''}</div>
+      ${notStaff ? EU.sessionTools(s) : ''}
       ${s.status === 'Ditolak' ? `<div class="text-xs bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-xl mb-3"><strong>Dikembalikan oleh ${esc(s.reviewedBy || 'Master Trainer')}:</strong> ${esc(s.rejectReason || '-')}</div>` : ''}
       ${s.status === 'Terverifikasi' && (s.reviewedBy || s.submittedBy) ? `<div class="text-[11px] text-slate-500 mb-3">Diselesaikan oleh ${esc(s.reviewedBy || s.submittedBy)} pada ${EU.fmtDate(s.reviewedBy ? s.reviewedAt : s.submittedAt)}.</div>` : ''}
       ${EU.state.role === 'staff' ? '' : EU.sessionMateriBlock(s, (isMaster() || (isStoreTr() && s.outletId === EU.state.outletId)) && s.status !== 'Terverifikasi')}
       <div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full text-left text-xs">
-        <thead><tr class="bg-slate-100 font-bold"><th class="px-3 py-2">Peserta</th><th class="px-3 py-2">Jabatan</th><th class="px-3 py-2">Kehadiran</th><th class="px-3 py-2">Jam Absen</th>${showCode ? '<th class="px-3 py-2">Selfie</th>' : ''}<th class="px-3 py-2">Nilai Post-Test</th></tr></thead>
+        <thead><tr class="bg-slate-100 font-bold"><th class="px-3 py-2">Peserta</th><th class="px-3 py-2">Jabatan</th><th class="px-3 py-2">Kehadiran</th><th class="px-3 py-2">Jam Absen</th>${notStaff ? '<th class="px-3 py-2">Selfie</th>' : ''}<th class="px-3 py-2">Nilai Post-Test</th></tr></thead>
         <tbody class="divide-y divide-slate-100">${rows.map((p) => { const r = att(p.id); const cur = r ? r.status : 'Belum Absen';
           // Sudah absen dengan foto (selfie crew, atau foto trainer kalau ia juga peserta): langsung Hadir, tidak ada yang perlu dipilih
           const own = (s.photos || []).filter((x) => x.byId === p.id).pop(), pic = r && r.photoId ? r.photoId : own && cur === 'Hadir' ? own.id : null, manual = edit && !pic;
@@ -188,7 +188,7 @@
           <td class="px-3 py-2 font-semibold">${esc(p.name)}</td><td class="px-3 py-2 text-slate-500">${esc(p.workType)}</td>
           <td class="px-3 py-2"><span class="font-semibold ${cur === 'Hadir' ? 'text-emerald-600' : 'text-slate-600'}">${esc(cur)}</span>${manual ? ` <button type="button" onclick="this.hidden = true; const e = this.nextElementSibling; e.hidden = false; e.focus()" aria-label="Ubah presensi ${esc(p.name)}" class="ml-1.5 text-[11px] font-semibold text-bkBlue underline">Ubah</button><select hidden aria-label="Presensi ${esc(p.name)}" onchange="EU.setAttendance('${esc(s.id)}', '${esc(p.id)}', this.value)" class="mt-1 px-2 py-1 border rounded-lg">${EU.options(['Belum Absen', 'Hadir', 'Izin', 'Tidak Hadir'], cur)}</select>` : ''}</td>
           <td class="px-3 py-2 text-slate-500">${r && r.checkIn ? EU.fmtTime(r.checkIn) : '-'}</td>
-          ${showCode ? `<td class="px-3 py-2">${pic ? `<button type="button" onclick="${r.photoId ? `EU.zoomSelfie('${esc(r.id)}')` : `EU.openPhotos('${esc(s.id)}')`}" aria-label="Lihat ${r.photoId ? 'selfie' : 'foto'} ${esc(p.name)}" class="block w-11 h-11 rounded-lg overflow-hidden border border-slate-200 bg-slate-100"><img data-file="${esc(pic)}" alt="" class="w-full h-full object-cover"></button>` : `<span class="text-slate-500">${cur === 'Hadir' ? 'Tidak ada' : '-'}</span>`}</td>` : ''}
+          ${notStaff ? `<td class="px-3 py-2">${pic ? `<button type="button" onclick="${r.photoId ? `EU.zoomSelfie('${esc(r.id)}')` : `EU.openPhotos('${esc(s.id)}')`}" aria-label="Lihat ${r.photoId ? 'selfie' : 'foto'} ${esc(p.name)}" class="block w-11 h-11 rounded-lg overflow-hidden border border-slate-200 bg-slate-100"><img data-file="${esc(pic)}" alt="" class="w-full h-full object-cover"></button>` : `<span class="text-slate-500">${cur === 'Hadir' ? 'Tidak ada' : '-'}</span>`}</td>` : ''}
           <td class="px-3 py-2">${r && r.score != null ? `<strong>${r.score}</strong>${edit && s.status !== 'Terverifikasi' ? ` <button type="button" onclick="EU.resetScore('${esc(r.id)}')" class="ml-1.5 text-[11px] font-semibold text-bkBlue underline">Ulangi</button>` : ''}` : '<span class="text-slate-500">Belum</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
     let foot = `<button onclick="EU.closeModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-200 hover:bg-slate-300">Tutup</button>`;
     if (edit && s.status !== 'Terverifikasi') foot += EU.btn('Selesaikan Training', `EU.finishSession('${s.id}')`);

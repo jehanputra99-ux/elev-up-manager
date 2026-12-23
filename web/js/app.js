@@ -79,7 +79,7 @@
   };
   function renderSidebar() {
     const I = EU.icons, nav = EU.$('sidebar-nav'), role = EU.state.role;
-    if (role === 'staff') { nav.innerHTML = navBtn('staff_dashboard', 'BERANDA SAYA', I.home) + navBtn('staff_schedule', 'JADWAL TRAINING', I.cal) + navBtn('staff_checkin', 'ABSEN TRAINING', I.qr) + navBtn('staff_quiz', 'POST-TEST', I.tna) + navBtn('staff_certificate', 'SERTIFIKAT SABUK', I.report) + navBtn('belts', 'SABUK CREW', I.users); return; }
+    if (role === 'staff') { nav.innerHTML = navBtn('staff_dashboard', 'BERANDA SAYA', I.home) + navBtn('staff_schedule', 'JADWAL TRAINING', I.cal) + navBtn('staff_checkin', 'ABSEN TRAINING', EU.icons.cam) + navBtn('staff_quiz', 'POST-TEST', I.tna) + navBtn('staff_certificate', 'SERTIFIKAT SABUK', I.report) + navBtn('belts', 'SABUK CREW', I.users); return; }
     if (role === 'none') { nav.innerHTML = ''; return; }
     if (role === 'store_trainer') { nav.innerHTML = navBtn('home', 'BERANDA', I.home) + navBtn('outlet_schedule', 'JADWAL TRAINING', I.cal) + navBtn('materi', 'MATERI TRAINING', I.book) + navBtn('outlet_crew', 'ABSENSI CREW', I.users) + navBtn('outlet_quiz', 'POST-TEST', I.tna); return; }
     nav.innerHTML = navBtn('home', 'BERANDA', I.home) + navBtn('tna', 'USULAN TRAINING', I.tna)

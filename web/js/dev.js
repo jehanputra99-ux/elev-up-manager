@@ -58,7 +58,7 @@
 
   // Bentuk record baru dan kolom wajib per koleksi. Record tanpa kolom wajib membuat halaman lain gagal tampil.
   const BLANK = {
-    sessions: () => ({ title: '', category: EU.CATEGORIES[0], outletId: '', batch: 'Batch 1', date: EU.today(), durationHours: 2, trainerName: EU.state.user.name, trainerLevel: 'Master', code: '', status: 'Terjadwal', proof: 'Kode Sesi', notes: '', materiId: null, expected: [] }),
+    sessions: () => ({ title: '', category: EU.CATEGORIES[0], outletId: '', batch: 'Batch 1', date: EU.today(), durationHours: 2, trainerName: EU.state.user.name, trainerLevel: 'Master', code: '', status: 'Terjadwal', proof: 'Selfie Crew', notes: '', materiId: null, expected: [] }),
     att: () => ({ sid: '', staffId: '', status: 'Hadir', checkIn: null, score: null }),
     staff: () => ({ name: '', email: '', outletId: '', workType: 'Barista', belt: 'Putih', joined: EU.today(), active: true }),
     certs: () => ({ staffId: '', certType: 'Verified Staff Belt', belt: 'Putih', issued: EU.today(), expires: EU.addMonths(EU.today(), 12) }),

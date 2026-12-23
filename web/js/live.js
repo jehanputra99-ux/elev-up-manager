@@ -72,9 +72,9 @@
     const s = Store.get('sessions', g.sid) || {};
     if (r.phase === 'none') return ['<div class="lv-in s"><h2>Post-test belum dibuka</h2><p>Buka ruang tunggu supaya crew bisa masuk.</p></div>', btn('Buka ruang tunggu', "EU.liveAct('open')")];
     if (r.phase === 'lobby') {
-      const qr = s.date === EU.today() && s.status === 'Terjadwal';
-      return [`<div class="lv-in"><div class="lv-lobby ${qr ? 'two' : ''}">${qr ? `<div class="lv-card"><canvas id="lv-qr" role="img" aria-label="QR absen"></canvas><div class="lv-code">${esc(s.code)}</div></div>` : ''}
-        <div><h2>${r.names.length} crew sudah masuk</h2><p>${qr ? 'Belum absen? Buka <strong>Absen Training</strong> lalu selfie, atau scan QR ini dengan kamera HP. Yang sudah absen: ' : 'Crew yang hadir: '}buka menu <strong>Post-Test</strong>. ${r.total} soal, 30 detik per soal.</p><div class="lv-names">${r.names.map((n) => `<span>${esc(n)}</span>`).join('')}</div></div></div></div>`,
+      const today = EU.isNow(s) && s.status === 'Terjadwal';
+      return [`<div class="lv-in"><div class="lv-lobby">
+        <div><h2>${r.names.length} crew sudah masuk</h2><p>${today ? 'Belum absen? Buka <strong>Absen Training</strong> lalu selfie. Yang sudah absen: ' : 'Crew yang hadir: '}buka menu <strong>Post-Test</strong>. ${r.total} soal, 30 detik per soal.</p><div class="lv-names">${r.names.map((n) => `<span>${esc(n)}</span>`).join('')}</div></div></div></div>`,
         `<button type="button" class="lv-go" ${r.names.length ? '' : 'disabled'} onclick="EU.liveAct('start')">Mulai</button>`];
     }
     if (r.phase === 'q') return waiting() ? [ready(r), '']
@@ -105,7 +105,6 @@
     if (g.sig === html) return; // tidak ada yang berubah: jangan ganggu jari yang sedang menekan
     const k = g.key + r.phase + g.w, m = g.el.querySelector('.lv-main'), y = g.scr === k && m ? m.scrollTop : 0; g.scr = k; g.sig = html; g.el.innerHTML = html; g.el.querySelector('.lv-main').scrollTop = y;
     if (r.phase === 'q') clock();
-    const cv = EU.$('lv-qr'); if (cv) EU.loadLib('qrcode').then(() => { const s = Store.get('sessions', g.sid); if (cv.isConnected && s) EU.drawQR(cv, s.code); }, () => {});
   }
   EU.exitLive = () => {
     const p = G && G.r && G.r.phase, on = p === 'q' || p === 'reveal';
