@@ -30,7 +30,13 @@ Menu di dashboard Cloudflare bisa berganti nama, tapi alurnya sama.
 
 ## Hak Master Trainer
 
-Hanya ada **satu** Master Trainer. Cuma akun itu yang bisa mendaftarkan crew, membuat atau mereset akun, mengatur Store Trainer, dan menjadwalkan training, menyetujui usulan training, serta mengatur sabuk. Akun Master Trainer lain tidak berlaku dan tidak bisa masuk. Memindahkannya ke akun lain hanya lewat `SETUP_KEY` di Cloudflare (alamat aplikasi dengan akhiran `/?setup`).
+Hanya ada **satu** Master Trainer. Akun Master Trainer lain tidak berlaku dan tidak bisa masuk. Memindahkannya ke akun lain hanya lewat `SETUP_KEY` di Cloudflare (alamat aplikasi dengan akhiran `/?setup`).
+
+**Akun pengelola** (untuk manager atau atasan) punya hak yang sama: mendaftarkan crew, mengatur Store Trainer, menjadwalkan, menyetujui usulan, mengubah soal dan materi, serta menguji sabuk. Bedanya, hanya Master Trainer yang bisa membuat, mereset, dan mencabut akun pengelola, dan memulihkan backup.
+
+- **Membuat:** *Pengaturan → Akun Login → + Tambah Pengelola* → isi nama → **Salin pesan** lalu kirim ke orangnya. ID-nya otomatis (PGL-01, dan seterusnya).
+- **Mencabut:** tekan **Cabut** di baris namanya. Dia langsung keluar.
+- Semua yang ia ubah tercatat atas namanya di *Laporan → Jejak Audit*.
 
 ## Kode aktivasi
 

@@ -182,7 +182,7 @@
         <span class="flex-1"></span>
         ${EU.sampleCount() ? `<button onclick="EU.deleteSamples()" class="px-4 py-2 rounded-full bg-bkRed text-white font-semibold">Hapus data contoh (${EU.sampleCount()})</button>` : ''}
         <button onclick="EU.exportBackup()" class="px-4 py-2 rounded-full border border-slate-300 bg-white font-semibold">Unduh backup (JSON)</button>
-        <label class="px-4 py-2 rounded-full border border-slate-300 bg-white font-semibold cursor-pointer">Pulihkan dari backup<input type="file" accept=".json,application/json" class="hidden" onchange="EU.importBackup(this.files[0]); this.value=''"></label></div>
+        ${EU.isOwner() ? `<label class="px-4 py-2 rounded-full border border-slate-300 bg-white font-semibold cursor-pointer">Pulihkan dari backup<input type="file" accept=".json,application/json" class="hidden" onchange="EU.importBackup(this.files[0]); this.value=''"></label>` : ''}</div>
       <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-[520px] overflow-y-auto"><table class="w-full text-left"><thead class="sticky top-0"><tr class="bg-slate-100 font-bold"><th class="px-3 py-2">ID</th><th class="px-3 py-2">Ringkasan</th><th class="px-3 py-2">Terakhir diubah</th><th class="px-3 py-2"></th></tr></thead><tbody id="dev-body" class="divide-y divide-slate-100">${devBody(rows)}</tbody></table></div>
       ${rows.length > 150 ? '<p class="text-[11px] text-slate-500">Menampilkan 150 terbaru — pakai pencarian.</p>' : ''}
       <p class="text-[11px] text-slate-500">Semua perubahan dari tab ini dan tombol <span class="text-bkOrange font-semibold">Edit</span> di halaman lain langsung mengubah data resmi dan tercatat di jejak audit (Laporan). Backup berisi semua data yang kamu lihat — simpan di tempat aman karena memuat nama karyawan dan skor.</p></div>`;
@@ -198,7 +198,7 @@
     EU.audit('Backup diunduh', 'semua data', '');
   };
   EU.importBackup = async (file) => {
-    if (!file || !isMaster()) return;
+    if (!file || !EU.isOwner()) return;
     let data; try { data = JSON.parse(await file.text()); } catch (e) { return EU.toast('File bukan JSON backup yang valid.', 'error'); }
     const cols = data && data.collections; if (!cols) return EU.toast('Format backup tidak dikenali.', 'error');
     // urutan penting: outlet & crew dulu, baru sesi, presensi, sertifikat

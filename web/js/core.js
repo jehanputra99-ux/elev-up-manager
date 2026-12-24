@@ -88,6 +88,9 @@
   EU.trainerNames = (o) => EU.trainerIds(o).map((id) => EU.staffById(id)).filter(Boolean).map((s) => s.name);
   EU.staffOfOutlet = (oid) => EU.activeStaff().filter((s) => s.outletId === oid);
 
+  // akun pengelola: hak sama dengan Master Trainer, kecuali mengatur akun pengelola dan memulihkan backup
+  EU.isOwner = () => EU.state.role === 'master_trainer' && !(Store.me || {}).manager;
+
   EU.canSeeSession = (s) => {
     const st = EU.state;
     if (st.role === 'master_trainer') return true;

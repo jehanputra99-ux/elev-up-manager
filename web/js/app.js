@@ -24,7 +24,7 @@
 
   // ------------------------------------------------------------------ views registry
   const VIEWS = {
-    home: { t: 'BERANDA', s: () => (EU.state.role === 'master_trainer' ? 'Ringkasan Nasional • Master Trainer' : 'Ringkasan Outlet • ' + (EU.state.user.subtitle || '')), r: () => (EU.state.role === 'master_trainer' ? V.home() : V.outletHome()), i: () => { if (EU.state.role === 'master_trainer') V.homeInit(); }, roles: ['master_trainer', 'store_trainer'] },
+    home: { t: 'BERANDA', s: () => (EU.state.role === 'master_trainer' ? 'Ringkasan Nasional • ' + (EU.isOwner() ? 'Master Trainer' : 'Pengelola') : 'Ringkasan Outlet • ' + (EU.state.user.subtitle || '')), r: () => (EU.state.role === 'master_trainer' ? V.home() : V.outletHome()), i: () => { if (EU.state.role === 'master_trainer') V.homeInit(); }, roles: ['master_trainer', 'store_trainer'] },
     tna: { t: 'USULAN TRAINING', s: () => 'Usulan training dari outlet', r: () => V.tna(), roles: ['master_trainer'] },
     plan_annual: { t: 'RENCANA TRAINING TAHUNAN', s: () => 'Rencana pelatihan tahunan dari data sesi', r: () => V.planAnnual(), roles: ['master_trainer'] },
     plan_monthly: { t: 'KALENDER TRAINING', s: () => 'Kalender training bulanan • maksimal 2 batch per bulan', r: () => V.planMonthly(), roles: ['master_trainer', 'staff'] },
@@ -183,7 +183,7 @@
     const me = Store.me, st = EU.state; if (!me) return;
     const o = me.outletId && EU.outlet(me.outletId), s = EU.staffById(me.id), was = st.role;
     st.role = me.role; st.outletId = me.outletId || null; st.staffId = me.role === 'master_trainer' ? null : me.id;
-    st.user = { name: me.name, initials: ini(me.name), subtitle: me.role === 'master_trainer' ? 'Master Trainer • Pengelola & Developer' : me.role === 'store_trainer' ? 'Store Trainer — ' + (o ? o.name : '') : `${(s && s.workType) || 'Crew'} — ${o ? o.name : ''}` };
+    st.user = { name: me.name, initials: ini(me.name), subtitle: me.manager ? 'Pengelola' : me.role === 'master_trainer' ? 'Master Trainer • Pengelola & Developer' : me.role === 'store_trainer' ? 'Store Trainer — ' + (o ? o.name : '') : `${(s && s.workType) || 'Crew'} — ${o ? o.name : ''}` };
     if (me.role !== 'master_trainer') st.filters.area = o ? o.areaId : 'ALL'; else if (was !== me.role) st.filters.area = 'ALL';
     EU.authId = me.id;
   }

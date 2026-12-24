@@ -42,7 +42,7 @@ const jpg = (n) => face(n).toDataURL('image/jpeg', 0.6).split(',')[1];
 // ---- data contoh (semua nama karangan)
 const O = 'OUT-KRANGGAN', MASTER = { id: 'MT-01', name: 'Master Trainer', role: 'master_trainer', outletId: null };
 const TEAM = { [O]: ['Raka Contoh', 'Sinta Contoh', 'Bagas Contoh', 'Dewi Contoh', 'Yoga Contoh'], 'OUT-MARGONDA': ['Tari Contoh', 'Ilham Contoh', 'Nadia Contoh', 'Fajar Contoh'], 'OUT-BUAH_BATU': ['Galih Contoh', 'Putri Contoh', 'Rizky Contoh', 'Laras Contoh'], 'OUT-PEKAYON': ['Wulan Contoh', 'Arif Contoh', 'Citra Contoh', 'Bayu Contoh'] };
-export const PEOPLE = { store: { id: 'CTH-01', name: 'Raka Contoh', role: 'store_trainer', outletId: O }, crew: { id: 'CTH-02', name: 'Sinta Contoh', role: 'staff', outletId: O } };
+export const PEOPLE = { store: { id: 'CTH-01', name: 'Raka Contoh', role: 'store_trainer', outletId: O }, crew: { id: 'CTH-02', name: 'Sinta Contoh', role: 'staff', outletId: O }, manager: { id: 'PGL-01', name: 'Manager Contoh' } };
 const day = (n) => new Date(Date.parse(today()) + n * 864e5).toISOString().slice(0, 10);
 const seed = async (db) => {
   tokens.master = (await call('/api/setup', 'POST', JSON.stringify({ code: env.SETUP_KEY, id: MASTER.id, name: MASTER.name, key: '0'.repeat(64) }))).cookie;
@@ -83,6 +83,7 @@ const seed = async (db) => {
   await add(db, { id: 'CTH-06', name: 'Tari Contoh', role: 'store_trainer', outletId: 'OUT-MARGONDA' }, 'H2', jpg(5));
   // semua akun aktif kecuali Yoga, supaya tanda "akun belum aktif" terlihat
   for (const id of Object.values(crew).flat()) if (id !== 'CTH-05') await db.prepare(`INSERT INTO users (id, role, hash, salt) VALUES (?, 'crew', 'x', 'x')`).bind(id).run();
+  await db.prepare(`INSERT INTO users (id, role, name, hash, salt) VALUES ('PGL-01', 'manager', 'Manager Contoh', 'x', 'x')`).run();
   for (const [k, me] of Object.entries(PEOPLE)) {
     tokens[k] = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
     await db.prepare('INSERT INTO logins (token, user_id, exp) VALUES (?, ?, ?)').bind(await sha(tokens[k]), me.id, Date.now() + 864e5).run();

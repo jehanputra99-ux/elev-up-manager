@@ -31,6 +31,8 @@ const ownerOf = async (db) => {
 const account = async (db, u) => {
   if (!u) return null;
   if (u.role === 'master') return u.id !== (await ownerOf(db)) ? null : { id: u.id, name: u.name, role: 'master_trainer', outletId: null };
+  // pengelola: hak sama dengan Master Trainer, kecuali akun pengelola dan pemulihan backup (lihat OWNER dan write.js)
+  if (u.role === 'manager') return { id: u.id, name: u.name, role: 'master_trainer', outletId: null, manager: true };
   const s = (await getDocs(db, [['staff', u.id]])).get('staff/' + u.id); if (!s || s.deleted || s.d.active === false) return null;
   const o = (await getDocs(db, [['outlets', s.d.outletId]])).get('outlets/' + s.d.outletId);
   // peran selalu dihitung dari daftar Store Trainer outlet yang terbaru
@@ -129,7 +131,7 @@ const PRIVATE = {
   },
 };
 const MASTER = {
-  'GET accounts': async ({ db, me }) => ({ owner: me.id, accounts: (await db.prepare('SELECT id, role, name, hash IS NOT NULL active, code_exp codeExp, last_login lastLogin FROM users').all()).results }),
+  'GET accounts': async ({ db }) => ({ owner: await ownerOf(db), accounts: (await db.prepare('SELECT id, role, name, hash IS NOT NULL active, code_exp codeExp, last_login lastLogin FROM users').all()).results }),
   // Kode aktivasi sekali pakai. reset=true juga mematikan password & login lama.
   'POST codes': async ({ db, me, body }) => {
     const ids = [...new Set(Array.isArray(body.ids) ? body.ids : [])]; need(ids.length && ids.length <= 400 && ids.every(isId), 'Pilih crew dulu.');
@@ -138,8 +140,8 @@ const MASTER = {
     const known = new Map((await db.prepare('SELECT id, role, hash IS NOT NULL a FROM users WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).all()).results.map((r) => [r.id, r]));
     for (const id of ids) {
       const k = known.get(id), s = staff.get('staff/' + id);
-      need(!(k && k.role === 'master' && s && !s.deleted), `ID ${id} dipakai Master Trainer dan crew sekaligus, jadi kodenya tidak dibuat. Hapus salah satunya dulu.`, 409);
-      if ((k && k.role === 'master') || (!s || s.deleted || s.d.active === false || id !== id.toUpperCase())) continue;
+      need(!(k && k.role !== 'crew' && s && !s.deleted), `ID ${id} dipakai akun pengelola dan crew sekaligus, jadi kodenya tidak dibuat. Hapus salah satunya dulu.`, 409);
+      if ((k && k.role !== 'crew') || (!s || s.deleted || s.d.active === false || id !== id.toUpperCase())) continue;
       if (k && k.a && !reset) continue;
       const code = pick(10), salt = token(8); rows.push([id, salt, await sha(salt + code)]); out.push({ id, code: code.slice(0, 5) + '-' + code.slice(5) });
     }
@@ -149,6 +151,28 @@ const MASTER = {
     if (reset) q.push(db.prepare('UPDATE users SET hash = NULL, salt = NULL WHERE id = ?').bind(ids[0]), db.prepare('DELETE FROM logins WHERE user_id = ?').bind(ids[0]));
     await db.batch(q); await save(db, [audit(me, reset ? 'Reset akun' : 'Kode aktivasi dibuat', ids.length === 1 ? ids[0] : out.length + ' akun', '')]);
     return { codes: out, days: CODE_DAYS };
+  },
+  // Akun pengelola: name = buat baru, id = kode baru untuk yang sudah ada (password & login lamanya mati)
+  'POST manager': async ({ db, me, body }) => {
+    let id = body.id, name = String(body.name || '').trim(); const old = id && isId(id) ? await user(db, id) : null;
+    if (id) { need(old && old.role === 'manager', 'Akun tidak ditemukan.', 404); name = old.name; }
+    else {
+      need(name.length >= 2 && name.length <= 100, 'Nama wajib diisi.');
+      const used = new Set((await db.prepare(`SELECT id FROM users WHERE id LIKE 'PGL-%' UNION SELECT upper(id) FROM docs WHERE coll = 'staff' AND upper(id) LIKE 'PGL-%'`).all()).results.map((r) => r.id));
+      need((await db.prepare(`SELECT COUNT(*) n FROM users WHERE role = 'manager'`).first()).n < 20, 'Akun pengelola maksimal 20. Cabut yang tidak dipakai dulu.');
+      let n = 1; while (used.has('PGL-' + String(n).padStart(2, '0'))) n++; id = 'PGL-' + String(n).padStart(2, '0');
+    }
+    const code = pick(10), salt = token(8);
+    await db.batch([db.prepare(`INSERT INTO users (id, role, name, code_salt, code_hash, code_exp) VALUES (?, 'manager', ?, ?, ?, ?)
+      ON CONFLICT (id) DO UPDATE SET code_salt = excluded.code_salt, code_hash = excluded.code_hash, code_exp = excluded.code_exp, hash = NULL, salt = NULL, fails = 0, locked_until = 0`).bind(id, name, salt, await sha(salt + code), Date.now() + CODE_DAYS * DAY),
+      db.prepare('DELETE FROM logins WHERE user_id = ?').bind(id)]);
+    await save(db, [audit(me, old ? 'Reset akun pengelola' : 'Akun pengelola dibuat', id, name)]);
+    return { codes: [{ id, name, code: code.slice(0, 5) + '-' + code.slice(5) }], days: CODE_DAYS };
+  },
+  'POST manager-remove': async ({ db, me, body }) => {
+    const r = await db.prepare(`DELETE FROM users WHERE id = ? AND role = 'manager'`).bind(String(body.id)).run(); need(r.meta.changes, 'Akun tidak ditemukan.', 404);
+    await db.prepare('DELETE FROM logins WHERE user_id = ?').bind(String(body.id)).run(); await save(db, [audit(me, 'Akun pengelola dicabut', body.id, '')]);
+    return { ok: true };
   },
   'POST master-remove': async ({ db, me, body }) => {
     need(body.id !== me.id, 'Kamu tidak bisa mencabut akunmu sendiri.');
@@ -171,6 +195,8 @@ const MASTER = {
   },
 };
 
+const OWNER = ['POST manager', 'POST manager-remove', 'POST master-remove'];
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -184,6 +210,7 @@ export default {
       const ctx = { db, env, req, url, me: null, body: {} };
       if (!PUBLIC[route]) { ctx.me = await whoami(db, req); need(ctx.me, 'Silakan login lagi.', 401); }
       if (MASTER[route]) need(ctx.me.role === 'master_trainer', 'Hanya Master Trainer.', 403);
+      if (OWNER.includes(route)) need(!ctx.me.manager, 'Hanya Master Trainer utama yang bisa mengatur akun pengelola.', 403);
       if (req.method === 'POST') { ctx.body = await req.json().catch(() => null); need(ctx.body && typeof ctx.body === 'object', 'Permintaan tidak valid.'); }
       const r = await fn(ctx);
       return r instanceof Response ? r : json(r);

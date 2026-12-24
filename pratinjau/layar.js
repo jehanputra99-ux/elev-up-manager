@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
   ['pw-btn', 'logout-btn'].forEach((i) => { EU.$(i).style.display = 'none'; });
   const s = document.createElement('select'); s.id = 'pv-role'; s.setAttribute('aria-label', 'Lihat sebagai');
   s.className = 'text-xs font-bold text-bkBlue bg-blue-50 border border-blue-100 px-3 py-2 rounded-lg min-w-0';
-  s.innerHTML = '<option value="master">Lihat: Master Trainer</option><option value="store">Lihat: Store Trainer</option><option value="crew">Lihat: Crew</option>';
+  s.innerHTML = '<option value="master">Lihat: Master Trainer</option><option value="manager">Lihat: Pengelola</option><option value="store">Lihat: Store Trainer</option><option value="crew">Lihat: Crew</option>';
   EU.$('pw-btn').before(s);
   let last = 'master';
   s.onchange = async () => {
