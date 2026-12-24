@@ -2,7 +2,7 @@
 import worker from '../src/worker.js';
 import { write } from '../src/write.js';
 import { checkin } from '../src/quiz.js';
-import { add } from '../src/photo.js';
+import { add, tidy } from '../src/photo.js';
 import * as live from '../src/live.js';
 import { SOAL } from './soal.js';
 import { SABUK } from './sabuk.js';
@@ -59,11 +59,11 @@ const seed = async (db) => {
   put('materi', { id: 'MAT-1', title: 'Dasar Espresso', description: 'Takaran, gilingan, dan waktu ekstraksi.', category: 'Outlet Technical', type: 'slide', durationMin: 45, status: 'Published', version: 1, slides: [slide('Dasar Espresso', 'Materi contoh untuk pratinjau'), slide('Tiga hal yang dijaga', 'Takaran kopi', 'Ukuran gilingan', 'Waktu ekstraksi'), slide('Kalau rasanya asam', 'Gilingan dibuat lebih halus', 'Ulangi dan catat hasilnya')] });
   put('materi', { id: 'MAT-2', title: 'Keamanan Pangan', description: 'Label, FIFO, dan suhu simpan.', category: 'Mandatory', type: 'slide', durationMin: 60, status: 'Published', version: 1, slides: [slide('Keamanan Pangan', 'Materi contoh untuk pratinjau'), slide('Aturan utama', 'Beri label tanggal', 'Bahan lama keluar lebih dulu')] });
   const sess = (id, o, title, category, date, status, x) => put('sessions', { id, title, category, outletId: o, batch: 'Batch 1', date, startTime: ['09:00', '13:30', '15:00'][id.charCodeAt(1) % 3], durationHours: 2, trainerId: crew[o][0], trainerName: TEAM[o][0], trainerLevel: 'Store', code: 'BK-' + id, status, proof: 'Selfie Crew', notes: '', materiId: null, expected: crew[o], ...x });
-  const att = (sid, p, date, status, score) => put('att', { id: sid + '__' + p, sid, staffId: p, status, checkIn: status === 'Hadir' ? date + 'T09:0' + (p.charCodeAt(5) % 9) + ':00' : null, score });
+  const att = (sid, p, date, status, score, old) => put('att', { id: sid + '__' + p, sid, staffId: p, status, checkIn: status === 'Hadir' ? date + 'T09:0' + (p.charCodeAt(5) % 9) + ':00' : null, score, ...(old && { photoId: 'F-lama-' + sid + p }) }, !!old);
   const topics = [['Kebersihan Bar', 'Mandatory'], ['Latte Art Dasar', 'Outlet Technical'], ['Layanan Pelanggan', 'Generic & External'], ['Keamanan Pangan', 'Mandatory'], ['Manual Brew', 'Outlet Technical']];
   for (let i = 0; i < 20; i++) {
     const o = Object.keys(TEAM)[i % 4], id = 'P' + (i + 1), date = day(-12 - i * 15), [t, c] = topics[i % 5]; sess(id, o, t, c, date, 'Terverifikasi');
-    crew[o].forEach((p, k) => { const absent = k && (i * 3 + k) % 9 === 0; att(id, p, date, absent ? 'Izin' : 'Hadir', !k || absent ? null : 55 + ((i * 17 + k * 23) % 10) * 5); });
+    crew[o].forEach((p, k) => { const absent = k && (i * 3 + k) % 9 === 0; att(id, p, date, absent ? 'Izin' : 'Hadir', !k || absent ? null : 55 + ((i * 17 + k * 23) % 10) * 5, date < day(-90) && k && !absent); });
   }
   SOAL.forEach((x) => put('quiz', x));
   const jam = nowLocal().slice(11, 13) + ':00'; // sesi hari ini selalu sedang berjalan
@@ -77,7 +77,7 @@ const seed = async (db) => {
   put('inbox', { id: 'INB-1', to: 'role:master_trainer', subject: 'Usulan training: Latte art untuk crew baru', body: 'Raka Contoh (Kranggan) mengusulkan training ini.', ts: new Date().toISOString(), link: 'tna/TNA-1' }, true);
   put('inbox', { id: 'INB-2', to: 'outlet:' + O, subject: 'Sesi baru: Layanan Pelanggan', body: 'Training baru dari Master Trainer untuk outletmu.', ts: new Date().toISOString(), link: 'sessions/N1' }, true);
   put('inbox', { id: 'INB-3', to: 'staff:CTH-02', subject: 'Training untukmu: Layanan Pelanggan', body: 'Training baru dari Master Trainer.', ts: new Date().toISOString(), link: 'sessions/N1' }, true);
-  await flush();
+  await flush(); await tidy(db); // selfie yang lebih dari 3 bulan sudah dihapus otomatis
   await checkin(db, { ...PEOPLE.crew, id: 'CTH-03', name: 'Bagas Contoh' }, { sid: 'H1', photo: jpg(1) });
   await checkin(db, { ...PEOPLE.crew, id: 'CTH-04', name: 'Dewi Contoh' }, { sid: 'H1', photo: jpg(2) });
   await add(db, { id: 'CTH-06', name: 'Tari Contoh', role: 'store_trainer', outletId: 'OUT-MARGONDA' }, 'H2', jpg(5));

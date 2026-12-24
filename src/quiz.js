@@ -33,7 +33,7 @@ export const checkin = async (db, me, b) => {
   need(s && !s.deleted && s.d.expected.includes(me.id), sid ? 'Sesi ini tidak ada di jadwalmu.' : 'Kode tidak valid untuk akunmu.', 404);
   const id = s.id + '__' + me.id, cur = (await getDocs(db, [['att', id]])).get('att/' + id), here = cur && !cur.deleted && cur.d.status === 'Hadir', open = s.d.status === 'Terjadwal' && absenState(s.d) === 'open';
   // scan ulang tidak mencatat dobel. Yang ditandai hadir oleh trainer masih boleh melengkapi selfie-nya.
-  if (here && (cur.d.photoId || cur.d.score != null || !open)) return { sid: s.id, title: s.d.title, again: true, score: cur.d.score == null ? null : cur.d.score };
+  if (here && (cur.d.photoId || cur.d.photoOld || cur.d.score != null || !open)) return { sid: s.id, title: s.d.title, again: true, score: cur.d.score == null ? null : cur.d.score };
   need(s.d.status === 'Terjadwal', 'Sesi ini sudah ditutup untuk check-in.');
   const when = absenState(s.d); need(when !== 'early', s.d.startTime ? 'Absen baru dibuka 1 jam sebelum training dimulai.' : 'Check-in hanya bisa di hari sesi.'); need(when === 'open', 'Waktu absen training ini sudah lewat. Hubungi Store Trainer.');
   // tanpa QR, crew tidak bisa membatalkan catatan trainer (misalnya Izin)

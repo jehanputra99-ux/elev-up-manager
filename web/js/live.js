@@ -23,14 +23,18 @@
     const r = g.r; if (!r || r.phase === 'done') return r ? 0 : 3000;
     if (r.phase === 'none' || r.phase === 'late') return g.host || Date.now() - g.since > IDLE ? 0 : 10000; // lama tidak dimulai: berhenti bertanya supaya hemat kuota server
     if (g.host && r.phase === 'reveal') return 0;
-    return 1500;
+    if (g.host) return 2000;
+    // Crew: tiap pertanyaan ke server memakan kuota harian. Aba-aba 4 detik, jadi 3 detik masih sempat menangkap soal baru.
+    if (r.phase === 'q' && r.wait > 0 && waiting()) return Math.max(1500, left() - r.limit + 1000);
+    return r.phase === 'q' && r.ans ? 2500 : 3000;
   };
   const again = (g, ms) => { clearTimeout(g.timer); ms = ms || delay(g); if (ms) g.timer = setTimeout(() => poll(g), ms); };
   const poll = async (g) => {
     if (G !== g) return; if (document.hidden) return again(g, 1500);
     const n = ++g.n; // jawaban server yang datang terlambat tidak boleh menimpa keadaan yang lebih baru
     try {
-      let r = await EU.api('live?sid=' + encodeURIComponent(g.sid));
+      let r = await EU.api('live?sid=' + encodeURIComponent(g.sid) + (!g.host && g.r && g.r.phase === 'reveal' ? `&known=${g.r.round}:${g.r.qi}` : ''));
+      if (r.same) r = g.r;
       if (!g.host && r.phase === 'lobby' && !r.joined) r = await EU.api('live-join', { sid: g.sid });
       if (G === g && n === g.n) { g.off = false; apply(r); }
     } catch (e) {

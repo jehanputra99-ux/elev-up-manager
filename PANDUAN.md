@@ -92,6 +92,12 @@ Folder `dist/` dibuat otomatis, jangan diedit. Menjalankan di komputer sendiri: 
 
 100.000 permintaan/hari · database maksimal 500 MB · 5 juta baris dibaca/hari · 100.000 baris ditulis/hari. Tiap data yang disimpan memakan sekitar 6 baris tulis karena ikut mengisi indeks. PDF dan gambar disimpan di database yang sama (maks. 20 MB per file), jadi kompres PDF besar atau pakai tautan Google Slides.
 
+Supaya cukup untuk ratusan orang:
+
+- **Selfie absen dihapus otomatis setelah 3 bulan** (tiap malam, maksimal 100 selfie). Catatan hadir, jam absen, dan nilai tetap ada. Foto trainer, foto profil, dan materi tidak dihapus. Lamanya diatur di `SELFIE_DAYS`, `src/photo.js`.
+- Saat post-test, HP crew bertanya ke server tiap 3 detik (bukan terus-menerus), dan peringkat hanya dihitung sekali per soal.
+- Data Master Trainer dan pengelola dimuat per 1.500 catatan saat pertama login.
+
 ## Yang perlu diketahui
 
 - Saat offline, data terakhir tetap bisa dilihat, tapi perubahan tidak bisa disimpan.

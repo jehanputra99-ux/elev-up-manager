@@ -35,7 +35,11 @@ export const getDocs = async (db, keys) => {
   }
   return map;
 };
-export const queryDocs = async (db, where, ...args) => (await db.prepare(`SELECT coll, id, data, deleted, seq FROM docs WHERE deleted = 0 AND ${where}`).bind(...args).all()).results.map(row);
+// Indeksnya disebut langsung: tanpa itu SQLite memilih membaca seluruh koleksi, dan kuota harian cepat habis.
+export const queryDocs = async (db, where, ...args) => {
+  const ix = /^coll = '\w+' AND (ref|staff)(_id)? = \?/.exec(where);
+  return (await db.prepare(`SELECT coll, id, data, deleted, seq FROM docs ${ix ? 'INDEXED BY docs_' + ix[1] : ''} WHERE deleted = 0 AND ${where}`).bind(...args).all()).results.map(row);
+};
 
 // Simpan sekaligus, atomik. `checks` = [[coll, id, seq]]: bila salah satu dokumen sudah berubah sejak dibaca, tidak ada yang ditulis.
 export const save = async (db, writes, checks) => {

@@ -17,6 +17,21 @@ export const drop = (db, id) => db.batch([db.prepare('DELETE FROM chunks WHERE f
 // Simpan file dulu, lalu datanya. Kalau datanya gagal disimpan, filenya ikut dihapus supaya tidak menumpuk.
 export const attach = async (db, name, data, fn, max) => { const id = await store(db, name, data, max); try { await fn(id); } catch (e) { await drop(db, id); throw e; } return id; };
 
+// Selfie absen disimpan 3 bulan supaya database tidak penuh. Catatan hadir, jam absen, dan nilainya tetap ada; foto trainer (bukti sesi) dan foto profil tidak disentuh.
+const SELFIE_DAYS = 90, TIDY = 100; // per hari; sisanya dilanjutkan besok
+export const tidy = async (db) => {
+  const cut = Date.now() - SELFIE_DAYS * 864e5, day = new Date(cut + 7 * 36e5).toISOString().slice(0, 10);
+  const { results } = await db.prepare(`SELECT id, seq, data, outlet_id, staff_id, ref FROM docs WHERE coll = 'att' AND deleted = 0 AND json_extract(data, '$.photoId') IS NOT NULL
+    AND CASE WHEN json_extract(data, '$.checkIn') IS NULL THEN json_extract(data, '$._ts') < ?1 ELSE json_extract(data, '$.checkIn') < ?2 END ORDER BY id LIMIT ?3`).bind(cut, day, TIDY).all();
+  if (!results.length) return 0;
+  const rows = results.map((r) => ({ ...r, d: JSON.parse(r.data) })), files = JSON.stringify(rows.map((r) => r.d.photoId));
+  // file dulu: kalau langkah kedua gagal, besok diulang untuk presensi yang sama
+  await db.batch(['chunks WHERE file_id', 'files WHERE id'].map((x) => db.prepare(`DELETE FROM ${x} IN (SELECT value FROM json_each(?))`).bind(files)));
+  await save(db, [...rows.map(({ id, outlet_id: outlet, staff_id: staff, ref, d: { photoId, ...d } }) => ({ coll: 'att', id, outlet, staff, ref, d: { ...d, photoOld: true, _ts: Date.now() } })),
+    audit({ id: null, name: 'Sistem', role: 'sistem' }, 'Selfie lama dihapus', rows.length + ' selfie', 'Lebih dari 3 bulan')], rows.map((r) => ['att', r.id, r.seq]));
+  return rows.length;
+};
+
 const sessionFor = async (db, me, sid) => {
   const s = (await getDocs(db, [['sessions', sid]])).get('sessions/' + sid);
   need(s && !s.deleted, 'Sesi tidak ditemukan.', 404);

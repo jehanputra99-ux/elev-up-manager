@@ -56,7 +56,7 @@
     if (file) file.onchange = () => { if (file.files[0]) show(file.files[0]); file.value = ''; };
     start();
   });
-  EU.takeSelfie = (title, send) => camera({ head: 'Selfie Absen', title, hint: 'Pastikan wajahmu kelihatan jelas.', foot: 'Selfie hanya bisa dilihat Store Trainer outletmu dan Master Trainer.', alt: 'Hasil selfie', square: true, facing: 'user', size: [560, 45000], file: true,
+  EU.takeSelfie = (title, send) => camera({ head: 'Selfie Absen', title, hint: 'Pastikan wajahmu kelihatan jelas.', foot: 'Selfie hanya bisa dilihat Store Trainer outletmu dan Master Trainer, lalu dihapus otomatis setelah 3 bulan.', alt: 'Hasil selfie', square: true, facing: 'user', size: [560, 45000], file: true,
     ready: 'Lihat ke kamera, lalu ambil foto.', snap: 'Ambil Selfie', sure: 'Sudah pas? Kirim untuk mencatat kehadiranmu.', send: 'Kirim & Absen', fail: 'Kamera tidak bisa dibuka di sini. Izinkan akses kamera, atau pakai kamera HP.' }, send);
   // Selfie diperbesar di atas jendela sesi, supaya presensi yang sedang diisi tidak hilang
   EU.zoomSelfie = (attId) => {

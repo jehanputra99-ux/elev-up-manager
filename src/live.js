@@ -35,7 +35,8 @@ const base = (g, now, title) => {
 };
 
 // ---- keadaan permainan, ditanyakan berkala oleh setiap HP
-export const state = async (db, me, sid) => {
+// known: pembahasan yang sudah tampil di HP ("ronde:soal"). Isinya tidak berubah lagi, jadi peringkat tidak dihitung ulang.
+export const state = async (db, me, sid, known) => {
   const now = Date.now();
   if (me.role === 'staff') {
     const { s, a } = await player(db, me, sid);
@@ -43,7 +44,9 @@ export const state = async (db, me, sid) => {
       const z = a.d.quiz, rows = z ? (await standings(db, sid, z.round)).filter((r) => r.n) : [];
       return { phase: 'done', title: s.d.title, score: a.d.score, quiz: z || null, top: top(rows, 3) };
     }
-    const g = await current(db, sid), r = base(g, now, s.d.title);
+    const g = await current(db, sid);
+    if (known && phaseOf(g, now) === 'reveal' && known === g.round + ':' + g.qi) return { phase: 'reveal', same: true };
+    const r = base(g, now, s.d.title);
     if (r.phase === 'none') return r;
     if (r.phase === 'done') return { phase: 'none', title: s.d.title, missed: true };
     const mine = await db.prepare('SELECT p.staff_id, a.ans, a.ok, a.pts FROM live_players p LEFT JOIN live_ans a ON a.sid = p.sid AND a.round = p.round AND a.staff_id = p.staff_id AND a.qi = ? WHERE p.sid = ? AND p.round = ? AND p.staff_id = ?').bind(g.qi, sid, g.round, me.id).first();
@@ -110,7 +113,7 @@ export const host = async (db, me, sid, b) => {
   need(s.d.status !== 'Terverifikasi', 'Training sudah selesai, post-test ditutup.');
   if (b.act === 'open') {
     need(s.d.date <= today(), 'Post-test baru bisa dibuka di hari sesi.');
-    if (g && g.done === 1) need(await db.prepare(`SELECT 1 FROM docs WHERE coll = 'att' AND ref = ? AND deleted = 0 AND json_extract(data, '$.status') = 'Hadir' AND json_extract(data, '$.score') IS NULL LIMIT 1`).bind(sid).first(), 'Semua crew yang hadir sudah punya nilai.');
+    if (g && g.done === 1) need(await db.prepare(`SELECT 1 FROM docs INDEXED BY docs_ref WHERE coll = 'att' AND ref = ? AND deleted = 0 AND json_extract(data, '$.status') = 'Hadir' AND json_extract(data, '$.score') IS NULL LIMIT 1`).bind(sid).first(), 'Semua crew yang hadir sudah punya nilai.');
     if (!g || g.done) await db.prepare('INSERT INTO live (sid, round, qs, host, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(sid, g ? g.round + 1 : 1, JSON.stringify(await build(db, s.d)), me.id, now).run();
     return state(db, me, sid);
   }

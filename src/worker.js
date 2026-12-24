@@ -110,11 +110,11 @@ const PRIVATE = {
     await guard(db, req, u, async () => isKey(body.old) && same(await sha(u.salt + body.old), u.hash), 'Password lama salah.');
     await setPassword(db, me.id, body.key); return enter(db, me, 'Ganti password');
   },
-  'GET sync': async ({ db, me, url }) => json(await sync(db, me, Math.max(0, parseInt(url.searchParams.get('since'), 10) || 0), url.searchParams.get('scope'), +url.searchParams.get('v') || 1)),
+  'GET sync': async ({ db, me, url }) => json(await sync(db, me, Math.max(0, parseInt(url.searchParams.get('since'), 10) || 0), url.searchParams.get('scope'), +url.searchParams.get('v') || 1, url.searchParams.get('p') === '1', url.searchParams.get('more'))),
   'POST write': async ({ db, me, body }) => ({ saved: await write(db, me, body.ops) }),
   'POST checkin': async ({ db, me, body }) => { const k = 'ci:' + me.id; await limit(db, k, 15); try { return await quiz.checkin(db, me, body); } catch (e) { if (e.status === 404) await hit(db, k); throw e; } },
   'POST quiz-start': () => { throw new Fail(400, 'Post-test sekarang dimulai bersama trainer. Tutup lalu buka lagi aplikasinya.'); }, // aplikasi versi lama
-  'GET live': ({ db, me, url }) => { const sid = url.searchParams.get('sid'); need(isId(sid), 'Sesi tidak valid.'); return live.state(db, me, sid); },
+  'GET live': ({ db, me, url }) => { const sid = url.searchParams.get('sid'); need(isId(sid), 'Sesi tidak valid.'); return live.state(db, me, sid, url.searchParams.get('known')); },
   'GET live-report': ({ db, me, url }) => { const sid = url.searchParams.get('sid'); need(isId(sid), 'Sesi tidak valid.'); return live.report(db, me, sid); },
   'POST live-join': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return live.join(db, me, body.sid); },
   'POST live-answer': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return live.answer(db, me, body.sid, body); },
@@ -198,6 +198,8 @@ const MASTER = {
 const OWNER = ['POST manager', 'POST manager-remove', 'POST master-remove'];
 
 export default {
+  // sekali sehari (jadwalnya di wrangler.jsonc)
+  async scheduled(event, env) { await init(env.DB); await photo.tidy(env.DB); },
   async fetch(req, env) {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);

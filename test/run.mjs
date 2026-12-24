@@ -71,7 +71,7 @@ try {
   for (let i = 0; i < 2; i++) {
     await nap(4100); T('jawaban tidak sah ditolak', (await sendA(S, 'S1', h, ['Z'])).s === 400 && (await sendA(S, 'S1', h, [])).s === 400);
     const multi = h.q.pertanyaan === 'Dua?', r = await sendA(S, 'S1', h, multi ? ['C', 'A'] : ['A']); T('jawaban masuk', r.s === 200 && !('ok' in r.j), r); T('jawaban tidak bisa diganti', (await sendA(S, 'S1', h, ['B'])).s === 409);
-    const g = (await G(S, 'S1')).j; T('semua menjawab: langsung dibahas', g.phase === 'reveal' && g.ok === multi && g.rank === 1 && (multi ? g.pts > 500 : g.got === 0), g); h = (await H(ST, 'S1', 'next', h)).j;
+    const g = (await G(S, 'S1')).j; T('semua menjawab: langsung dibahas', g.phase === 'reveal' && g.ok === multi && g.rank === 1 && (multi ? g.pts > 500 : g.got === 0), g); { const k = async (v) => (await S.call(`live?sid=S1&known=${v}`)).j; T('pembahasan yang sudah tampil tidak dihitung ulang', (await k(g.round + ':' + g.qi)).same === true && !(await k(g.round + ':' + (g.qi + 1))).same); } h = (await H(ST, 'S1', 'next', h)).j;
   }
   T('selesai', h.phase === 'done' && h.of === 1 && h.top[0].name === 'Sari', h);
   { const g = (await G(S, 'S1')).j; T('nilai berbobot = 75', g.phase === 'done' && g.score === 75 && g.quiz.ok === 1 && g.quiz.total === 2, g); T('post-test kedua ditolak', (await S.call('live-join', { sid: 'S1' })).s === 400 && (await H(ST, 'S1', 'open')).s === 400);
@@ -189,6 +189,25 @@ try {
   // pemulihan backup
   const rs = await M.put(['audit', { id: 'OLD1', action: 'Lama', by: 'Orang Lama', ts: '2025-01-01T00:00:00Z', target: '', detail: '' }, 0, { restore: true }]); T('restore audit lama', rs.s === 200 && (await M.all()).m.audit.OLD1.by === 'Orang Lama');
   // Master Trainer hanya satu: setup ulang (butuh SETUP_KEY) memindahkan hak, akun yang lama langsung mati
+  // selfie lebih dari 3 bulan dihapus otomatis, catatan hadirnya tetap ada
+  { const at = async (id) => (await M.all()).m.att[id], rows = Object.values((await M.all()).m.att), src = rows.find((x) => x.photoId), pid = src.photoId, ago = (n) => new Date(Date.now() + 7 * 36e5 - n * 864e5).toISOString().slice(0, 10) + 'T09:00:00';
+    const sid = 'OLDS', put = await M.put(ses(sid, A, { date: ago(120).slice(0, 10), expected: ['BK-9002', 'BK-9003'] }));
+    const mk = (who, days, f) => ['att', { id: sid + '__' + who, sid, staffId: who, status: 'Hadir', checkIn: ago(days), score: null, photoId: f }, 0, { restore: true }];
+    const pr = await M.put(mk('BK-9002', 120, pid), mk('BK-9003', 80, 'F-masihbaru')); T('siapkan selfie lama', put.s === 200 && pr.s === 200, [put, pr]);
+    const cron = await fetch(base + '/cdn-cgi/handler/scheduled'); const o = await at(sid + '__BK-9002'), n = await at(sid + '__BK-9003');
+    T('selfie lama dihapus, hadir tetap', cron.ok && !o.photoId && o.photoOld === true && o.status === 'Hadir' && o.checkIn === ago(120) && (await M.call('file?id=' + pid)).s === 404, [cron.status, o]);
+    T('selfie yang belum 3 bulan tetap ada', n.photoId === 'F-masihbaru' && !n.photoOld);
+    T('trainer tidak bisa membatalkan hadir yang selfie-nya sudah dihapus', (await ST.put(['att', { ...o, status: 'Izin' }, o._s])).s === 403);
+    await M.put(['att', { ...o, score: null }, o._s]); T('tanda selfie lama tidak hilang saat diedit', (await at(sid + '__BK-9002')).photoOld === true); }
+  // data Master Trainer dimuat per bagian: hasil gabungannya sama dengan sekali muat, termasuk yang berubah di tengah jalan
+  { for (let k = 0; k < 4; k++) await M.put(...Array.from({ length: 400 }, (_, i) => ['quiz', { id: `UJI-${k}-${i}`, kategori: 'Mandatory', topik: 'uji', level: 'Dasar', tipe: 'PG', pertanyaan: 'Uji ' + i, opsiA: 'a', opsiB: 'b', jawaban: 'B', bobot: 1, aktif: false }])).then((r) => { if (r.s !== 200) T('isi soal uji', false, r); });
+    const pg = async (since, scope, more) => (await M.call(`sync?since=${since}&scope=${encodeURIComponent(scope)}&v=3&p=1${more ? '&more=' + more : ''}`)).j, a = await pg(0, ''), map = new Map(), add = (r) => r.docs.forEach((d) => map.set(d.c + '/' + d.i, d));
+    add(a); T('bagian pertama dibatasi', a.full && a.docs.length === 1500 && !!a.more);
+    const x = a.docs.find((d) => d.c === 'outlets'), z = a.docs.find((d) => d.c === 'quiz' && d.i.startsWith('UJI')); await M.put(['outlets', { ...x.d, name: 'Diganti Saat Memuat' }, x.s], ['quiz', { id: z.i, deleted: true }, z.s]);
+    let r = a, n = 0; while (r.more && n++ < 9) { r = await pg(r.seq, r.scope, r.more); T('bagian lanjutan', !r.full); add(r); }
+    const full = (await M.call('sync?since=0&scope=&v=3')).j, live = [...map.values()].filter((d) => !d.d.deleted || d.c === 'staff'), key = (d) => d.c + '/' + d.i + ':' + d.s;
+    const want = full.docs.map(key).sort().join(), got = live.map(key).sort().join(); T('gabungan bagian = data utuh', want === got && r.seq === full.seq && map.get('outlets/' + x.i).d.name === 'Diganti Saat Memuat', [live.length, full.docs.length, r.seq, full.seq]);
+    const inc = await pg(r.seq, r.scope); T('sesudahnya hanya yang baru', !inc.full && !inc.docs.length && !inc.more); }
   { const M2 = new C(), seq = async (c) => (await c.call('me')).s; await M2.call('setup', { id: 'MT-02', name: 'Baru', key: hexOf('m2'), code: KEY });
     T('hanya satu Master Trainer yang berlaku', (await seq(M2)) === 200 && (await seq(M)) === 401 && (await new C().call('login', { id: 'MT-01', key: hexOf('m') })).s === 403 && (await M.put(crew('BK-7777', 'X', A))).s === 401);
     await M.call('setup', { id: 'MT-01', name: 'Bos', key: hexOf('m'), code: KEY }); T('hak kembali, akun lain bisa dihapus', (await seq(M)) === 200 && (await seq(M2)) === 401 && (await M.call('master-remove', { id: 'MT-02' })).s === 200); }

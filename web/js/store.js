@@ -103,8 +103,15 @@
     _setOffline(v) { if (this.offline !== v) { this.offline = v; this._bump(); } },
     async _pull(me) {
       let r;
-      try { r = await EU.api(`sync?since=${this.seq}&scope=${encodeURIComponent(this.scope)}&v=3`); }
-      catch (e) { if (e.status === 401) { if (this.onExpired) this.onExpired(); } else this._setOffline(true); return; }
+      try {
+        // data yang banyak datang per bagian; dipasang sekaligus setelah lengkap supaya tampilan tidak setengah jadi
+        const get = async (seq, scope, more) => {
+          const go = () => EU.api(`sync?since=${seq}&scope=${encodeURIComponent(scope)}&v=3&p=1${more ? '&more=' + more : ''}`);
+          try { return await go(); } catch (e) { if (!more || !e.offline || this.me !== me) throw e; await new Promise((ok) => setTimeout(ok, 1500)); return go(); }
+        };
+        r = await get(this.seq, this.scope);
+        while (r.more && this.me === me) { const n = await get(r.seq, r.scope, r.more); r = n.full ? n : { ...n, full: r.full, docs: r.docs.concat(n.docs), changed: r.changed.concat(n.changed) }; }
+      } catch (e) { if (e.status === 401) { if (this.onExpired) this.onExpired(); } else this._setOffline(true); return; }
       if (this.me !== me) return;
       this._setOffline(false);
       const quiet = !r.full && !r.docs.length && !r.changed.length; this.seq = r.seq; this.scope = r.scope;

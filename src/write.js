@@ -95,7 +95,7 @@ export const write = async (db, me, ops) => {
     } else if (coll === 'att') {
       const s = at('sessions', d.sid); need(s, 'Sesi tidak ditemukan.');
       // poin & peringkat post-test hanya ditulis server (live.js); mengosongkan skor ikut menghapusnya
-      if (!restore) { delete d.photoId; if (prev && prev.photoId) d.photoId = prev.photoId; } // selfie hanya dari crew sendiri (quiz.js)
+      if (!restore) { delete d.photoId; if (prev && prev.photoId) d.photoId = prev.photoId; delete d.photoOld; if (prev && prev.photoOld && d.status === 'Hadir') d.photoOld = true; } // selfie hanya dari crew sendiri (quiz.js)
       if (!restore) { delete d.quiz; if (prev && prev.quiz && d.score != null) d.quiz = prev.quiz; }
       put(coll, id, d, { outlet: s.outletId, staff: d.staffId, ref: d.sid });
     } else if (coll === 'staff') {
@@ -122,7 +122,7 @@ export const write = async (db, me, ops) => {
       if (!s || s.outletId !== oid) no('Sesi ini bukan milik outletmu.');
       if (s.status === 'Terverifikasi') no('Training sudah selesai, presensinya terkunci.');
       if (!s.expected.includes(d.staffId)) no('Orang ini tidak terdaftar di sesi.');
-      if (prev && prev.photoId && d.status !== 'Hadir') no('Crew ini sudah absen selfie. Hanya Master Trainer yang bisa membatalkannya.');
+      if (prev && (prev.photoId || prev.photoOld) && d.status !== 'Hadir') no('Crew ini sudah absen selfie. Hanya Master Trainer yang bisa membatalkannya.');
       // nilai datang dari post-test: trainer hanya bisa mengosongkannya (untuk mengulang), bukan mengisinya
       return { id: d.id, sid: d.sid, staffId: d.staffId, status: d.status, checkIn: d.checkIn || null, score: d.status !== 'Hadir' || d.score == null || !prev || prev.score == null ? null : prev.score };
     }

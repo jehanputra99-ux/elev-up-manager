@@ -7,5 +7,7 @@
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   // Database dibuat otomatis oleh Cloudflare saat deploy pertama. Tabelnya dibuat sendiri oleh aplikasi.
   "d1_databases": [{ "binding": "DB" }],
+  // Tiap hari pukul 02.17 WIB: hapus selfie absen yang sudah lebih dari 3 bulan (src/photo.js)
+  "triggers": { "crons": ["17 19 * * *"] },
   "observability": { "enabled": true }
 }
