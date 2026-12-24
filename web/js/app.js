@@ -196,7 +196,7 @@
     EU.booted = true; EU.$('boot').classList.add('hidden'); EU.hideLogin(); EU.go(activeView); useScan();
   };
   EU.leave = async (msg) => {
-    Store.stop(); EU.booted = false; EU.authId = null; EU.state.role = 'none'; EU.closeLive(); EU.closeModal(); EU.toggleInbox(false); if (EU.$('presenter').childElementCount) EU.closePresenter();
+    Store.stop(); EU.booted = false; EU.authId = null; EU.state.role = 'none'; EU.closeLive(); EU.closeShow(); EU.closeModal(); EU.toggleInbox(false); if (EU.$('presenter').childElementCount) EU.closePresenter();
     EU.$('main-content').innerHTML = ''; EU.$('sidebar-nav').innerHTML = ''; await Store.forget(); // hapus salinan data dari HP
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
     EU.showLogin(); if (msg) EU.toast(msg, 'warning');

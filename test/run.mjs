@@ -117,6 +117,19 @@ try {
   const f1 = await ST.call('photo', { sid: 'S1', data: jpg }), f2 = await ST.call('photo', { sid: 'S1', data: jpg }); T('foto tersimpan', f1.s === 200 && f2.s === 200 && (await ST.call(`file?id=${f1.j.id}&n=0`)).j === jpg, f1);
   T('crew tidak menerima foto', !('photos' in (await S.all()).m.sessions.S1) && (await S.call(`file?id=${f1.j.id}&n=0`)).s === 403);
   T('hapus foto', (await STB.call('photo-remove', { sid: 'S1', id: f2.j.id })).s === 403 && (await ST.call('photo-remove', { sid: 'S1', id: f2.j.id })).s === 200 && (await ST.call('file?id=' + f2.j.id)).s === 404);
+  // materi yang dibawakan trainer diikuti dari HP crew
+  { const fg = (await M.call('file-new', { type: 'image/png', size: 30 })).j; await M.call(`file?id=${fg.id}&n=0`, 'A'.repeat(40), { method: 'PUT', raw: true });
+    await M.put(['materi', { id: 'MSHOW', title: 'Ikuti', category: 'Mandatory', type: 'slide', status: 'Published', notes: 'RAHASIA-1', slides: [{ title: 'Satu', bullets: ['a'], notes: 'RAHASIA-2', imageId: fg.id }, { title: 'Dua', bullets: [] }] }], ['materi', { id: 'MDRAF', title: 'Draf', category: 'Mandatory', type: 'slide', status: 'Draft', slides: [] }]);
+    await M.put(ses('SHOW', A, { materiId: 'MSHOW', expected: ['BK-9002', 'BK-9003'] })); const show = (c, n, have = '') => c.call(`show?sid=SHOW&n=${n}&have=${encodeURIComponent(have)}`), cast = (c, b) => c.call('show', { sid: 'SHOW', mid: 'MSHOW', ...b });
+    T('ikuti materi: harus absen dulu', (await show(S, -1)).s === 403); const ci = await S.call('checkin', { sid: 'SHOW', photo: selfie }); let r = (await show(S, -1)).j; T('sebelum dimulai: menunggu', ci.s === 200 && r.live === false && !r.shown && r.n === 0, [ci, r]);
+    T('hanya trainer outletnya yang bisa menampilkan', (await cast(S, { idx: 0 })).s === 403 && (await cast(STB, { idx: 0 })).s === 403 && (await cast(ST, { idx: 0, mid: 'MDRAF' })).s === 403 && (await cast(ST, { idx: -1 })).s === 400);
+    T('file materi tertutup sebelum ditampilkan', (await S.call(`file?id=${fg.id}&sid=SHOW`)).s === 403);
+    const t0 = Date.now(), wait = show(S, 0); await nap(1000); await cast(ST, { idx: 0 }); r = (await wait).j; T('HP crew langsung menerima materi', r.live && r.idx === 0 && r.materi.slides.length === 2 && Date.now() - t0 < 5000 && Date.now() - t0 > 900, r);
+    T('catatan trainer tidak ikut terkirim', !/RAHASIA/.test(JSON.stringify(r)));
+    await cast(ST, { idx: 1 }); const r2 = (await show(S, r.n, r.key)).j; T('pindah slide tanpa mengirim ulang isinya', r2.live && r2.idx === 1 && !r2.materi, r2);
+    T('crew hanya bisa membuka file materi itu', (await S.call(`file?id=${fg.id}&sid=SHOW`)).s === 200 && (await S.call(`file?id=${fg.id}&n=0&sid=SHOW`)).s === 200 && (await S.call(`file?id=${fg.id}`)).s === 403 && (await S.call(`file?id=${f1.j.id}&sid=SHOW`)).s === 403 && (await S2.call(`file?id=${fg.id}&sid=SHOW`)).s === 403);
+    await cast(ST, { off: true }); const r3 = (await show(S, r2.n, r.key)).j; T('presentasi ditutup: materi selesai', !r3.live && r3.shown && !r3.quiz, r3);
+    const w2 = show(S, r3.n); await nap(300); await H(ST, 'SHOW', 'open'); T('ruang tunggu dibuka: crew diarahkan ke post-test', (await w2).j.quiz === true); }
   cur = (await ST.all()).m.sessions.S1; T('data foto dari server', cur.photos.length === 1 && cur.photos[0].byId === 'BK-9001' && cur.photos[0].by === 'Budi', cur.photos);
   for (let i = 0; i < 2; i++) await ST.call('photo', { sid: 'S1', data: jpg }); T('maksimal 3 foto', (await ST.call('photo', { sid: 'S1', data: jpg })).s === 400); cur = (await ST.all()).m.sessions.S1;
   T('trainer menyelesaikan sendiri', (await STB.put(['sessions', { ...cur, status: 'Terverifikasi' }, cur._s])).s === 403 && (await ST.put(['sessions', { ...cur, status: 'Terverifikasi', reviewedBy: 'palsu', title: 'DIGANTI', durationHours: 12 }, cur._s])).s === 200);

@@ -53,6 +53,13 @@ Menu Store Trainer hanya lima: *Beranda*, *Jadwal Training*, *Materi Training*, 
 3. **Store Trainer:** ikuti langkah di *Beranda → Training Hari Ini*: absen crew, foto trainer, materi, post-test, lalu selesaikan. Langkah yang sudah beres dicentang. Tekan **Ambil foto** (maksimal 3 foto per sesi). Foto harus langsung dari kamera, tidak bisa dari galeri, jadi izinkan akses kamera saat diminta. Kalau trainer juga terdaftar sebagai peserta, foto ini sekaligus absennya. Setelah semuanya beres, tekan **Selesaikan Training**: jam dan nilai langsung dihitung, tanpa verifikasi. Tanpa foto trainer atau tanpa peserta hadir, training tidak bisa diselesaikan.
 4. **Master Trainer:** tidak perlu memverifikasi. Notifikasi masuk setiap ada training selesai; kalau ada yang salah, buka sesinya lalu tekan **Kembalikan ke Trainer**, dan jamnya berhenti dihitung sampai diperbaiki. Hasilnya masuk ke *Jam Training → Performa Trainer → klik kartu atau nama trainer*, lengkap dengan **Export To PDF**.
 
+### Materi tampil di HP crew
+
+- Store Trainer menekan **Mulai Presentasi** di sesi hari ini. Tanda **Tampil di HP crew** muncul di atas layarnya.
+- Crew yang sudah absen langsung masuk ke layar materi, atau lewat tombol **Ikuti Materi**. Slide berpindah sekitar 2 sampai 3 detik setelah trainer. Crew tidak bisa memindah sendiri, dan catatan trainer tidak ikut tampil.
+- Setelah presentasi ditutup, crew masuk post-test otomatis begitu trainer menekan **Mulai Post-Test**.
+- Berlaku untuk slide dan PDF. Materi berupa tautan (misalnya Google Slides) tidak ikut berpindah; crew hanya mendapat tombol **Buka materi**.
+
 ### Post-test serempak
 
 - Hanya **Store Trainer** outlet itu yang bisa memandu. Tekan **Mulai Post-Test** di kartu *Training Hari Ini* atau detail sesi, tunggu crew masuk, lalu **Mulai**.

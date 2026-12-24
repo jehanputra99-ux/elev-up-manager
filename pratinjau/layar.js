@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let last = 'master';
   s.onchange = async () => {
     const to = s.value; s.disabled = true;
-    try { await EU.Store.idle(); EU.closeLive(); EU.closeModal(); EU.Store.stop(); while (EU.Store._busy) await EU.Store._busy; server.as(to); history.replaceState(null, '', '#home'); const r = await EU.api('me'); await EU.enter(r.me, r.areas, null); last = to; scrollTo(0, 0); }
+    try { await EU.Store.idle(); EU.closeLive(); EU.closeShow(); if (EU.$('presenter').childElementCount) EU.closePresenter(); EU.closeModal(); EU.Store.stop(); while (EU.Store._busy) await EU.Store._busy; server.as(to); history.replaceState(null, '', '#home'); const r = await EU.api('me'); await EU.enter(r.me, r.areas, null); last = to; scrollTo(0, 0); }
     catch (e) { s.value = last; server.as(last); EU.toast(e.message, 'error'); } finally { s.disabled = false; }
   };
 });

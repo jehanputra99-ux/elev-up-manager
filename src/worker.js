@@ -5,6 +5,7 @@ import { sync } from './sync.js';
 import { write, isId, isTrainerOf } from './write.js';
 import * as quiz from './quiz.js';
 import * as live from './live.js';
+import * as show from './show.js';
 import * as photo from './photo.js';
 import { AREAS, OUTLETS } from './seed.js';
 
@@ -119,12 +120,14 @@ const PRIVATE = {
   'POST live-join': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return live.join(db, me, body.sid); },
   'POST live-answer': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return live.answer(db, me, body.sid, body); },
   'POST live-host': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return live.host(db, me, body.sid, body); },
+  'POST show': ({ db, me, body }) => { need(isId(body.sid) && (body.off || isId(body.mid)), 'Sesi tidak valid.'); return show.cast(db, me, body); },
+  'GET show': ({ db, me, url }) => { const g = (k) => url.searchParams.get(k); need(isId(g('sid')), 'Sesi tidak valid.'); return show.follow(db, me, g('sid'), parseInt(g('n'), 10), g('have')); },
   'POST photo': ({ db, me, body }) => { need(isId(body.sid), 'Sesi tidak valid.'); return photo.add(db, me, body.sid, body.data); },
   'POST photo-remove': ({ db, me, body }) => { need(isId(body.sid) && isId(body.id), 'Foto tidak valid.'); return photo.remove(db, me, body.sid, body.id); },
   'POST profile-photo': ({ db, me, body }) => { need(isId(body.id), 'Profil tidak valid.'); return photo.profile(db, me, body.id, body.data); },
   'GET file': async ({ db, me, url }) => {
-    need(me.role !== 'staff', 'Tidak ada akses.', 403);
-    const id = url.searchParams.get('id'), n = url.searchParams.get('n');
+    const id = url.searchParams.get('id'), n = url.searchParams.get('n'), sid = url.searchParams.get('sid');
+    if (me.role === 'staff') { need(isId(sid), 'Tidak ada akses.', 403); await show.canFile(db, me, sid, id); }
     if (n == null) { const f = await db.prepare('SELECT f.type, f.name, f.chunks, (SELECT COUNT(*) FROM chunks c WHERE c.file_id = f.id) have FROM files f WHERE f.id = ?').bind(id).first(); need(f && f.have === f.chunks, 'File tidak ditemukan.', 404); return f; }
     const c = await db.prepare('SELECT data FROM chunks WHERE file_id = ? AND n = ?').bind(id, +n).first(); need(c, 'File tidak ditemukan.', 404);
     return new Response(c.data, { headers: { 'content-type': 'text/plain', 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });

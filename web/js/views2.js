@@ -400,7 +400,7 @@
     if (r.photo && !(await EU.takeSelfie(r.title, async (photo) => { r = await EU.api('checkin', { ...by, photo }); }))) return EU.toast('Selfie belum dikirim, jadi kamu belum tercatat hadir.', 'warning');
     Store.kick();
     if (r.score != null) return EU.toast(`Kamu sudah absen dan post-test di sesi ini (nilai ${r.score}).`, 'info');
-    EU.toast(r.again ? 'Kamu sudah absen.' : 'Absen berhasil.'); await EU.openLive(r.sid);
+    EU.toast(r.again ? 'Kamu sudah absen.' : 'Absen berhasil.'); await EU.followShow(r.sid);
   };
   EU.absenSelfie = once((sid) => checkin({ sid }));
   EU.checkinCode = once((code) => checkin({ code })); // tautan QR dari kamera HP

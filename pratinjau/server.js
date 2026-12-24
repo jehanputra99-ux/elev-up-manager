@@ -3,6 +3,7 @@ import worker from '../src/worker.js';
 import { write } from '../src/write.js';
 import { checkin } from '../src/quiz.js';
 import { add, tidy } from '../src/photo.js';
+import { cast } from '../src/show.js';
 import * as live from '../src/live.js';
 import { SOAL } from './soal.js';
 import { SABUK } from './sabuk.js';
@@ -113,12 +114,19 @@ const play = async (sid) => {
   } catch (e) { console.warn(e.message); } finally { bots.delete(sid); }
 };
 
+// saat kamu jadi crew, trainernya membawakan materi otomatis lalu membuka post-test
+const teach = async (sid) => {
+  if (bots.has('t' + sid)) return; bots.add('t' + sid);
+  const db = env.DB, get = async (c, id) => JSON.parse((await db.prepare('SELECT data FROM docs WHERE coll = ? AND id = ?').bind(c, id).first()).data), s = await get('sessions', sid), boss = { id: s.trainerId, name: s.trainerName, role: 'store_trainer', outletId: s.outletId };
+  try { if (!s.materiId) return; const m = await get('materi', s.materiId); await wait(4000); for (let i = 0; i < m.slides.length; i++) { await cast(db, boss, { sid, mid: s.materiId, idx: i }); await wait(5000); } await cast(db, boss, { sid, off: true }); await wait(3000); if (role === 'crew') play(sid); } catch (e) { console.warn(e.message); }
+};
 export const start = async () => {
   const SQL = await window.initSqlJs(); env = { DB: d1(new SQL.Database()), SETUP_KEY: 'pratinjau-saja' };
   await call('/api/status', 'GET'); await seed(env.DB);
 };
 export const as = (r) => { role = r; };
 export const api = async (path, opts) => {
+  if (path.startsWith('/api/show?') && role === 'crew') teach(new URL(ORIGIN + path).searchParams.get('sid'));
   const { r, cookie } = await call(path, opts.method || 'GET', opts.body, tokens[role]); if (cookie) tokens[role] = cookie;
   if (r.status === 200) {
     const sid = path.startsWith('/api/live?') ? new URL(ORIGIN + path).searchParams.get('sid') : null, b = path === '/api/live-host' ? JSON.parse(opts.body) : null;

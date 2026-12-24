@@ -275,15 +275,18 @@
   // =================================================================== PRESENTER
   let P = null;
   let pdfDoc = null;
-  const loadPdfJs = async () => { await EU.loadLib('pdf'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.js'; return window.pdfjsLib; };
+  const loadPdfJs = EU.loadPdfJs = async () => { await EU.loadLib('pdf'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.js'; return window.pdfjsLib; };
 
   EU.present = async (src, opts) => {
     opts = opts || {};
     const m = typeof src === 'string' ? Store.get('materi', src) : src;
     if (!m) return;
     if (!isMaster() && m.status !== 'Published' && !opts.preview) return EU.toast('Materi ini belum diterbitkan.', 'warning');
+    // dibuka dari menu Materi saat training hari ini memakai materi yang sama: anggap untuk sesi itu
+    if (!opts.sessionId && !opts.preview && EU.state.role === 'store_trainer') { const on = Store.all('sessions').filter((s) => s.outletId === EU.state.outletId && s.materiId === m.id && s.status === 'Terjadwal' && EU.isNow(s)); if (on.length === 1) opts.sessionId = on[0].id; }
     P = { m, idx: 0, total: m.type === 'slide' ? m.slides.length : 1, notes: false, t0: Date.now(), sessionId: opts.sessionId || null, viewed: new Set([0]), pdfErr: false, preview: !!opts.preview };
-    pdfDoc = null;
+    const ses = P.sessionId && !P.preview && Store.get('sessions', P.sessionId); P.cast = ses && ses.status !== 'Terverifikasi' && EU.isNow(ses) ? 'wait' : '';
+    pdfDoc = null; push();
     EU.closeModal();
     const root = EU.$('presenter'); root.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
@@ -304,7 +307,16 @@
     }
     drawPresenter();
   };
-  EU.pzGo = (d) => { if (!P) return; const n = Math.max(0, Math.min(P.total - 1, P.idx + d)); if (n === P.idx) return; P.idx = n; P.viewed.add(n); drawPresenter(); };
+  // Bagian yang sedang tampil dikirim ke HP crew. Hanya posisi terakhir yang penting, jadi kiriman tidak menumpuk saat slide dipencet cepat.
+  const push = async () => {
+    const p = P; if (!p || !p.cast) return; if (p.busy) { p.again = true; return; } p.busy = true; clearTimeout(p.retry);
+    try { do { p.again = false; await EU.api('show', { sid: p.sessionId, mid: p.m.id, idx: p.idx }); } while (p.again && P === p); p.cast = 'on'; }
+    catch (e) { p.cast = 'off'; if (e.offline || e.status >= 500) p.retry = setTimeout(push, 4000); }
+    p.busy = false; if (P !== p) return hide(p); const el = EU.$('pz-cast'); if (el) el.textContent = castText(p);
+  };
+  const hide = (p) => { if (p.cast && !p.busy) EU.api('show', { sid: p.sessionId, off: true }).catch(() => setTimeout(() => { if (!P) EU.api('show', { sid: p.sessionId, off: true }).catch(() => {}); }, 5000)); };
+  const castText = (p) => ({ on: '● Tampil di HP crew', off: 'HP crew belum tersambung', wait: 'Menyambungkan HP crew…' }[p.cast] || '');
+  EU.pzGo = (d) => { if (!P) return; const n = Math.max(0, Math.min(P.total - 1, P.idx + d)); if (n === P.idx) return; P.idx = n; P.viewed.add(n); drawPresenter(); push(); };
   EU.pzNotes = () => { if (P) { P.notes = !P.notes; drawPresenter(); } };
   EU.pzFull = () => { try { const r = EU.$('presenter'); if (document.fullscreenElement) document.exitFullscreen(); else r.requestFullscreen && r.requestFullscreen().catch(() => {}); } catch (e) {} };
 
@@ -321,7 +333,7 @@
     });
     return items;
   };
-  EU.parseItems = parseItems;
+  EU.parseItems = parseItems; EU.slideBody = (m, s) => slideBody(m, s);
   function slideBody(m, s) {
     const items = parseItems(s.bullets);
     const chars = EU.sum(items, (i) => (i.text || i.head || '').length + (i.desc ? i.desc.join('').length : 0));
@@ -360,7 +372,7 @@
     const secs = Math.floor((Date.now() - P.t0) / 1000);
     root.innerHTML = `<div class="pz">
       <div class="pz-bar"><div class="t">${esc(m.title)}${P.preview ? ' <span style="font-weight:400;opacity:.7">• PREVIEW</span>' : ''}</div>
-        <div class="r"><span style="opacity:.8">${P.idx + 1} / ${P.total}</span><span id="pz-timer" style="font-family:monospace">${EU.pad(Math.floor(secs / 60))}:${EU.pad(secs % 60)}</span>
+        <div class="r"><span id="pz-cast" role="status" style="font-weight:700">${castText(P)}</span><span style="opacity:.8">${P.idx + 1} / ${P.total}</span><span id="pz-timer" style="font-family:monospace">${EU.pad(Math.floor(secs / 60))}:${EU.pad(secs % 60)}</span>
           <button class="pz-btn ${P.notes ? 'on' : ''}" onclick="EU.pzNotes()">Catatan (N)</button><button class="pz-btn" onclick="EU.pzFull()">Layar penuh</button><button class="pz-btn red" onclick="EU.closePresenter()">Keluar (Esc)</button></div></div>
       <div class="pz-stage" id="pz-body"><div class="pz-inner">${body}</div></div>
       ${P.notes ? `<div class="pz-notes"><b>Catatan trainer — sembunyikan sebelum membagikan layar</b>${notes ? esc(notes).replace(/\n/g, '<br>') : '<span style="color:#A5A8AB">Tidak ada catatan untuk bagian ini.</span>'}</div>` : ''}
@@ -385,7 +397,7 @@
 
   EU.closePresenter = () => {
     if (!P) return;
-    const p = P; P = null; pdfDoc = null;
+    const p = P; P = null; pdfDoc = null; clearTimeout(p.retry); hide(p);
     document.removeEventListener('keydown', p.key); clearInterval(p.timer);
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
     document.body.style.overflow = '';

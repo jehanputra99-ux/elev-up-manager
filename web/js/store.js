@@ -34,7 +34,7 @@
       this.stop(); this.me = me; this.seed = { areas };
       this.overlay = blank(); this.vers = {}; this.seq = 0; this.scope = ''; this.groups = [];
       if (snap && snap.me && snap.me.id === me.id) { Object.assign(this.overlay, snap.docs); this.vers = snap.vers; this.seq = snap.seq; this.scope = snap.scope; }
-      this._timer = setInterval(() => { if (!document.hidden) this.kick(); }, POLL_MS);
+      this._timer = setInterval(() => { if (!document.hidden && !EU.following()) this.kick(); }, POLL_MS);
       this._bump();
       if (this.seq) this.kick(); else await this.kick();
     },
@@ -156,13 +156,14 @@
     }
   };
   const urls = {};
-  EU.fileUrl = (id) => (urls[id] = urls[id] || (async () => {
-    const f = await EU.api('file?id=' + encodeURIComponent(id)), parts = [];
-    for (let n = 0; n < f.chunks; n++) parts.push(await EU.api(`file?id=${encodeURIComponent(id)}&n=${n}`, undefined, { text: true }));
+  // sid: diisi oleh crew yang membuka file dari materi sesi yang ia ikuti
+  EU.fileUrl = (id, sid) => (urls[id] = urls[id] || (async () => {
+    const via = sid ? '&sid=' + encodeURIComponent(sid) : '', f = await EU.api('file?id=' + encodeURIComponent(id) + via), parts = [];
+    for (let n = 0; n < f.chunks; n++) parts.push(await EU.api(`file?id=${encodeURIComponent(id)}&n=${n}${via}`, undefined, { text: true }));
     const bytes = parts.map((p) => Uint8Array.from(atob(p), (c) => c.charCodeAt(0))); // tiap potongan kelipatan 4 huruf, jadi aman dibaca terpisah
     return URL.createObjectURL(new Blob(bytes, { type: f.type }));
   })().catch((e) => { delete urls[id]; throw e; }));
-  EU.hydrateFiles = (root) => root.querySelectorAll('[data-file]').forEach((el) => EU.fileUrl(el.dataset.file).then((u) => { if (el.tagName === 'IMG') el.src = u; else el.href = u; }, () => { if (el.tagName === 'IMG') el.alt = 'Gambar gagal dimuat'; }));
+  EU.hydrateFiles = (root, sid) => root.querySelectorAll('[data-file]').forEach((el) => EU.fileUrl(el.dataset.file, sid).then((u) => { if (el.tagName === 'IMG') el.src = u; else el.href = u; }, () => { if (el.tagName === 'IMG') el.alt = 'Gambar gagal dimuat'; }));
   // pustaka besar dimuat hanya saat dibutuhkan
   const libs = {};
   EU.loadLib = (name) => (libs[name] = libs[name] || new Promise((res, rej) => { const s = document.createElement('script'); s.src = `/vendor/${name}.js`; s.onload = res; s.onerror = () => { delete libs[name]; rej(new Error('Komponen gagal dimuat, cek koneksi internet')); }; document.head.appendChild(s); }));
