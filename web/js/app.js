@@ -34,7 +34,7 @@
     hour_trainer: { t: 'PERFORMA TRAINER', s: () => 'Performa 3 level trainer Bagi Kopi', r: () => V.trainer(), i: () => V.trainerInit(), roles: ['master_trainer'] },
     trainer_detail: { t: 'DETAIL TRAINER', s: () => 'Portofolio & riwayat training yang pernah dibawakan', r: () => V.trainerDetail(), i: () => V.trainerDetailInit(), roles: ['master_trainer', 'store_trainer'] },
     materi: { t: 'MATERI TRAINING', s: () => (EU.state.role === 'master_trainer' ? 'Pustaka materi • upload, terbitkan, pantau pemakaian' : 'Presentasikan materi dari Master Trainer'), r: () => V.materi(), roles: ['master_trainer', 'store_trainer'] },
-    materi_edit: { t: 'EDITOR MATERI', s: () => 'Susun slide, unggah PDF, atau tautkan deck', r: () => V.materiEdit(), roles: ['master_trainer'] },
+    materi_edit: { t: 'UPLOAD MATERI', s: () => 'Pilih file, lihat preview, terbitkan', r: () => V.materiEdit(), roles: ['master_trainer'] },
     report: { t: 'LAPORAN', s: () => 'Unduh data, sumber data & jejak audit', r: () => V.report(), roles: ['master_trainer'] },
     master_editor: { t: 'PENGATURAN', s: () => 'Outlet, crew, data & developer, undang massal & akun login', r: () => V.masterEditor(), i: () => { if (EU.ui.masterTab === 'access') V.me_accessInit(); }, roles: ['master_trainer'] },
     quiz_bank: { t: 'BANK SOAL POST-TEST', s: () => 'Kerangka soal per kategori, topik & level', r: () => V.quizBank(), roles: ['master_trainer'] },

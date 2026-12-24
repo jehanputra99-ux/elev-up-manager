@@ -139,10 +139,10 @@
       const out = await new Promise((r) => c.toBlob(r, 'image/webp', 0.85)); return out && out.size < blob.size ? out : blob;
     } catch (e) { return blob; }
   };
-  EU.uploadFile = async (file) => {
+  EU.uploadFile = async (file, onPart) => {
     const blob = await shrink(file), data = await b64(blob);
     const f = await EU.api('file-new', { name: file.name || '', type: blob.type, size: blob.size });
-    for (let n = 0; n < f.chunks; n++) await EU.api(`file?id=${f.id}&n=${n}`, data.slice(n * f.chunk, (n + 1) * f.chunk), { method: 'PUT', raw: true });
+    for (let n = 0; n < f.chunks; n++) await EU.api(`file?id=${f.id}&n=${n}`, data.slice(n * f.chunk, (n + 1) * f.chunk), { method: 'PUT', raw: true }).then(() => onPart && onPart(Math.round(((n + 1) / f.chunks) * 100)));
     return { id: f.id };
   };
   // Foto kamera dikecilkan jadi JPEG (sekitar 100 KB) supaya cepat terkirim dan hemat tempat di database
