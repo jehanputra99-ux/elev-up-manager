@@ -283,6 +283,7 @@
       if (off) l.push(`${off} peserta belum punya akun aktif, jadi belum bisa absen. ` + go('Buka akun login', 'access'));
       const mat = EU.val('ns-materi'), plan = EU.quizPlan(mat, cat);
       if (!plan.n) l.push(`Belum ada soal untuk ${mat ? 'materi ini maupun ' : ''}kategori ${esc(EU.cat(cat))}, jadi post-test tidak bisa dimulai. ` + go('Buka bank soal', '', 'quiz_bank'));
+      if (mat && EU.soalDraf(mat)) l.push(`${EU.soalDraf(mat)} soal untuk materi ini belum kamu setujui, jadi belum dipakai. <button type="button" onclick="EU.closeModal(); EU.openSoal('${esc(mat)}')" class="font-bold text-bkBlue underline">Cek soalnya</button>`);
       if (twin) l.push(`Sudah ada jadwal dengan judul, outlet, dan tanggal yang sama (${EU.when(twin)}).`);
       const info = plan.n ? `<p id="ns-quiz" class="text-[11px] text-slate-500">Post-test: ${plan.n} soal ${plan.enough ? 'dari materi ini' : mat ? `dari kategori ${esc(EU.cat(cat))}, karena soal untuk materi ini ${plan.own ? `baru ${plan.own}` : 'belum ada'}` : `dari kategori ${esc(EU.cat(cat))}`}.</p>` : '';
       EU.$('ns-note').innerHTML = info + (l.length ? `<div id="ns-warn" role="status" class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900"><strong>Perlu dicek:</strong><ul class="list-disc pl-4 mt-1 space-y-1">${l.map((x) => `<li>${x}</li>`).join('')}</ul></div>` : '');

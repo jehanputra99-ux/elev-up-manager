@@ -1,5 +1,6 @@
 // Tes server: hak akses, keamanan, konflik. Jalankan: npm test
 import { absenState } from '../src/util.js';
+import { generate } from '../src/soal.js';
 import { spawn } from 'node:child_process'; import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 const dir = mkdtempSync(join(tmpdir(), 'eu-')), port = 8790, base = `http://localhost:${port}`, KEY = 'kode-setup-untuk-tes';
 const srv = spawn('npx', ['wrangler', 'dev', '--port', port, '--local', '--persist-to', dir, '--var', 'SETUP_KEY:' + KEY], { detached: true, stdio: 'ignore' });
@@ -235,6 +236,17 @@ try {
   { const M2 = new C(), seq = async (c) => (await c.call('me')).s; await M2.call('setup', { id: 'MT-02', name: 'Baru', key: hexOf('m2'), code: KEY });
     T('hanya satu Master Trainer yang berlaku', (await seq(M2)) === 200 && (await seq(M)) === 401 && (await new C().call('login', { id: 'MT-01', key: hexOf('m') })).s === 403 && (await M.put(crew('BK-7777', 'X', A))).s === 401);
     await M.call('setup', { id: 'MT-01', name: 'Bos', key: hexOf('m'), code: KEY }); T('hak kembali, akun lain bisa dihapus', (await seq(M)) === 200 && (await seq(M2)) === 401 && (await M.call('master-remove', { id: 'MT-02' })).s === 200); }
+  // soal otomatis dari materi: AI tiruan, karena yang asli hanya ada di Cloudflare
+  { const text = 'Sambut tamu dalam 10 detik pertama. '.repeat(10), q = (p, o = {}) => ({ pertanyaan: p, jawaban_benar: '10 detik', jawaban_salah: ['1 menit', '5 menit', '30 detik'], level: 'Dasar', topik: 'Sambutan', pembahasan: 'x', kutipan: 'y', ...o }), log = [];
+    const list = [q('Berapa lama menyambut tamu?'), q('Soal yang kuncinya diragukan?'), q('Pilihan kembar tidak dipakai?', { jawaban_salah: ['10 Detik.', 'a', 'b'] }), q('Berapa lama menyambut tamu?'), q('Soal lama yang sudah ada?'), q('Pilihannya kurang banyak?', { jawaban_salah: ['a'] })];
+    const cek = (u) => ({ jawaban: [...u.split('</MATERI>')[1].matchAll(/(\d+)\. (.+)\nA\. (.+)\nB\. (.+)\nC\. (.+)\nD\. (.+)/g)].map((m) => ({ no: +m[1], huruf: /diragukan/.test(m[2]) ? 'X' : 'ABCD'[m.slice(3).indexOf('10 detik')] })) });
+    const ai = { run: async (m, o) => { log.push(m); const u = o.messages ? o.messages[1].content : o.input, j = /diulang/.test(u) ? { soal: list } : cek(u); if (o.messages && ai.down) throw new Error('5035: Model requires Workers Paid plan'); return o.messages ? { response: ai.txt ? 'Ini: ' + JSON.stringify(j) : j } : { output: [{ type: 'reasoning' }, { type: 'message', content: [{ text: JSON.stringify(j) }] }] }; } }, b = { text, n: 7, avoid: ['Soal lama yang sudah ada?'] };
+    const good = (r) => r.soal.length === 1 && r.dibuang === 1 && r.soal[0]['opsi' + r.soal[0].jawaban] === '10 detik' && r.soal[0].level === 'Dasar';
+    let r = await generate(ai, b); T('soal otomatis: hanya yang kuncinya cocok', good(r), r); ai.txt = 1; T('soal otomatis: jawaban berupa teks', good(await generate(ai, b))); ai.down = 1; log.length = 0; T('soal otomatis: pindah ke AI cadangan', good(await generate(ai, b)) && log.length === 4, log);
+    const err = async (a, x) => { try { await generate(a, x); return ''; } catch (e) { return e.status + e.message; } };
+    T('soal otomatis: pesan jatah habis', /^429.*07\.00/.test(await err({ run: async () => { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); } }, b))); T('soal otomatis: isi terlalu sedikit ditolak', /^400/.test(await err(ai, { text: 'pendek', n: 5 })) && /^400/.test(await err(ai, { text, n: 99 })));
+    T('soal otomatis hanya untuk Master Trainer', (await ST.call('soal', b)).s === 403 && (await new C().call('soal', b)).s === 401); T('soal otomatis tanpa AI: gagal dengan jelas', (await M.call('soal', b)).s === 503);
+    const dq = { kategori: 'Mandatory', topik: 'x', level: 'Dasar', tipe: 'PG', pertanyaan: 'Usulan soal?', opsiA: 'a', opsiB: 'b', jawaban: 'A' }; T('usulan soal tersimpan', (await M.put(['quiz', { ...dq, id: 'QDRAF', draf: true, aktif: false, sumber: 'z' }])).s === 200 && (await M.put(['quiz', { ...dq, id: 'QDR2', draf: 'ya' }])).s === 400); T('usulan soal tidak terlihat trainer', !((await ST.all()).m.quiz || {}).QDRAF); }
   // volume
   const big = Array.from({ length: 400 }, (_, i) => crew('BK-' + (3000 + i), 'Crew ' + i, B)); const t0 = Date.now(), br = await M.put(...big); T('400 crew sekali kirim', br.s === 200, br); console.log(`  400 crew: ${Date.now() - t0} ms`);
   const bc = await M.call('codes', { ids: big.map((b) => b[1].id) }); T('400 kode aktivasi', bc.j.codes?.length === 400, bc);

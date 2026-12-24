@@ -5,6 +5,7 @@ import { sync } from './sync.js';
 import { write, isId, isTrainerOf } from './write.js';
 import * as quiz from './quiz.js';
 import * as live from './live.js';
+import { generate } from './soal.js';
 import * as show from './show.js';
 import * as photo from './photo.js';
 import { AREAS, OUTLETS } from './seed.js';
@@ -134,6 +135,7 @@ const PRIVATE = {
   },
 };
 const MASTER = {
+  'POST soal': ({ env, body }) => generate(env.AI, body), // usulan soal dari isi materi; disimpan lewat write setelah tampil di layar
   'GET accounts': async ({ db }) => ({ owner: await ownerOf(db), accounts: (await db.prepare('SELECT id, role, name, hash IS NOT NULL active, code_exp codeExp, last_login lastLogin FROM users').all()).results }),
   // Kode aktivasi sekali pakai. reset=true juga mematikan password & login lama.
   'POST codes': async ({ db, me, body }) => {

@@ -4,6 +4,7 @@
   const { esc, Store } = EU;
   const V = EU.views;
   let activeView = 'home';
+  EU.viewing = () => activeView;
   const charts = {};
 
   // ------------------------------------------------------------------ charts
@@ -37,6 +38,7 @@
     materi_edit: { t: 'UPLOAD MATERI', s: () => 'Pilih file, lihat preview, terbitkan', r: () => V.materiEdit(), roles: ['master_trainer'] },
     report: { t: 'LAPORAN', s: () => 'Unduh data, sumber data & jejak audit', r: () => V.report(), roles: ['master_trainer'] },
     master_editor: { t: 'PENGATURAN', s: () => 'Outlet, crew, data & developer, undang massal & akun login', r: () => V.masterEditor(), i: () => { if (EU.ui.masterTab === 'access') V.me_accessInit(); }, roles: ['master_trainer'] },
+    soal_materi: { t: 'SOAL POST-TEST MATERI', s: () => 'Dibuat otomatis dari isi materi, kamu yang menyetujui', r: () => V.soalMateri(), roles: ['master_trainer'] },
     quiz_bank: { t: 'BANK SOAL POST-TEST', s: () => 'Kerangka soal per kategori, topik & level', r: () => V.quizBank(), roles: ['master_trainer'] },
     quiz_results: { t: 'HASIL POST-TEST', s: () => 'Nilai & peringkat crew dari semua outlet', r: () => V.quizResults(), roles: ['master_trainer'] },
     belts: { t: 'SABUK CREW', s: () => 'Sabuk seluruh crew • terbuka untuk semua', r: () => V.belts(), roles: ['master_trainer', 'staff'] },
@@ -105,7 +107,7 @@
     home: ['Beranda', 'blue'], tna: ['Usulan Training', 'orange'], plan_annual: ['Jadwal Training', 'orange'], plan_monthly: ['Jadwal Training', 'orange'],
     attendance: ['Absensi', 'blue'], attendance_certification: ['Absensi', 'yellow'],
     hour_staff: ['Jam Training', 'navy'], hour_trainer: ['Jam Training', 'navy'], trainer_detail: ['Performa Trainer', 'navy'], materi: ['Materi Training', 'orange'], materi_edit: ['Materi Training', 'orange'],
-    report: ['Laporan', 'ink'], belts: ['Sabuk Crew', 'yellow'], outlet_schedule: ['Store Trainer', 'orange'], outlet_crew: ['Store Trainer', 'blue'], outlet_quiz: ['Store Trainer', 'navy'], quiz_bank: ['Post-Test', 'orange'], quiz_results: ['Post-Test', 'blue'], staff_quiz: ['Portal Crew', 'orange'], master_editor: ['Pengaturan', 'navy'], staff_dashboard: ['Portal Crew', 'blue'], staff_schedule: ['Portal Crew', 'orange'], staff_checkin: ['Portal Crew', 'blue'], staff_certificate: ['Portal Crew', 'yellow'],
+    report: ['Laporan', 'ink'], belts: ['Sabuk Crew', 'yellow'], outlet_schedule: ['Store Trainer', 'orange'], outlet_crew: ['Store Trainer', 'blue'], outlet_quiz: ['Store Trainer', 'navy'], quiz_bank: ['Post-Test', 'orange'], soal_materi: ['Post-Test', 'orange'], quiz_results: ['Post-Test', 'blue'], staff_quiz: ['Portal Crew', 'orange'], master_editor: ['Pengaturan', 'navy'], staff_dashboard: ['Portal Crew', 'blue'], staff_schedule: ['Portal Crew', 'orange'], staff_checkin: ['Portal Crew', 'blue'], staff_certificate: ['Portal Crew', 'yellow'],
   };
   const TONE = {
     blue: { bg: '#0076F9', to: '#0059BA', fg: '#FFFFFF', shape: 'rgba(0,45,110,.28)', dot: '#FFFFFF' },

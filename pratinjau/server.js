@@ -20,6 +20,14 @@ const d1 = (raw) => {
   return { prepare: (sql) => stmt(sql), batch: async (list) => { raw.run('BEGIN'); try { const r = list.map((s) => s.exec()); raw.run('COMMIT'); return r; } catch (e) { raw.run('ROLLBACK'); throw e; } } };
 };
 
+// AI asli hanya ada di Cloudflare. Di sini soalnya sekadar kalimat dari materi yang dibuang satu katanya, supaya alurnya bisa dicoba.
+const kunci = new Map(), aiContoh = { run: async (model, o) => {
+  await wait(1800); const user = o.messages[1].content;
+  if (kunci.size && /\n1\. /.test(user.split('</MATERI>')[1])) return { response: { jawaban: [...user.split('</MATERI>')[1].matchAll(/(?:^|\n)(\d+)\. (.+)\nA\. (.+)\nB\. (.+)\nC\. (.+)\nD\. (.+)/g)].map((m) => ({ no: +m[1], huruf: 'ABCD'[m.slice(3).indexOf(kunci.get(m[2]))] || 'X' })) } };
+  const [text, old = ''] = user.replace('<MATERI>', '').split('</MATERI>'), lines = [...new Set(text.split('\n').map((x) => x.trim()).filter((x) => x.split(' ').length > 2))], words = [...new Set(text.match(/[A-Za-z]{5,}/g) || [])], soal = [];
+  for (const l of lines) { const w = (l.match(/[A-Za-z]{5,}/g) || []).pop(); if (!w || soal.length >= 7) continue; const q = `[Contoh] Lengkapi: ${l.replace(w, '____')}`; if (old.includes(q.slice(0, 200)) || words.length < 4) continue; kunci.set(q, w); soal.push({ pertanyaan: q, jawaban_benar: w, jawaban_salah: words.filter((x) => x.toLowerCase() !== w.toLowerCase()).slice(soal.length, soal.length + 3), level: ['Dasar', 'Menengah', 'Lanjut'][soal.length % 3], topik: 'Contoh pratinjau', pembahasan: 'Soal contoh pratinjau. Di aplikasi asli dibuat oleh AI.', kutipan: l }); }
+  return { response: { soal } };
+} };
 let env, role = 'master';
 const tokens = {}, ORIGIN = 'https://pratinjau.lokal';
 const call = async (path, method, body, token) => {
@@ -121,7 +129,7 @@ const teach = async (sid) => {
   try { if (!s.materiId) return; const m = await get('materi', s.materiId); await wait(4000); for (let i = 0; i < m.slides.length; i++) { await cast(db, boss, { sid, mid: s.materiId, idx: i }); await wait(5000); } await cast(db, boss, { sid, off: true }); await wait(3000); if (role === 'crew') play(sid); } catch (e) { console.warn(e.message); }
 };
 export const start = async () => {
-  const SQL = await window.initSqlJs(); env = { DB: d1(new SQL.Database()), SETUP_KEY: 'pratinjau-saja' };
+  const SQL = await window.initSqlJs(); env = { DB: d1(new SQL.Database()), SETUP_KEY: 'pratinjau-saja', AI: aiContoh };
   await call('/api/status', 'GET'); await seed(env.DB);
 };
 export const as = (r) => { role = r; };

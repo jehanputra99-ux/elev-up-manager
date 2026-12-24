@@ -36,7 +36,7 @@
         <div class="flex items-start justify-between gap-2 mb-2"><span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-bkBlue text-[10px] font-bold">${esc(EU.cat(m.category))}</span>${isMaster() ? statusBadge(m.status) : ''}</div>
         <h3 class="text-sm font-bold text-bkBlack">${esc(m.title)}</h3>
         <p class="text-xs text-slate-500 mt-1 flex-1">${esc(m.description || '')}</p>
-        <div class="text-[11px] text-slate-500 mt-3">${n} • ~${m.durationMin || '-'} menit • v${m.version || 0} • dipakai di ${EU.materiUsage(m.id)} sesi</div>${isMaster() ? `<button type="button" onclick="EU.openMateriQuiz('${esc(m.id)}')" class="text-left text-[11px] font-semibold text-bkBlue hover:underline mt-1">${EU.materiQuiz(m.id) ? `${EU.materiQuiz(m.id)} soal post-test` : 'Belum punya soal post-test'}</button>` : ''}
+        <div class="text-[11px] text-slate-500 mt-3">${n} • ~${m.durationMin || '-'} menit • v${m.version || 0} • dipakai di ${EU.materiUsage(m.id)} sesi</div>${isMaster() ? `<button type="button" onclick="EU.openSoal('${esc(m.id)}')" class="text-left text-[11px] font-semibold text-bkBlue hover:underline mt-1">${EU.soalDraf(m.id) ? `${EU.soalDraf(m.id)} soal menunggu dicek` : EU.materiQuiz(m.id) ? `${EU.materiQuiz(m.id)} soal post-test` : 'Belum punya soal. Buat otomatis'}</button>` : ''}
         <div class="flex flex-wrap gap-2 mt-4">
           ${m.status === 'Published' || isMaster() ? `<button onclick="EU.present('${m.id}')" class="px-3.5 py-1.5 rounded-full bg-bkOrange text-white text-[11px] font-semibold">${isMaster() ? 'Preview' : '▶ Mulai Presentasi'}</button>` : ''}
           ${isMaster() ? `<button onclick="EU.editMateri('${m.id}')" class="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold">Edit</button>
@@ -191,7 +191,9 @@
     Store.put('materi', doc);
     EU.audit(status === 'Published' ? 'Materi diterbitkan' : 'Materi disimpan draft', doc.id, `${doc.title} v${doc.version}`);
     if (status === 'Published') EU.notify('role:store_trainer', 'Materi ' + (doc.version > 1 ? 'diperbarui' : 'baru') + ': ' + doc.title, `${doc.category} • v${doc.version}. Tersedia di menu Materi Training.`, 'materi');
-    EU.ui.lastCat = doc.category; EU.ui.draft = null; EU.toast(status === 'Published' ? 'Materi diterbitkan.' : 'Draft disimpan.'); EU.go('materi');
+    const now = JSON.stringify([doc.type, doc.pdfId, doc.slides]), was = prev && JSON.stringify([prev.type, prev.pdfId || null, prev.slides || []]);
+    EU.ui.lastCat = doc.category; EU.ui.draft = null; EU.toast(status === 'Published' ? 'Materi diterbitkan.' : 'Draft disimpan.');
+    if (status !== 'Published' || !EU.soalSetelahTerbit(doc, !!prev && now !== was)) EU.go('materi');
   };
   EU.previewDraft = () => {
     const d = EU.ui.draft; if (!d) return;

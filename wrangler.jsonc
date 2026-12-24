@@ -9,5 +9,7 @@
   "d1_databases": [{ "binding": "DB" }],
   // Tiap hari pukul 02.17 WIB: hapus selfie absen yang sudah lebih dari 3 bulan (src/photo.js)
   "triggers": { "crons": ["17 19 * * *"] },
+  // Pembuat soal post-test otomatis (src/soal.js). Gratis 10.000 unit per hari.
+  "ai": { "binding": "AI" },
   "observability": { "enabled": true }
 }
