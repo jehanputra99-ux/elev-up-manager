@@ -59,12 +59,12 @@ Menu Store Trainer hanya lima: *Beranda*, *Jadwal Training*, *Materi Training*, 
 
 ### Soal post-test otomatis
 
-Setelah materi baru diterbitkan, aplikasi membaca isinya dan membuat sampai 20 soal pilihan ganda. Kuncinya diperiksa ulang oleh AI, dan soal yang jawabannya tidak cocok dibuang. Soal **baru dipakai setelah Master Trainer menekan Pakai soal ini**; yang kurang cocok bisa diubah atau dihapus.
+Setelah materi baru diterbitkan, aplikasi membaca isinya dan membuat sampai 20 soal pilihan ganda. Kuncinya diperiksa ulang oleh AI. Kalau hasilnya berbeda, soalnya diberi tanda oranye dan tidak ikut dipakai sampai kamu menekan **Kunci sudah benar**. Soal **baru dipakai setelah Master Trainer menekan Pakai soal ini**; yang kurang cocok bisa diubah atau dihapus.
 
 - Materi lama: *Materi Training*, tekan **Belum punya soal. Buat otomatis**.
 - File materi diganti: soal lama tetap dipakai sampai kamu membuat soal baru dan memilih **Ganti soal lama**.
 - Tidak bisa dibaca: PDF berisi gambar atau hasil scan, dan materi berupa tautan.
-- Memakai Workers AI dari Cloudflare, gratis 10.000 unit per hari, kira-kira 5 sampai 10 materi. Kalau habis, coba lagi setelah jam 07.00 WIB. Isi materi dikirim ke layanan AI itu.
+- Memakai Workers AI dari Cloudflare, gratis 10.000 unit per hari, kira-kira 5 materi. Kalau habis, coba lagi setelah jam 07.00 WIB. Isi materi dikirim ke layanan AI itu.
 
 ### Materi tampil di HP crew
 

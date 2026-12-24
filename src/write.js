@@ -35,7 +35,7 @@ const SHAPE = {
   jobs: (d) => str(d.name, 100) && d.name.trim() && typeof d.published === 'boolean' && (d.kind === 'belt'
     ? BELTS.includes(d.name) && d.id === 'BELT-' + d.name && opt(d.span, 200) && opt(d.goal, 500) && list(d.skills, 60, (x) => isId(x.id) && str(x.name) && x.name.trim() && opt(x.need)) && (d.heroId == null || isId(d.heroId)) && opt(d.heroAt, 40)
     : d.kind === 'role' && list(d.sections, 20, (x) => str(x.h, 100) && list(x.rows, 60, (r) => str(r.t) && opt(r.d, 1000)))),
-  quiz: (d) => CATS.includes(d.kategori) && str(d.pertanyaan, 3000) && str(d.jawaban, 20) && opt(d.materiId, 80) && opt(d.sumber, 600) && (d.draf == null || typeof d.draf === 'boolean'),
+  quiz: (d) => CATS.includes(d.kategori) && str(d.pertanyaan, 3000) && str(d.jawaban, 20) && opt(d.materiId, 80) && opt(d.sumber, 600) && (d.draf == null || typeof d.draf === 'boolean') && (d.ragu == null || typeof d.ragu === 'boolean'),
 };
 const LABEL = { sessions: 'Sesi', att: 'Presensi', staff: 'Crew', certs: 'Sertifikat', tna: 'TNA', outlets: 'Outlet', inbox: 'Pesan', audit: 'Audit', materi: 'Materi', quiz: 'Soal', profiles: 'Profil trainer', jobs: 'Profil sabuk' };
 const trainers = (o) => (Array.isArray(o.storeTrainerIds) ? o.storeTrainerIds : o.storeTrainerId ? [o.storeTrainerId] : []);
