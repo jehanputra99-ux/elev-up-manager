@@ -9,7 +9,7 @@
   // Koleksi yang bisa dikelola langsung, dengan label & awalan ID record baru
   const DEV_COLLS = [
     ['sessions', 'Sesi training', 'SES'], ['att', 'Presensi & skor', 'ATT'], ['staff', 'Karyawan', 'BK'], ['certs', 'Sertifikat & belt', 'CRT'],
-    ['tna', 'Usulan training', 'TNA'], ['outlets', 'Outlet', 'OUT'], ['materi', 'Materi', 'MAT'], ['quiz', 'Bank soal', 'Q'], ['profiles', 'Profil trainer', 'TRN'],
+    ['tna', 'Usulan training', 'TNA'], ['outlets', 'Outlet', 'OUT'], ['materi', 'Materi', 'MAT'], ['quiz', 'Bank soal', 'Q'], ['profiles', 'Profil trainer', 'TRN'], ['jobs', 'Profil sabuk & jabatan', 'JOB'],
     ['inbox', 'Inbox', 'MSG'], ['audit', 'Jejak audit', 'AUD'],
   ];
   const label = (c) => (DEV_COLLS.find((x) => x[0] === c) || [c, c])[1];

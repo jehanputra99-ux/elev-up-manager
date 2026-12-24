@@ -5,6 +5,7 @@ import { checkin } from '../src/quiz.js';
 import { add } from '../src/photo.js';
 import * as live from '../src/live.js';
 import { SOAL } from './soal.js';
+import { SABUK } from './sabuk.js';
 import { sha, today, nowLocal } from '../src/util.js';
 
 // ---- pengganti D1
@@ -47,9 +48,11 @@ const seed = async (db) => {
   tokens.master = (await call('/api/setup', 'POST', JSON.stringify({ code: env.SETUP_KEY, id: MASTER.id, name: MASTER.name, key: '0'.repeat(64) }))).cookie;
   const ops = [], put = (coll, d, restore) => ops.push({ coll, id: d.id, data: d, restore }), flush = async () => { await write(db, MASTER, ops.splice(0)); };
   const outlets = Object.fromEntries((await db.prepare(`SELECT id, data FROM docs WHERE coll = 'outlets'`).all()).results.map((r) => [r.id, JSON.parse(r.data)]));
+  SABUK.forEach((j) => put('jobs', j));
+  const lolos = (belt, skip) => { const l = SABUK.filter((j) => j.kind === 'belt').slice(0, ['Putih', 'Kuning', 'Merah', 'Hitam'].indexOf(belt) + 1).flatMap((j) => j.skills); return Object.fromEntries(l.slice(0, Math.max(0, l.length - skip)).map((x) => [x.id, day(-20)])); };
   const crew = {}; let n = 0;
   for (const [o, names] of Object.entries(TEAM)) {
-    crew[o] = names.map((name, i) => { const id = 'CTH-' + String(++n).padStart(2, '0'); put('staff', { id, name, outletId: o, workType: ['Barista', 'Barista', 'Kitchen', 'Waiters', 'Barista'][i], belt: ['Merah', 'Putih', 'Kuning', 'Putih', 'Kuning'][i], active: true }); return id; });
+    crew[o] = names.map((name, i) => { const id = 'CTH-' + String(++n).padStart(2, '0'); put('staff', { id, name, outletId: o, workType: ['Barista', 'Barista', 'Kitchen', 'Waiters', 'Barista'][i], belt: ['Merah', 'Putih', 'Kuning', 'Putih', 'Kuning'][i], active: true, skills: lolos(['Merah', 'Putih', 'Kuning', 'Putih', 'Kuning'][i], (n * 7) % 5) }); return id; });
     put('outlets', { ...outlets[o], storeTrainerIds: [crew[o][0]] });
   }
   const slide = (title, ...bullets) => ({ title, bullets, notes: '', imageId: null });

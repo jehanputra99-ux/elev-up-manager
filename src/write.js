@@ -4,7 +4,7 @@ import { getDocs, queryDocs, save } from './db.js';
 import { drop } from './photo.js';
 
 const CATS = ['Mandatory', 'Generic & External', 'Outlet Technical', 'Certification'], BELTS = ['Putih', 'Kuning', 'Merah', 'Hitam'];
-const COLLS = ['sessions', 'staff', 'certs', 'tna', 'att', 'outlets', 'inbox', 'audit', 'materi', 'quiz', 'profiles'];
+const COLLS = ['sessions', 'staff', 'certs', 'tna', 'att', 'outlets', 'inbox', 'audit', 'materi', 'quiz', 'profiles', 'jobs'];
 const S_STATUS = ['Terjadwal', 'Pending', 'Terverifikasi', 'Ditolak'], A_STATUS = ['Hadir', 'Izin', 'Tidak Hadir'];
 export const isId = (v) => typeof v === 'string' && /^[\w.-]{1,80}$/.test(v);
 const str = (v, max = 300) => typeof v === 'string' && v.length <= max;
@@ -15,11 +15,15 @@ const ids = (v) => Array.isArray(v) && v.length <= 1000 && v.every(isId);
 
 const photos = (v) => v == null || (Array.isArray(v) && v.length <= 10 && v.every((p) => p && isId(p.id) && str(p.at, 40) && opt(p.by) && opt(p.byId, 80)));
 
+// skill sabuk yang sudah lolos uji praktik: { kode skill: tanggal lolos }
+const passed = (v) => v == null || (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 200 && Object.entries(v).every(([k, x]) => isId(k) && date(x)));
+const list = (v, max, ok) => Array.isArray(v) && v.length <= max && v.every((x) => x && typeof x === 'object' && ok(x));
+
 const SHAPE = {
   sessions: (d) => str(d.title) && d.title.trim().length >= 3 && CATS.includes(d.category) && isId(d.outletId) && date(d.date) && num(d.durationHours, 0.25, 24) && S_STATUS.includes(d.status) && ids(d.expected)
     && opt(d.batch, 40) && (d.startTime == null || (typeof d.startTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(d.startTime))) && opt(d.trainerName) && opt(d.trainerLevel, 20) && opt(d.code, 40) && opt(d.proof, 100) && opt(d.notes, 2000) && opt(d.materiId, 80) && (d.presentations == null || Array.isArray(d.presentations)) && opt(d.trainerId, 80) && photos(d.photos),
   att: (d) => isId(d.sid) && isId(d.staffId) && d.id === d.sid + '__' + d.staffId && A_STATUS.includes(d.status) && (d.score == null || (num(d.score, 0, 100) && d.status === 'Hadir')) && opt(d.checkIn, 40) && opt(d.photoId, 80) && (d.quiz == null || (typeof d.quiz === 'object' && ['round', 'rank', 'of', 'pts', 'ok', 'total'].every((k) => num(d.quiz[k], 0, 1e6)))),
-  staff: (d) => str(d.name) && d.name.trim() && isId(d.outletId) && (d.belt == null || BELTS.includes(d.belt)) && opt(d.workType, 60) && opt(d.email) && opt(d.photoId, 80) && (d.active == null || typeof d.active === 'boolean'),
+  staff: (d) => str(d.name) && d.name.trim() && isId(d.outletId) && (d.belt == null || BELTS.includes(d.belt)) && opt(d.workType, 60) && opt(d.email) && opt(d.photoId, 80) && (d.active == null || typeof d.active === 'boolean') && passed(d.skills),
   certs: (d) => isId(d.staffId) && str(d.certType, 100) && date(d.issued) && date(d.expires) && opt(d.belt, 20),
   tna: (d) => str(d.topic) && d.topic.trim().length >= 3 && isId(d.outletId) && ['Low', 'Medium', 'High'].includes(d.priority) && ['Pending', 'Approved', 'Rejected'].includes(d.status) && date(d.date),
   outlets: (d) => str(d.name) && d.name.trim() && str(d.areaId, 40) && d.areaId && (d.storeTrainerIds == null || ids(d.storeTrainerIds)),
@@ -27,9 +31,13 @@ const SHAPE = {
   audit: (d) => str(d.action) && opt(d.target) && opt(d.detail, 2000),
   materi: (d) => str(d.title) && CATS.includes(d.category) && ['slide', 'pdf', 'link'].includes(d.type) && ['Published', 'Draft', 'Archived'].includes(d.status) && (d.slides == null || Array.isArray(d.slides)) && (!d.linkUrl || /^https:\/\//.test(d.linkUrl)),
   profiles: (d) => str(d.name) && d.name.trim() && opt(d.department, 100) && opt(d.position, 100) && opt(d.joined, 40) && opt(d.photoId, 80),
+  // jobs: profil & skill tiap sabuk (kind belt) dan profil jabatan (kind role)
+  jobs: (d) => str(d.name, 100) && d.name.trim() && typeof d.published === 'boolean' && (d.kind === 'belt'
+    ? BELTS.includes(d.name) && d.id === 'BELT-' + d.name && opt(d.span, 200) && opt(d.goal, 500) && list(d.skills, 60, (x) => isId(x.id) && str(x.name) && x.name.trim() && opt(x.need)) && (d.heroId == null || isId(d.heroId)) && opt(d.heroAt, 40)
+    : d.kind === 'role' && list(d.sections, 20, (x) => str(x.h, 100) && list(x.rows, 60, (r) => str(r.t) && opt(r.d, 1000)))),
   quiz: (d) => CATS.includes(d.kategori) && str(d.pertanyaan, 3000) && str(d.jawaban, 20),
 };
-const LABEL = { sessions: 'Sesi', att: 'Presensi', staff: 'Crew', certs: 'Sertifikat', tna: 'TNA', outlets: 'Outlet', inbox: 'Pesan', audit: 'Audit', materi: 'Materi', quiz: 'Soal', profiles: 'Profil trainer' };
+const LABEL = { sessions: 'Sesi', att: 'Presensi', staff: 'Crew', certs: 'Sertifikat', tna: 'TNA', outlets: 'Outlet', inbox: 'Pesan', audit: 'Audit', materi: 'Materi', quiz: 'Soal', profiles: 'Profil trainer', jobs: 'Profil sabuk' };
 const trainers = (o) => (Array.isArray(o.storeTrainerIds) ? o.storeTrainerIds : o.storeTrainerId ? [o.storeTrainerId] : []);
 export const isTrainerOf = (o, id) => !!o && trainers(o).includes(id);
 
@@ -97,6 +105,7 @@ export const write = async (db, me, ops) => {
       const s = at('staff', d.staffId); need(s, 'Crew tidak ditemukan.'); put(coll, id, d, { outlet: s.outletId, staff: d.staffId });
     } else if (coll === 'tna') { need(at('outlets', d.outletId), 'Outlet tidak ditemukan.'); put(coll, id, d, { outlet: d.outletId }); }
     else if (coll === 'materi') put(coll, id, d, { ref: d.status });
+    else if (coll === 'jobs') put(coll, id, d, { ref: d.published ? 'Published' : 'Draft' });
     else if (coll === 'inbox') put(coll, id, restore ? d : { ...d, by: me.name, ts: new Date().toISOString() }, { ref: d.to });
     else if (coll === 'audit') put(coll, id, restore ? { ...d, restored: true } : { ...d, by: me.name, byId: me.id, role: me.role, ts: new Date().toISOString() }, { staff: restore ? d.byId : me.id });
     else put(coll, id, d);

@@ -12,7 +12,8 @@ rmSync(out, { recursive: true, force: true }); cpSync('dist', out, { recursive: 
 ['sw.js', '_headers', 'manifest.webmanifest', 'js/pwa.js'].forEach((f) => rmSync(join(out, f), { force: true }));
 const edit = (f, fn) => writeFileSync(join(out, f), fn(readFileSync(join(out, f), 'utf8')));
 cpSync(SQL, join(out, 'vendor/sql.js'));
-buildSync({ entryPoints: ['pratinjau/layar.js'], outfile: join(out, 'js/pratinjau.js'), bundle: true, format: 'iife', inject: ['pratinjau/respons.js'], charset: 'utf8' });
+buildSync({ entryPoints: ['pratinjau/layar.js'], outfile: join(out, 'js/pratinjau.js'), bundle: true, format: 'iife', inject: ['pratinjau/respons.js'], charset: 'utf8',
+  define: { ISI_SABUK: existsSync('.pratinjau/isi-sabuk.json') ? JSON.stringify(JSON.parse(readFileSync('.pratinjau/isi-sabuk.json', 'utf8'))) : 'null' } });
 // di panel, alamat file harus relatif
 edit('css/fonts.css', (s) => s.replaceAll('url(/fonts/', 'url(../fonts/'));
 for (const f of readdirSync(join(out, 'js'))) edit('js/' + f, (s) => s.replaceAll('`/vendor/', '`vendor/').replaceAll("'/vendor/", "'vendor/"));

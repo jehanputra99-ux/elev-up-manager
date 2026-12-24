@@ -1,7 +1,7 @@
 /* Elev-Up Manager — penyimpanan online: sinkron dengan server, simpan salinan di HP, kirim perubahan */
 (function () {
   const EU = window.EU;
-  const COLLS = ['sessions', 'staff', 'certs', 'tna', 'att', 'outlets', 'inbox', 'audit', 'materi', 'quiz', 'profiles', 'belts'];
+  const COLLS = ['sessions', 'staff', 'certs', 'tna', 'att', 'outlets', 'inbox', 'audit', 'materi', 'quiz', 'profiles', 'jobs', 'belts'];
   const POLL_MS = 45000;
 
   // ---- panggilan server
@@ -103,7 +103,7 @@
     _setOffline(v) { if (this.offline !== v) { this.offline = v; this._bump(); } },
     async _pull(me) {
       let r;
-      try { r = await EU.api(`sync?since=${this.seq}&scope=${encodeURIComponent(this.scope)}&v=2`); }
+      try { r = await EU.api(`sync?since=${this.seq}&scope=${encodeURIComponent(this.scope)}&v=3`); }
       catch (e) { if (e.status === 401) { if (this.onExpired) this.onExpired(); } else this._setOffline(true); return; }
       if (this.me !== me) return;
       this._setOffline(false);
