@@ -3,7 +3,7 @@ import { need, Fail, nowLocal, rint, absenState } from './util.js';
 import { attach } from './photo.js';
 import { getDocs, queryDocs, save, audit } from './db.js';
 
-const L = ['A', 'B', 'C', 'D', 'E'], COUNT = 10, MIX = [['Dasar', 5], ['Menengah', 3], ['Lanjut', 2]];
+const L = ['A', 'B', 'C', 'D', 'E'], COUNT = 20, OWN = 5, MIX = [['Dasar', 10], ['Menengah', 6], ['Lanjut', 4]];
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const filled = (x) => x != null && String(x).trim() !== '';
 const norm = (d) => {
@@ -14,14 +14,23 @@ const norm = (d) => {
   if (!key.length || key.some((k) => L.indexOf(k) < 0 || L.indexOf(k) >= n) || (d.tipe !== 'MULTI' && key.length > 1)) return null;
   return { pertanyaan: d.pertanyaan, opts: opts.slice(0, n), key: key.join(','), bobot: +d.bobot > 0 ? +d.bobot : 1, tipe: d.tipe, level: d.level, why: String(d.pembahasan || '').trim().slice(0, 1000) };
 };
-export const build = async (db, s) => {
-  const bank = (await queryDocs(db, `coll = 'quiz' AND json_extract(data, '$.kategori') = ? AND COALESCE(json_extract(data, '$.aktif'), 1) <> 0`, s.category)).map((r) => ({ topik: String(r.d.topik || '').toLowerCase(), x: norm(r.d) })).filter((r) => r.x);
-  need(bank.length, 'Belum ada soal untuk kategori training ini. Minta Master Trainer mengisi Bank Soal. Training tetap bisa diselesaikan tanpa post-test.');
-  const t = String(s.title || '').toLowerCase(), topical = bank.filter((r) => r.topik && (t.includes(r.topik) || r.topik.includes(t)));
-  const pool = shuffle((topical.length >= 5 ? topical : bank).map((r) => r.x)), out = [];
+const draw = (rows) => {
+  const pool = shuffle(rows.map((r) => r.x)), out = [];
   MIX.forEach(([lv, n]) => out.push(...pool.filter((x) => x.level === lv).slice(0, n)));
   pool.forEach((x) => { if (out.length < COUNT && !out.includes(x)) out.push(x); });
   return out;
+};
+// Soal diambil dari materi yang dipasang atau sudah dipresentasikan di sesi ini. Kalau soal materinya kurang dari OWN, sisanya dari kategori sesi. EU.quizPlan di web/js/quiz.js meniru aturan ini.
+export const build = async (db, s) => {
+  const mats = [...new Set([s.materiId, ...(s.presentations || []).map((p) => p.materiId)].filter(Boolean))];
+  const all = (await queryDocs(db, `coll = 'quiz' AND COALESCE(json_extract(data, '$.aktif'), 1) <> 0 AND (json_extract(data, '$.kategori') = ? OR json_extract(data, '$.materiId') IN (SELECT value FROM json_each(?)))`, s.category, JSON.stringify(mats)))
+    .map((r) => ({ m: r.d.materiId || null, topik: String(r.d.topik || '').toLowerCase(), x: norm(r.d) })).filter((r) => r.x);
+  const own = all.filter((r) => mats.includes(r.m)), rest = all.filter((r) => !mats.includes(r.m)), free = rest.filter((r) => !r.m);
+  if (own.length >= OWN) return draw(own);
+  const bank = own.length || free.length ? free : rest; // soal milik materi lain hanya dipakai kalau tidak ada pilihan lain
+  need(own.length + bank.length, 'Belum ada soal untuk kategori training ini. Minta Master Trainer mengisi Bank Soal. Training tetap bisa diselesaikan tanpa post-test.');
+  const t = String(s.title || '').toLowerCase(), topical = bank.filter((r) => r.topik && (t.includes(r.topik) || r.topik.includes(t)));
+  return [...own.map((r) => r.x), ...draw(topical.length >= 5 ? topical : bank)].slice(0, COUNT);
 };
 
 // Absen crew: kehadiran baru tercatat bersama selfie-nya. step 'cek' hanya memeriksa kodenya sebelum kamera dibuka.

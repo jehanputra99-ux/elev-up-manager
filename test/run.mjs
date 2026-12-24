@@ -208,6 +208,17 @@ try {
     const full = (await M.call('sync?since=0&scope=&v=3')).j, live = [...map.values()].filter((d) => !d.d.deleted || d.c === 'staff'), key = (d) => d.c + '/' + d.i + ':' + d.s;
     const want = full.docs.map(key).sort().join(), got = live.map(key).sort().join(); T('gabungan bagian = data utuh', want === got && r.seq === full.seq && map.get('outlets/' + x.i).d.name === 'Diganti Saat Memuat', [live.length, full.docs.length, r.seq, full.seq]);
     const inc = await pg(r.seq, r.scope); T('sesudahnya hanya yang baru', !inc.full && !inc.docs.length && !inc.more); }
+  // post-test memakai soal dari materi yang dibahas di sesinya
+  { const mat = (id) => ['materi', { id, title: 'Materi ' + id, category: 'Mandatory', type: 'slide', status: 'Published', slides: [] }], q = (m, i, k = 'Certification') => ['quiz', { id: `QM-${m}-${i}`, kategori: k, materiId: m, topik: 'x', level: ['Dasar', 'Menengah', 'Lanjut'][i % 3], tipe: 'PG', pertanyaan: `${m} soal ${i}`, opsiA: 'a', opsiB: 'b', jawaban: 'B', bobot: 1, aktif: true }], n = (k) => Array.from({ length: k }, (_, i) => i);
+    const w = await M.put(mat('MA'), mat('MB'), mat('MC'), ...n(23).map((i) => q('MA', i)), ...n(16).map((i) => q('MB', i)), ...n(2).map((i) => q('MC', i, 'Mandatory'))); T('isi soal per materi', w.s === 200, w);
+    const { build } = await import('../src/quiz.js'), docs = (await M.all()).m.quiz, db = { prepare: (sql) => ({ bind: (cat, ms) => ({ all: async () => ({ results: Object.values(docs).filter((d) => !d.deleted && d.aktif !== false && (d.kategori === cat || JSON.parse(ms).includes(d.materiId))).map((d) => ({ coll: 'quiz', id: d.id, seq: 1, deleted: 0, data: JSON.stringify(d) })) }) }) }) };
+    const of = async (s) => (await build(db, { title: '', category: 'Mandatory', ...s })).map((x) => x.pertanyaan), a = await of({ materiId: 'MA' }), b = await of({ materiId: 'MB' }), ab = await of({ materiId: 'MA', presentations: [{ materiId: 'MB' }] }), c = await of({ materiId: 'MC' }), z = await of({});
+    T('soal hanya dari materinya, paling banyak 20', a.length === 20 && new Set(a).size === 20 && a.every((x) => x.startsWith('MA')) && b.length === 16 && b.every((x) => x.startsWith('MB')), [a.length, b.length]);
+    T('dua materi dibahas: soalnya dari keduanya', ab.length === 20 && ab.every((x) => /^M[AB]/.test(x)));
+    T('soal materi kurang: ditambah dari kategori', c.filter((x) => x.startsWith('MC')).length === 2 && c.length > 2 && !c.some((x) => /^M[AB]/.test(x)), c);
+    T('tanpa materi: soal milik materi lain tidak dipakai', z.length > 0 && !z.some((x) => /^M[ABC]/.test(x)), z);
+    { const x = (await M.all()).m.outlets[A]; await M.put(['outlets', { ...x, storeTrainerIds: ['BK-9001'] }, x._s]); }
+    await M.put(ses('SMAT', A, { materiId: 'MB', expected: ['BK-9002'] })); const o = (await H(ST, 'SMAT', 'open')).j; T('ruang tunggu memakai soal materi', o.phase === 'lobby' && o.total === 16, o); }
   { const M2 = new C(), seq = async (c) => (await c.call('me')).s; await M2.call('setup', { id: 'MT-02', name: 'Baru', key: hexOf('m2'), code: KEY });
     T('hanya satu Master Trainer yang berlaku', (await seq(M2)) === 200 && (await seq(M)) === 401 && (await new C().call('login', { id: 'MT-01', key: hexOf('m') })).s === 403 && (await M.put(crew('BK-7777', 'X', A))).s === 401);
     await M.call('setup', { id: 'MT-01', name: 'Bos', key: hexOf('m'), code: KEY }); T('hak kembali, akun lain bisa dihapus', (await seq(M)) === 200 && (await seq(M2)) === 401 && (await M.call('master-remove', { id: 'MT-02' })).s === 200); }

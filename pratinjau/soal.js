@@ -19,3 +19,20 @@ const SAMPLE = {
   ],
 };
 export const SOAL = Object.entries(SAMPLE).flatMap(([kategori, l]) => l.map((x, i) => ({ id: `Q-${kategori[0]}${i + 1}`, kategori, ...x })));
+// Soal milik satu materi (MAT-1): dipakai post-test sesi yang memasang materi itu
+const DASAR = [["Tiga hal utama yang dijaga saat menyeduh espresso adalah…", ["Takaran kopi, ukuran gilingan, dan waktu ekstraksi", "Warna gelas, musik, dan lampu", "Harga, promo, dan stok", "Suhu ruangan, meja, dan kursi"]],
+  ["Kalau espresso terasa terlalu asam, gilingan sebaiknya dibuat…", ["Lebih halus", "Lebih kasar", "Tetap sama", "Dicampur air"]],
+  ["Kalau espresso terasa terlalu pahit, gilingan sebaiknya dibuat…", ["Lebih kasar", "Lebih halus", "Tetap sama", "Didinginkan dulu"]],
+  ["Setelah mengubah gilingan, langkah berikutnya adalah…", ["Menyeduh ulang dan mencatat hasilnya", "Langsung menyajikan ke pelanggan", "Mengganti mesin", "Menutup bar"]],
+  ["Alat yang dipakai untuk memastikan takaran kopi selalu sama adalah…", ["Timbangan", "Sendok makan", "Gelas ukur air", "Perkiraan tangan"]],
+  ["Kenapa hasil kalibrasi perlu dicatat?", ["Supaya shift berikutnya bisa mengikuti", "Supaya terlihat sibuk", "Untuk dibuang", "Tidak ada gunanya"]],
+  ["Ekstraksi yang terlalu cepat biasanya disebabkan gilingan yang…", ["Terlalu kasar", "Terlalu halus", "Terlalu wangi", "Terlalu dingin"]],
+  ["Ekstraksi yang terlalu lambat biasanya disebabkan gilingan yang…", ["Terlalu halus", "Terlalu kasar", "Terlalu ringan", "Terlalu baru"]],
+  ["Saat mencari resep yang pas, sebaiknya ubah berapa hal dalam sekali coba?", ["Satu", "Semuanya", "Tiga", "Lima"]],
+  ["Kapan kalibrasi espresso sebaiknya dilakukan?", ["Sebelum outlet buka", "Setelah tutup saja", "Sebulan sekali", "Saat ada komplain saja"]],
+  ["Kopi yang sudah digiling lalu dibiarkan terbuka lama akan…", ["Kehilangan aroma", "Makin wangi", "Makin berat", "Berubah jadi gula"]],
+  ["Permukaan kopi di portafilter harus rata supaya air…", ["Mengalir merata", "Berhenti mengalir", "Menjadi dingin", "Berubah warna"]],
+  ["Yang dilakukan pertama kali sebelum mencicipi hasil kalibrasi adalah…", ["Mengaduk espresso", "Menambah es", "Menambah gula", "Menunggu satu jam"]],
+  ["Portafilter yang kotor bisa membuat rasa kopi…", ["Tidak bersih", "Lebih manis", "Lebih segar", "Tidak berubah"]],
+  ["Kalau hasil kalibrasi belum sesuai standar, espresso sebaiknya…", ["Tidak disajikan dulu", "Tetap disajikan", "Dijual murah", "Disimpan untuk besok"]]];
+SOAL.push(...DASAR.map(([t, o], i) => { const k = i % 4, x = o.slice(1); x.splice(k, 0, o[0]); return { id: 'Q-M1-' + (i + 1), kategori: 'Outlet Technical', materiId: 'MAT-1', ...q(t, x, k), topik: 'Dasar Espresso', level: i < 8 ? 'Dasar' : i < 12 ? 'Menengah' : 'Lanjut' }; }));

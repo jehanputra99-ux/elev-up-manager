@@ -246,7 +246,6 @@
   let accts = null; // akun yang sudah aktif, diambil tiap formulir dibuka
   const idle = (id) => !!accts && !accts.has(id);
   const loadAccts = async () => { try { accts = new Set((await EU.api('accounts')).accounts.filter((u) => u.active).map((u) => u.id)); if (EU.nsSync) EU.nsSync(); } catch (e) { /* tanpa tanda akun, formulir tetap bisa dipakai */ } };
-  const bankSize = (c) => EU.quizBank().filter((x) => x.kategori === c && x.aktif !== false && !EU.quizValidate(x)).length;
   const twinOf = (title, oid, date, id) => { const k = (t) => String(t).trim().toLowerCase().replace(/\s+/g, ' '); return title && Store.all('sessions').find((s) => s.id !== id && s.outletId === oid && s.date === date && k(s.title) === k(title)); };
   const pickList = (people, on, lock) => people.map((p) => `<label class="flex items-center gap-3 px-3 py-2.5 border-b border-slate-100 last:border-0 cursor-pointer"><input type="checkbox" value="${esc(p.id)}" ${on(p) ? 'checked' : ''} ${lock.has(p.id) ? 'disabled' : ''} class="w-4 h-4"><span class="flex-1 min-w-0"><span class="block font-semibold">${esc(p.name)}</span><span class="block text-[11px] text-slate-500">${esc(p.workType || '')}${lock.has(p.id) ? ' • sudah tercatat di absensi' : ''}${idle(p.id) ? ' • <strong class="text-bkOrange">akun belum aktif</strong>' : ''}</span></span></label>`).join('') || '<p class="p-3 text-slate-500">Outlet ini belum punya crew aktif.</p>';
   const picked = () => [...document.querySelectorAll('#ns-people input:checked')].map((x) => x.value);
@@ -282,9 +281,11 @@
       if (!list.some((p) => !tr.includes(p.id))) l.push((list.length ? 'Outlet ini belum punya crew aktif selain Store Trainer, jadi tidak ada crew yang mendapat jadwal.' : 'Outlet ini belum punya crew aktif.') + ' ' + go('Buka daftar crew', 'staff'));
       if (!tr.length) l.push('Outlet ini belum punya Store Trainer, jadi post-test tidak bisa dimulai. ' + go('Atur Store Trainer', 'outlets'));
       if (off) l.push(`${off} peserta belum punya akun aktif, jadi belum bisa absen. ` + go('Buka akun login', 'access'));
-      if (!bankSize(cat)) l.push(`Belum ada soal untuk kategori ${esc(EU.cat(cat))}, jadi post-test tidak bisa dimulai. ` + go('Buka bank soal', '', 'quiz_bank'));
+      const mat = EU.val('ns-materi'), plan = EU.quizPlan(mat, cat);
+      if (!plan.n) l.push(`Belum ada soal untuk ${mat ? 'materi ini maupun ' : ''}kategori ${esc(EU.cat(cat))}, jadi post-test tidak bisa dimulai. ` + go('Buka bank soal', '', 'quiz_bank'));
       if (twin) l.push(`Sudah ada jadwal dengan judul, outlet, dan tanggal yang sama (${EU.when(twin)}).`);
-      EU.$('ns-note').innerHTML = l.length ? `<div id="ns-warn" role="status" class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900"><strong>Perlu dicek:</strong><ul class="list-disc pl-4 mt-1 space-y-1">${l.map((x) => `<li>${x}</li>`).join('')}</ul></div>` : '';
+      const info = plan.n ? `<p id="ns-quiz" class="text-[11px] text-slate-500">Post-test: ${plan.n} soal ${plan.enough ? 'dari materi ini' : mat ? `dari kategori ${esc(EU.cat(cat))}, karena soal untuk materi ini ${plan.own ? `baru ${plan.own}` : 'belum ada'}` : `dari kategori ${esc(EU.cat(cat))}`}.</p>` : '';
+      EU.$('ns-note').innerHTML = info + (l.length ? `<div id="ns-warn" role="status" class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900"><strong>Perlu dicek:</strong><ul class="list-disc pl-4 mt-1 space-y-1">${l.map((x) => `<li>${x}</li>`).join('')}</ul></div>` : '');
     };
     const fill = (keep) => {
       const oid = EU.$('ns-outlet').value, list = crewOf(oid), sig = JSON.stringify([oid, EU.trainerIds(EU.outlet(oid)), list.map((p) => [p.id, p.name, p.workType, idle(p.id)])]); if (keep && sig === shown) return; shown = sig;
@@ -297,7 +298,7 @@
       fill(); if (EU.val('ns-trainer') !== autoName) return; // sudah diketik manual: jangan ditimpa
       const t = trainerOf(EU.$('ns-outlet').value); EU.$('ns-trainer').value = autoName = t || EU.state.user.name; EU.$('ns-tlevel').value = t ? 'Store' : 'Master';
     };
-    ['ns-title', 'ns-cat', 'ns-date'].forEach((id) => { EU.$(id).addEventListener('change', () => notes()); });
+    ['ns-title', 'ns-cat', 'ns-date', 'ns-materi'].forEach((id) => { EU.$(id).addEventListener('change', () => notes()); });
     fill(); loadAccts();
   };
   EU.nsCount = count;

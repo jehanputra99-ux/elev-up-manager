@@ -60,7 +60,8 @@ Menu Store Trainer hanya lima: *Beranda*, *Jadwal Training*, *Materi Training*, 
 - **Nilai** dihitung dari jawaban benar (lulus ≥ 70). **Poin** (500–1.000 per soal benar, makin cepat makin besar) hanya menentukan juara.
 - Crew yang telat atau belum punya nilai ikut **Ronde susulan** setelah ronde pertama selesai. Untuk mengulang nilai seseorang, tekan **Ulangi** di samping nilainya di detail sesi, lalu buka ronde susulan sebelum training diselesaikan.
 - **Master Trainer** melihat semua hasil di *Post-Test → Hasil Post-Test*.
-- Soal diambil dari *Post-Test → Bank Soal* sesuai kategori sesi. Kategori yang belum punya soal tidak bisa menjalankan post-test; trainingnya tetap bisa diselesaikan.
+- Soal diambil dari *Post-Test → Bank Soal*, dari **materi yang dipasang atau dipresentasikan di sesi itu** (paling banyak 20, acak). Isi 15 sampai 20 soal per materi. Di file Excel, kolom `materi` diisi judul materi yang sama persis dengan di menu Materi Training.
+- Materi yang soalnya kurang dari 5 ditambah dari kategori sesi. Kalau keduanya kosong, sesi itu tidak bisa menjalankan post-test; trainingnya tetap bisa diselesaikan.
 
 Selfie crew sekitar 45 KB. Foto dikecilkan otomatis menjadi sekitar 100–140 KB dan disimpan di database. Database 500 MB cukup untuk kira-kira 2.500 foto. Foto tidak ikut di backup JSON.
 

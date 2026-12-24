@@ -36,6 +36,7 @@
     }
     if (key === 'outletId') return outlets();
     if (key === 'role' && coll === 'roles') return [['store_trainer', 'Store Trainer']];
+    if (key === 'materiId') return Store.all('materi').filter((x) => x.status !== 'Archived' || x.id === cur).map((x) => [x.id, x.title]);
     const list = m[key]; if (!list) return null;
     const flat = list.map((x) => (Array.isArray(x) ? x[0] : x));
     return cur != null && cur !== '' && !flat.includes(cur) ? [...list, cur] : list;
