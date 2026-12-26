@@ -16,7 +16,7 @@
     if (first) apply(first); else await poll(my);
   };
   EU.closeLive = () => {
-    if (!G) return; const g = G; G = null; clearTimeout(g.timer); clearInterval(g.tick); if (g.lock) g.lock.release().catch(() => {});
+    if (!G) return; const g = G; G = null; EU.musikStop(); clearTimeout(g.timer); clearInterval(g.tick); if (g.lock) g.lock.release().catch(() => {});
     g.el.remove(); document.body.style.overflow = ''; if (EU.booted) { Store.kick(); EU.render(); }
   };
   const delay = (g) => {
@@ -58,6 +58,7 @@
   function clock() {
     const g = G; if (!g || !g.r || g.r.phase !== 'q') return;
     const w = waiting(), ms = left(); if (g.w !== w) return draw();
+    if (!w && ms < 8000) tune(g);
     const s = String(Math.ceil((w ? ms - g.r.limit : ms) / 1000)), n = g.el.querySelector('[data-sec]'), b = g.el.querySelector('.lv-time');
     if (n && n.textContent !== s) n.textContent = s;
     if (b) { b.firstChild.style.transform = `scaleX(${w ? 1 : ms / g.r.limit})`; b.classList.toggle('low', !w && ms < 6000); }
@@ -105,10 +106,12 @@
     const z = r.quiz, ok = r.score >= EU.PASS_SCORE;
     return [`<div class="lv-in"><h2>${z && z.rank <= 3 ? `Selamat, kamu juara ${z.rank}!` : 'Post-test selesai'}</h2><div class="lv-res y"><b>Nilai ${r.score} — ${ok ? 'Lulus' : 'Belum lulus'}</b>${z ? `${z.ok} dari ${z.total} benar • ${EU.num(z.pts)} poin • posisi ${z.rank} dari ${z.of}` : ''}</div>${podium(r.top)}</div>`, btn('Selesai', 'EU.closeLive()')];
   };
+  const tune = (g) => { const p = g.r.phase, k = g.r.round + ':' + g.r.qi; EU.musik(p === 'lobby' ? 'lobby' : p === 'q' ? (!waiting() && left() < 8000 ? 'cepat' : 'main') : p === 'reveal' ? 'bahas' : null, g.host, p === 'reveal' ? 'bahas:' + k : p === 'done' ? (g.r.of || g.r.quiz ? 'juara:' : 'diam:') + g.r.round : ''); };
+  EU.liveDraw = () => draw();
   function draw() {
-    const g = G; if (!g) return; const r = g.r; if (r && r.phase === 'q') g.w = waiting();
+    const g = G; if (!g) return; const r = g.r; if (r && r.phase === 'q') g.w = waiting(); if (r) tune(g);
     if (!r) { if (g.off) g.el.innerHTML = '<div class="lv-main"><div class="lv-in s"><h2>Koneksi terputus</h2><p>Mencoba menyambung lagi…</p></div></div><div class="lv-act"><button type="button" class="lv-go alt" onclick="EU.closeLive()">Tutup</button></div>'; return; }
-    const [body, act] = (g.host ? hostView : crewView)(g, r), html = `<div class="lv-bar"><b>${esc(r.title || 'Post-test')}</b>${g.host && ['lobby', 'q', 'reveal'].includes(r.phase) ? `<button type="button" class="lv-x" onclick="EU.liveAct('cancel')">Batalkan</button>` : ''}<button type="button" class="lv-x" onclick="EU.exitLive()">Tutup</button></div>${g.off ? '<div class="lv-off" role="alert">Koneksi terputus, mencoba lagi…</div>' : ''}${r.phase === 'q' ? '<div class="lv-time"><i></i></div>' : ''}<div class="lv-main">${body}</div>${act ? `<div class="lv-act">${act}</div>` : ''}`;
+    const [body, act] = (g.host ? hostView : crewView)(g, r), html = `<div class="lv-bar"><b>${esc(r.title || 'Post-test')}</b>${g.host && ['lobby', 'q', 'reveal'].includes(r.phase) ? `<button type="button" class="lv-x" onclick="EU.liveAct('cancel')">Batalkan</button>` : ''}${['lobby', 'q', 'reveal'].includes(r.phase) ? EU.musikBtn(g.host) : ''}<button type="button" class="lv-x" onclick="EU.exitLive()">Tutup</button></div>${g.off ? '<div class="lv-off" role="alert">Koneksi terputus, mencoba lagi…</div>' : ''}${r.phase === 'q' ? '<div class="lv-time"><i></i></div>' : ''}<div class="lv-main">${body}</div>${act ? `<div class="lv-act">${act}</div>` : ''}`;
     if (g.sig === html) return; // tidak ada yang berubah: jangan ganggu jari yang sedang menekan
     const k = g.key + r.phase + g.w, m = g.el.querySelector('.lv-main'), y = g.scr === k && m ? m.scrollTop : 0; g.scr = k; g.sig = html; g.el.innerHTML = html; g.el.querySelector('.lv-main').scrollTop = y;
     if (r.phase === 'q') clock();

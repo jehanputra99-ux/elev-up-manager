@@ -79,6 +79,7 @@ Kalau soal materinya kurang dari 5 saat trainer menekan **Mulai Post-Test**, mun
 
 - Hanya **Store Trainer** outlet itu yang bisa memandu. Tekan **Mulai Post-Test** di kartu *Training Hari Ini* atau detail sesi, tunggu crew masuk, lalu **Mulai**.
 - Crew menjawab dari HP masing-masing (menu *Post-Test*). Semua mendapat soal yang sama, 30 detik per soal. Soal ditutup kalau semua sudah menjawab, waktunya habis, atau trainer menekan **Tutup soal sekarang**.
+- **Musik latar** berbunyi dari perangkat trainer: santai di ruang tunggu, bersemangat saat soal, makin cepat di 8 detik terakhir. Tombol **♪** di kanan atas mematikan atau menyalakannya. Di HP crew musiknya mati, dan bisa dinyalakan sendiri.
 - **Nilai** dihitung dari jawaban benar (lulus ≥ 70). **Poin** (500–1.000 per soal benar, makin cepat makin besar) hanya menentukan juara.
 - Crew yang telat atau belum punya nilai ikut **Ronde susulan** setelah ronde pertama selesai. Untuk mengulang nilai seseorang, tekan **Ulangi** di samping nilainya di detail sesi, lalu buka ronde susulan sebelum training diselesaikan.
 - **Master Trainer** melihat semua hasil di *Post-Test → Hasil Post-Test*.
