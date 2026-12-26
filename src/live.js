@@ -114,7 +114,10 @@ export const host = async (db, me, sid, b) => {
   if (b.act === 'open') {
     need(s.d.date <= today(), 'Post-test baru bisa dibuka di hari sesi.');
     if (g && g.done === 1) need(await db.prepare(`SELECT 1 FROM docs INDEXED BY docs_ref WHERE coll = 'att' AND ref = ? AND deleted = 0 AND json_extract(data, '$.status') = 'Hadir' AND json_extract(data, '$.score') IS NULL LIMIT 1`).bind(sid).first(), 'Semua crew yang hadir sudah punya nilai.');
-    if (!g || g.done) await db.prepare('INSERT INTO live (sid, round, qs, host, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(sid, g ? g.round + 1 : 1, JSON.stringify(await build(db, s.d)), me.id, now).run();
+    const qs = !g || g.done ? await build(db, s.d) : null;
+    // Trainer diberi tahu dulu sebelum soalnya terkunci. Belum ada yang disimpan di langkah ini.
+    if (qs && qs.thin && b.check) return { phase: 'thin', title: s.d.title, own: qs.own, total: qs.length };
+    if (qs) await db.prepare('INSERT INTO live (sid, round, qs, host, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(sid, g ? g.round + 1 : 1, JSON.stringify(qs), me.id, now).run();
     return state(db, me, sid);
   }
   need(g && !g.done && g.round === b.round && g.qi === b.qi, 'Layar ini sudah tidak terbaru. Coba lagi.', 409);

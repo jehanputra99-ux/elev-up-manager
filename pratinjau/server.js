@@ -77,6 +77,9 @@ const seed = async (db) => {
   SOAL.forEach((x) => put('quiz', x));
   const jam = nowLocal().slice(11, 13) + ':00'; // sesi hari ini selalu sedang berjalan
   sess('H1', O, 'Kalibrasi Espresso', 'Outlet Technical', today(), 'Terjadwal', { startTime: jam, materiId: 'MAT-1' });
+  // soal materinya belum ada: untuk mencoba peringatan sebelum post-test
+  sess('H3', O, 'Kebersihan & Suhu Simpan', 'Mandatory', today(), 'Terjadwal', { startTime: jam, materiId: 'MAT-2', expected: crew[O].slice(2) });
+  crew[O].slice(2, 4).forEach((c) => att('H3', c, today(), 'Hadir', null));
   sess('H2', 'OUT-MARGONDA', 'Keamanan Pangan', 'Mandatory', today(), 'Terjadwal', { startTime: jam, materiId: 'MAT-2' });
   sess('L1', O, 'Kebersihan Bar Lanjutan', 'Mandatory', day(-4), 'Ditolak', { rejectReason: 'Foto trainer buram, tolong ambil ulang.' });
   sess('N1', O, 'Layanan Pelanggan', 'Generic & External', day(6), 'Terjadwal'); sess('N2', 'OUT-BUAH_BATU', 'Manual Brew', 'Outlet Technical', day(9), 'Terjadwal');

@@ -21,6 +21,7 @@
   };
   const delay = (g) => {
     const r = g.r; if (!r || r.phase === 'done') return r ? 0 : 3000;
+    if (r.phase === 'thin') return 0;
     if (r.phase === 'none' || r.phase === 'late') return g.host || Date.now() - g.since > IDLE ? 0 : 10000; // lama tidak dimulai: berhenti bertanya supaya hemat kuota server
     if (g.host && r.phase === 'reveal') return 0;
     if (g.host) return 2000;
@@ -75,6 +76,8 @@
   const hostView = (g, r) => {
     const s = Store.get('sessions', g.sid) || {};
     if (r.phase === 'none') return ['<div class="lv-in s"><h2>Post-test belum dibuka</h2><p>Buka ruang tunggu supaya crew bisa masuk.</p></div>', btn('Buka ruang tunggu', "EU.liveAct('open')")];
+    if (r.phase === 'thin') return [`<div class="lv-in s"><h2>Soal untuk materi ini belum siap</h2><p>${r.own ? `Baru ada ${r.own} soal dari materi ini. Sisanya soal` : 'Kalau dilanjutkan, crew mengerjakan soal'} <strong>umum</strong> kategori ${esc(EU.cat(s.category))}, bukan dari materi yang baru dibahas.</p><p>Hubungi Master Trainer supaya soalnya disiapkan dulu, lalu tekan <strong>Cek lagi</strong>. Kalau tetap dilanjutkan, nilainya memakai soal umum itu.</p></div>`,
+      btn('Cek lagi', "EU.liveAct('open')") + btn('Lanjut pakai soal umum', "EU.liveAct('open', true)", 'alt')];
     if (r.phase === 'lobby') {
       const today = EU.isNow(s) && s.status === 'Terjadwal';
       return [`<div class="lv-in"><div class="lv-lobby">
@@ -118,10 +121,10 @@
   EU.liveCheck = () => { if (G) { G.since = Date.now(); poll(G); } };
 
   // ---- tindakan
-  EU.liveAct = async (act) => {
+  EU.liveAct = async (act, sure) => {
     const g = G; if (!g || g.busy || Date.now() - (g.acted || 0) < 600) return; if (act === 'cancel' && g.r.phase !== 'lobby' && !confirm('Batalkan ronde ini? Semua jawaban di ronde ini tidak dinilai.')) return;
     g.busy = true; g.n++; clearTimeout(g.timer);
-    try { const r = await EU.api('live-host', { sid: g.sid, act, round: g.r.round, qi: g.r.phase === 'lobby' ? -1 : g.r.qi }); if (G === g) { g.n++; if (act === 'cancel') { EU.closeLive(); EU.toast('Post-test dibatalkan.', 'info'); } else apply(r); } }
+    try { const r = await EU.api('live-host', { sid: g.sid, act, check: act === 'open' && !sure, round: g.r.round, qi: g.r.phase === 'lobby' ? -1 : g.r.qi }); if (G === g) { g.n++; if (act === 'cancel') { EU.closeLive(); EU.toast('Post-test dibatalkan.', 'info'); } else apply(r); } }
     catch (e) { EU.toast(e.message, 'warning'); if (G === g) poll(g); } finally { g.busy = false; g.acted = Date.now(); }
   };
   EU.livePick = (k) => {
@@ -140,7 +143,7 @@
   let opening = false;
   const once = (fn) => async (sid) => { if (opening) return; opening = true; try { await fn(sid); } catch (e) { EU.toast(e.message, 'error'); } finally { opening = false; } };
   EU.openLive = once((sid) => openLive(sid));
-  EU.hostLive = once(async (sid) => { await Store.idle(); let r = await EU.api('live?sid=' + encodeURIComponent(sid)); if (r.phase === 'none') r = await EU.api('live-host', { sid, act: 'open' }); await openLive(sid, r); });
+  EU.hostLive = once(async (sid) => { await Store.idle(); let r = await EU.api('live?sid=' + encodeURIComponent(sid)); if (r.phase === 'none') r = await EU.api('live-host', { sid, act: 'open', check: true }); await openLive(sid, r); });
   EU.canHost = (s) => isHost() && s.outletId === EU.state.outletId && s.status !== 'Terverifikasi' && s.date <= EU.today();
   // Hadir tapi belum punya nilai. Store Trainer yang ikut terdaftar tidak mengerjakan post-test.
   EU.needsTest = (s) => EU.attOfSession(s.id).filter((a) => a.status === 'Hadir' && a.score == null && !EU.trainerIds(EU.outlet(s.outletId)).includes(a.staffId));

@@ -26,11 +26,12 @@ export const build = async (db, s) => {
   const all = (await queryDocs(db, `coll = 'quiz' AND COALESCE(json_extract(data, '$.aktif'), 1) <> 0 AND (json_extract(data, '$.kategori') = ? OR json_extract(data, '$.materiId') IN (SELECT value FROM json_each(?)))`, s.category, JSON.stringify(mats)))
     .map((r) => ({ m: r.d.materiId || null, topik: String(r.d.topik || '').toLowerCase(), x: norm(r.d) })).filter((r) => r.x);
   const own = all.filter((r) => mats.includes(r.m)), rest = all.filter((r) => !mats.includes(r.m)), free = rest.filter((r) => !r.m);
-  if (own.length >= OWN) return draw(own);
+  const tag = (list) => Object.assign(list, { thin: mats.length > 0 && own.length < OWN, own: own.length }); // thin: soal materinya belum cukup, sebagian besar dari soal umum
+  if (own.length >= OWN) return tag(draw(own));
   const bank = own.length || free.length ? free : rest; // soal milik materi lain hanya dipakai kalau tidak ada pilihan lain
   need(own.length + bank.length, 'Belum ada soal untuk kategori training ini. Minta Master Trainer mengisi Bank Soal. Training tetap bisa diselesaikan tanpa post-test.');
   const t = String(s.title || '').toLowerCase(), topical = bank.filter((r) => r.topik && (t.includes(r.topik) || r.topik.includes(t)));
-  return [...own.map((r) => r.x), ...draw(topical.length >= 5 ? topical : bank)].slice(0, COUNT);
+  return tag([...own.map((r) => r.x), ...draw(topical.length >= 5 ? topical : bank)].slice(0, COUNT));
 };
 
 // Absen crew: kehadiran baru tercatat bersama selfie-nya. step 'cek' hanya memeriksa kodenya sebelum kamera dibuka.

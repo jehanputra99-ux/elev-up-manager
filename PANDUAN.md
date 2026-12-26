@@ -66,6 +66,8 @@ Setelah materi baru diterbitkan, aplikasi membaca isinya dan membuat sampai 20 s
 - Tidak bisa dibaca: PDF berisi gambar atau hasil scan, dan materi berupa tautan.
 - Memakai Workers AI dari Cloudflare, gratis 10.000 unit per hari, kira-kira 5 materi. Kalau habis, coba lagi setelah jam 07.00 WIB. Isi materi dikirim ke layanan AI itu.
 
+Kalau soal materinya kurang dari 5 saat trainer menekan **Mulai Post-Test**, muncul peringatan **Soal untuk materi ini belum siap**. Trainer bisa menunggu lalu menekan **Cek lagi**, atau lanjut memakai soal umum kategorinya.
+
 ### Materi tampil di HP crew
 
 - Store Trainer menekan **Mulai Presentasi** di sesi hari ini. Tanda **Tampil di HP crew** muncul di atas layarnya.
