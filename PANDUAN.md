@@ -59,7 +59,7 @@ Menu Store Trainer hanya lima: *Beranda*, *Jadwal Training*, *Materi Training*, 
 
 ### Soal post-test otomatis
 
-Setelah materi baru diterbitkan, aplikasi membaca isinya dan membuat sampai 20 soal pilihan ganda. Kuncinya diperiksa ulang oleh AI. Kalau hasilnya berbeda, soalnya diberi tanda oranye dan tidak ikut dipakai sampai kamu menekan **Kunci sudah benar**. Soal **baru dipakai setelah Master Trainer menekan Pakai soal ini**; yang kurang cocok bisa diubah atau dihapus.
+Setelah materi baru diterbitkan, aplikasi membaca isinya dan membuat sampai 20 soal pilihan ganda. Kuncinya diperiksa ulang oleh AI. Kalau hasilnya berbeda, atau jawabannya mudah ditebak, soalnya diberi tanda oranye dan tidak ikut dipakai sampai kamu menekan **Tetap pakai**. Soal **baru dipakai setelah Master Trainer menekan Pakai soal ini**; yang kurang cocok bisa diubah atau dihapus.
 
 - Materi lama: *Materi Training*, tekan **Belum punya soal. Buat otomatis**.
 - File materi diganti: soal lama tetap dipakai sampai kamu membuat soal baru dan memilih **Ganti soal lama**.
