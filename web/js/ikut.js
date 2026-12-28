@@ -69,8 +69,8 @@
   function draw() {
     const f = F; if (!f) return; const r = f.r, on = r && r.live && !f.idle, total = on && f.m.type === 'slide' ? f.m.slides.length : on && f.doc ? f.doc.numPages : 0;
     f.el.innerHTML = `<div class="pz pz-crew"><div class="pz-bar"><div class="t">${esc(on ? f.m.title : (r && r.title) || 'Materi Training')}</div><div class="r">${total ? `<span>${Math.min(total, r.idx + 1)} / ${total}</span>` : ''}<button type="button" class="pz-btn" onclick="EU.closeShow()">Tutup</button></div></div>
-      ${f.off ? '<div class="pz-off" role="alert">Koneksi terputus, mencoba lagi…</div>' : ''}<div class="pz-stage"><div class="pz-inner" aria-live="polite">${body(f)}</div></div>${on ? '<div class="pz-foot"><span style="margin:auto;font-size:12px;opacity:.85">Mengikuti layar trainer</span></div>' : ''}</div>`;
-    EU.hydrateFiles(f.el, f.sid); if (on && f.m.type === 'pdf') page(f);
+      ${f.off ? '<div class="pz-off" role="alert">Koneksi terputus, mencoba lagi…</div>' : ''}<div class="pz-stage${on && f.m.type === 'slide' && EU.hasArt(f.m.slides[Math.min(total - 1, r.idx)]) ? ' art' : ''}"><div class="pz-inner" aria-live="polite">${body(f)}</div></div>${on ? '<div class="pz-foot"><span style="margin:auto;font-size:12px;opacity:.85">Mengikuti layar trainer</span></div>' : ''}</div>`;
+    EU.hydrateFiles(f.el, f.sid); EU.fitArt(f.el); if (on && f.m.type === 'pdf') page(f);
   }
-  window.addEventListener('resize', () => { if (F && F.doc && F.r && F.r.live) page(F); });
+  window.addEventListener('resize', () => { if (F) EU.fitArt(F.el); if (F && F.doc && F.r && F.r.live) page(F); });
 })();

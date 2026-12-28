@@ -12,6 +12,8 @@
   },
   "devDependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/gelasio": "^5.3.1",
+    "@fontsource-variable/lexend": "^5.3.1",
     "@fontsource-variable/lora": "^5.3.1",
     "chart.js": "^4.4.1",
     "jspdf": "^4.2.1",

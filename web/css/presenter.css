@@ -1,6 +1,6 @@
 /* Elev-Up Manager — presenter (materi). Mandiri dari Tailwind. */
-.pz{height:100%;display:flex;flex-direction:column;background-color:#0076F9;background-image:var(--pat-white);background-size:var(--pat-white-size);color:#fff;font-family:Satoshi,'DM Sans',system-ui,sans-serif;user-select:none}
-.pz-bar{background:#003A8D;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px}
+.pz{height:100%;display:flex;flex-direction:column;background:#191919;color:#fff;font-family:Satoshi,'DM Sans',system-ui,sans-serif;user-select:none}
+.pz-bar{background:#191919;border-bottom:1px solid #333;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px}
 .pz-bar .t{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:48%}
 .pz-bar .r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .pz-btn{border:0;border-radius:999px;padding:6px 14px;font:700 12px Satoshi,'DM Sans',system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.16);cursor:pointer}
@@ -17,34 +17,69 @@
 .pz-slide[data-tier="2"]{--t:clamp(1.6rem,min(3.6vw,6.4vh),3.2rem);--b:clamp(1rem,min(2vw,3.6vh),1.9rem)}
 .pz-slide[data-tier="3"]{--t:clamp(1.5rem,min(3.1vw,5.6vh),2.7rem);--b:clamp(.95rem,min(1.65vw,3.1vh),1.55rem)}
 .pz-slide[data-tier="4"]{--t:clamp(1.4rem,min(2.7vw,5vh),2.3rem);--b:clamp(.9rem,min(1.4vw,2.7vh),1.3rem)}
-.pz-title{font-size:var(--t);font-weight:800;line-height:1.15;margin:0 0 clamp(14px,3vh,30px);padding-left:.5em;border-left:.14em solid #fff;text-wrap:balance}
+.pz-slide{background:#FAF7F2;color:#191919;border-radius:6px;padding:clamp(22px,5vw,72px);min-height:min(56vw,74vh)}
+.pz-title{font-size:var(--t);font-weight:800;line-height:1.12;letter-spacing:-.02em;margin:0 0 clamp(14px,3vh,30px);text-wrap:balance}
 .pz-list{list-style:none;margin:0 0 1em;padding:0;display:grid;gap:.5em;font-size:var(--b);line-height:1.3}
 .pz-slide[data-tier="4"] .pz-list.many{grid-template-columns:1fr 1fr;column-gap:3em}
 .pz-list li{display:flex;gap:.6em}
-.pz-list li::before{content:"";flex:none;width:.42em;height:.42em;border-radius:50%;background:#fff;margin-top:.5em}
+.pz-list li::before{content:"";flex:none;width:.42em;height:.42em;border-radius:50%;background:#0076F9;margin-top:.5em}
 .pz-sub{font-size:calc(var(--b)*.82);opacity:.88;line-height:1.4;margin:0 0 .8em}
 .pz-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:clamp(10px,1.6vw,20px);margin:0 0 1em;font-size:var(--b)}
-.pz-card{background:#0059BA;border:1px solid rgba(255,255,255,.25);border-radius:1em;padding:.9em 1.1em}
-.pz-num{display:inline-flex;align-items:center;justify-content:center;width:1.9em;height:1.9em;border-radius:50%;background:#fff;color:#0076F9;font-weight:800;font-size:.8em;margin-bottom:.45em}
+.pz-card{background:#0076F9;color:#fff;border-radius:.35em;padding:.9em 1.1em}
+.pz-card:nth-child(5n+2){background:#F47920;color:#191919}
+.pz-card:nth-child(5n+3){background:#EFB918;color:#191919}
+.pz-card:nth-child(5n+4){background:#CA3625}
+.pz-card:nth-child(5n){background:#2F8A50}
+.pz-num{display:block;font-weight:800;font-size:2em;line-height:1;margin-bottom:.35em}
 .pz-card h3{margin:0;font-size:1.05em;font-weight:700;line-height:1.25}
 .pz-card p{margin:.35em 0 0;font-size:.78em;line-height:1.4;opacity:.9}
 .pz-img{display:flex;align-items:center;justify-content:center}
-.pz-img img{max-width:100%;max-height:60vh;border-radius:18px;background:rgba(255,255,255,.06);object-fit:contain}
+.pz-img img{max-width:100%;max-height:60vh;border-radius:6px;object-fit:contain}
 .pz-center{text-align:center;max-width:620px;margin:0 auto}
 .pz-center h2{font-size:2rem;font-weight:800;margin:0 0 12px}
 .pz-center a{display:inline-block;margin:6px;padding:12px 26px;border-radius:999px;background:#fff;color:#0076F9;font-weight:700;text-decoration:none}
 .pz-center a.alt{background:rgba(255,255,255,.16);color:#fff}
 .pz-notes{background:#fff;color:#191919;padding:12px 24px;font-size:14px;max-height:30vh;overflow:auto;line-height:1.5}
 .pz-notes b{display:block;font-size:10px;text-transform:uppercase;color:#CA3625;margin-bottom:4px}
-.pz-foot{background:#003A8D;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pz-foot{background:#191919;border-top:1px solid #333;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .pz-dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:50%}
 .pz-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25)}
 .pz-dots i.seen{background:rgba(255,255,255,.7)}
 .pz-dots i.cur{background:#fff}
 .pz canvas{max-width:100%;max-height:100%;background:#fff;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+/* ---- slide dengan tata letak asli: memenuhi layar seperti presentasi Google */
+.pz .pz-stage.art{padding:0;overflow:hidden}
+.pz .pz-stage.art .pz-inner{max-width:none;width:auto}
+.sl{position:relative;overflow:hidden;margin:auto}
+.sl-in{position:absolute;left:0;top:0;width:1000px;overflow:hidden;transform-origin:0 0;-webkit-text-size-adjust:none;text-size-adjust:none}
+.sl-e{position:absolute;box-sizing:border-box}
+.sl-e>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sl-i{position:absolute;inset:0;overflow:hidden}
+.sl-i img{position:absolute;max-width:none}
+.sl-t{position:absolute;inset:0;box-sizing:border-box;display:flex;flex-direction:column;white-space:pre-wrap;overflow-wrap:break-word}
+.sl p{margin:0}
+.sl-b{border-collapse:collapse;table-layout:fixed;white-space:pre-wrap}
+.pz-read{display:none}
+.pz.idle{cursor:none}
+.pz.idle .pz-bar,.pz.idle .pz-foot{display:none}
+@media (orientation:portrait) and (max-width:700px){
+  .pz .pz-stage.art{overflow:auto;display:block}
+  .pz-read{display:block;padding:18px 18px 28px;font-size:16px;line-height:1.5}
+  .pz-read h2{font-size:20px;font-weight:800;line-height:1.25;margin:0 0 10px}
+  .pz-read p{margin:0 0 8px}
+}
 @media (max-width:900px){.pz-slide.has-img{grid-template-columns:1fr}.pz-stage{padding:16px}}
 /* layar crew yang mengikuti trainer: HP tegak */
 .pz-crew .pz-stage{padding:16px}
 .pz-crew .pz-bar .t{max-width:62%}
 .pz-crew .pz-slide[data-tier="4"] .pz-list.many{grid-template-columns:1fr}
 .pz-off{background:#CA3625;color:#fff;text-align:center;font-size:12px;font-weight:700;padding:6px}
+/* HP: bilah tombol diringkas supaya slide dapat ruang paling banyak */
+@media (max-width:700px),(max-height:500px){
+  .pz-kbd,.pz-dots{display:none}
+  .pz-bar,.pz-foot{padding:6px 12px}
+  .pz-bar .r{gap:8px}
+  .pz-btn{padding:7px 12px}
+  .pz-btn.big{padding:9px 16px;white-space:nowrap}
+}
+@media (max-width:700px){.pz-full{display:none}.pz-bar .t{max-width:100%}.pz-crew .pz-bar .t{max-width:62%}}

@@ -62,11 +62,11 @@
   EU.editMateri = (id) => {
     const m = Store.get('materi', id); if (!m) return;
     EU.ui.draft = JSON.parse(JSON.stringify(m));
-    EU.ui.draft.slides = (m.slides && m.slides.length ? m.slides : [{ title: '', bullets: [], notes: '' }]).map((s) => ({ title: s.title || '', bulletsText: (s.bullets || []).join('\n'), notes: s.notes || '', imageId: s.imageId || null }));
+    EU.ui.draft.slides = (m.slides && m.slides.length ? m.slides : [{ title: '', bullets: [], notes: '' }]).map((s) => ({ title: s.title || '', bulletsText: (s.bullets || []).join('\n'), notes: s.notes || '', imageId: s.imageId || null, art: s.art || null }));
     EU.ui.draftSlide = 0; EU.ui.matAdv = m.type === 'link'; EU.ui.matBusy = ''; EU.go('materi_edit');
   };
   EU.dField = (k, v, rerender) => { if (!EU.ui.draft) return; EU.ui.draft[k] = v; if (rerender) EU.render(); };
-  EU.sField = (k, v) => { const d = EU.ui.draft; if (d) d.slides[EU.ui.draftSlide][k] = v; };
+  EU.sField = (k, v) => { const d = EU.ui.draft; const s = d && d.slides[EU.ui.draftSlide]; if (!s) return; s[k] = v; if (k !== 'notes' && s.art) { s.art = null; const el = EU.$('art-note'); if (el) el.textContent = 'Slide ini sekarang memakai tampilan bawaan aplikasi, karena isinya kamu ubah.'; } };
   EU.selSlide = (i) => { EU.ui.draftSlide = i; EU.render(); };
   EU.addSlide = () => { const d = EU.ui.draft; d.slides.push({ title: '', bulletsText: '', notes: '', imageId: null }); EU.ui.draftSlide = d.slides.length - 1; EU.render(); };
   EU.delSlide = (i) => { const d = EU.ui.draft; if (d.slides.length <= 1) return EU.toast('Minimal 1 slide.', 'warning'); d.slides.splice(i, 1); EU.ui.draftSlide = Math.min(EU.ui.draftSlide, d.slides.length - 1); EU.render(); };
@@ -77,7 +77,7 @@
     const f = input.files && input.files[0], slide = EU.ui.draft && EU.ui.draft.slides[EU.ui.draftSlide]; if (!f || !slide) return;
     if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) return EU.toast('Gambar harus PNG, JPG, WEBP atau GIF.', 'warning');
     if (f.size > 8 * 1024 * 1024) return EU.toast('Gambar maksimal 8 MB.', 'warning');
-    try { EU.toast('Mengunggah gambar…', 'info'); const r = await EU.uploadFile(f); slide.imageId = r.id; EU.render(); } // slide asal, walau pengguna sudah pindah slide
+    try { EU.toast('Mengunggah gambar…', 'info'); const r = await EU.uploadFile(f); slide.imageId = r.id; slide.art = null; EU.render(); } // slide asal, walau pengguna sudah pindah slide
     catch (e) { EU.toast('Upload gagal: ' + ((e && e.message) || e), 'error'); }
   };
   EU.uploadPdf = async (input) => {
@@ -103,7 +103,7 @@
         Object.assign(d, { type: 'pdf', pdfId: r.id, pdfName: f.name, pages });
       } else {
         const r = await readPptx(f, busy); if (!here()) return;
-        Object.assign(d, { type: 'slide', slides: r.slides }); EU.ui.draftSlide = 0; if (r.skipped) EU.toast(`${r.skipped} gambar tidak bisa dibaca dan dilewati.`, 'warning');
+        Object.assign(d, { type: 'slide', slides: r.slides }); EU.ui.draftSlide = 0; EU.ui.matMiss = r.skipped; if (r.skipped) EU.toast(`${r.skipped} bagian slide tidak bisa dibaca dan dilewati.`, 'warning');
       }
       // materi yang sudah pernah disimpan tidak berganti nama, supaya soal dan jadwalnya tetap cocok
       if (!Store.get('materi', d.id)) d.title = f.name.replace(/\.(pdf|pptx)$/i, '').replace(/_+/g, ' ').trim();
@@ -116,7 +116,7 @@
     return `<div class="max-w-2xl"><div class="${card} p-5" ondragover="event.preventDefault()" ondrop="event.preventDefault(); EU.uploadMateri(event.dataTransfer.files[0])">
       ${busy ? `<div class="py-12 text-center text-sm font-bold text-bkBlue" role="status" id="mat-busy">${esc(busy)}</div>`
         : ok ? `<div class="flex items-start justify-between gap-3"><div class="min-w-0"><div class="text-base font-bold break-words">${esc(d.title)}</div><div class="text-xs text-slate-500 mt-1">${n} • siap ditampilkan</div></div>${pick('shrink-0 px-4 py-2 rounded-full border border-slate-300 bg-white text-xs font-semibold', 'Ganti file')}</div>
-          ${d.type === 'slide' ? '<p class="text-[11px] text-slate-500 mt-3">Dari PowerPoint yang diambil hanya teks dan gambar utamanya. Kalau mau tampilannya sama persis dengan file aslinya, upload versi PDF.</p>' : ''}
+          ${d.type === 'slide' ? `<p class="text-[11px] text-slate-500 mt-3">${d.slides.some(EU.hasArt) ? 'Warna, kotak, huruf, dan gambar mengikuti file aslinya. Animasi dan grafik tidak ikut.' + (EU.ui.matMiss ? ` <b class="text-bkRed">${EU.ui.matMiss} bagian tidak terbaca.</b>` : '') + ' Cek dulu lewat Lihat Preview. Kalau ada yang bergeser, upload versi PDF.' : 'Materi ini diupload sebelum tampilan asli didukung, jadi hanya teksnya yang tersimpan. Tekan <b>Ganti file</b> dan pilih file yang sama supaya tampilannya mengikuti slide aslinya. Soal post-test-nya tetap dipakai.'}</p>` : ''}
           <div class="mt-4 text-xs sm:w-1/2">${EU.field('Kategori training', `<select onchange="EU.dField('category',this.value)" class="${EU.inputCls}">${EU.options(EU.catOpts(), d.category)}</select>`)}</div>`
         : pick('block rounded-2xl border-2 border-dashed border-slate-300 hover:border-bkBlue bg-slate-50 px-5 py-12 text-center', '<span class="block text-sm font-bold text-bkBlue">Pilih file materi</span><span class="block text-xs text-slate-500 mt-1.5">PDF (paling rapi, maksimal 20 MB) atau PowerPoint .pptx</span><span class="block text-xs text-slate-500 mt-1">Dari Google Slides: File, Unduh, Dokumen PDF.</span>')}</div>
       <div class="flex flex-wrap items-center gap-2 mt-4">${ok && !busy ? `${EU.btn('Lihat Preview', 'EU.previewDraft()', 'bg-slate-700 text-white hover:bg-slate-900')}${EU.btn(live ? 'Terbitkan Versi Baru' : 'Terbitkan', "EU.saveMateri('Published')", 'bg-emerald-600 text-white hover:bg-emerald-700')}${EU.btn(live ? 'Tarik jadi Draft' : 'Simpan Draft', "EU.saveMateri('Draft')", 'bg-white border border-slate-300 hover:bg-slate-50')}` : ''}${EU.btn('Batal', 'EU.cancelDraft()', 'bg-slate-200 hover:bg-slate-300')}
@@ -131,7 +131,7 @@
     const i = EU.ui.draftSlide, s = d.slides[i];
     const body = d.type === 'slide' ? `
       <div class="${card} p-4 mb-4 text-xs flex flex-wrap items-center gap-3"><div class="flex-1 min-w-[240px]"><div class="font-bold text-sm">Import dari PowerPoint (.pptx)</div>
-        <p class="text-slate-500 mt-0.5">Judul, poin teks, catatan pembicara, dan gambar utama tiap slide dibaca di browser kamu lalu jadi slide yang bisa diedit. Layout, grafik, tabel dan animasi tidak ikut — cek hasilnya. Google Slides: File → Unduh → Microsoft PowerPoint (.pptx), lalu import di sini.</p></div>
+        <p class="text-slate-500 mt-0.5">Judul, poin teks, catatan pembicara, dan tampilan tiap slide dibaca di browser kamu. Grafik dan animasi tidak ikut, jadi cek hasilnya. Google Slides: File → Unduh → Microsoft PowerPoint (.pptx), lalu import di sini.</p></div>
         <input type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" onchange="EU.importPptx(this)"></div>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-4 ${card} p-4"><div class="flex items-center justify-between mb-2"><h3 class="text-sm font-bold">Slide (${d.slides.length})</h3><button onclick="EU.addSlide()" class="text-xs font-semibold text-bkBlue hover:underline">+ Tambah</button></div>
@@ -139,7 +139,7 @@
             <button onclick="EU.selSlide(${k})" class="flex-1 text-left px-3 py-2 text-xs truncate"><span class="font-bold text-bkBlue mr-1">${k + 1}.</span>${esc(x.title || '(tanpa judul)')}</button>
             <button onclick="EU.moveSlide(${k},-1)" class="px-1.5 text-slate-400 hover:text-bkBlue" title="Naik">▲</button><button onclick="EU.moveSlide(${k},1)" class="px-1.5 text-slate-400 hover:text-bkBlue" title="Turun">▼</button><button onclick="EU.delSlide(${k})" class="px-2 text-slate-400 hover:text-bkRed" title="Hapus">✕</button></div>`).join('')}</div></div>
         <div class="lg:col-span-8 ${card} p-5 text-xs space-y-3">
-          <h3 class="text-sm font-bold">Slide ${i + 1}</h3>
+          <h3 class="text-sm font-bold">Slide ${i + 1}</h3>${EU.hasArt(s) ? '<p id="art-note" role="status" class="text-[11px] text-slate-500">Slide ini tampil seperti file aslinya. Kalau judul, poin, atau gambarnya diubah di sini, slide ini memakai tampilan bawaan aplikasi.</p>' : ''}
           ${EU.field('Judul slide', `<input value="${esc(s.title)}" oninput="EU.sField('title',this.value)" class="${EU.inputCls}" placeholder="Boleh dikosongkan">`)}
           ${EU.field('Poin materi (satu poin per baris; "1. Judul" = kartu bernomor, "> teks" = keterangan)', `<textarea rows="7" oninput="EU.sField('bulletsText',this.value)" class="${EU.inputCls}" placeholder="Poin 1&#10;Poin 2">${esc(s.bulletsText)}</textarea>`)}
           ${EU.field('Gambar (opsional)', `<div class="flex items-center gap-3">${s.imageId ? `<img data-file="${esc(s.imageId)}" class="h-20 rounded-lg border border-slate-200 object-contain bg-slate-50" alt=""><button onclick="EU.sField('imageId',null); EU.render()" class="text-bkRed font-semibold hover:underline">Hapus gambar</button>` : ''}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="EU.uploadSlideImage(this)"></div>`)}
@@ -168,7 +168,7 @@
   const compile = (d) => {
     const out = { ...d };
     if (d.type !== 'pdf') { out.pdfId = null; out.pdfName = ''; delete out.pages; }
-    out.slides = d.type === 'slide' ? d.slides.map((s) => ({ title: s.title.trim(), bullets: s.bulletsText.split('\n').map((x) => x.trim()).filter(Boolean), notes: (s.notes || '').trim(), imageId: s.imageId || null })) : [];
+    out.slides = d.type === 'slide' ? d.slides.map((s) => ({ title: s.title.trim(), bullets: s.bulletsText.split('\n').map((x) => x.trim()).filter(Boolean), notes: (s.notes || '').trim(), imageId: s.imageId || null, ...(EU.hasArt(s) && { art: s.art }) })) : [];
     out.title = d.title.trim(); out.description = (d.description || '').trim();
     return out;
   };
@@ -191,7 +191,8 @@
     Store.put('materi', doc);
     EU.audit(status === 'Published' ? 'Materi diterbitkan' : 'Materi disimpan draft', doc.id, `${doc.title} v${doc.version}`);
     if (status === 'Published') EU.notify('role:store_trainer', 'Materi ' + (doc.version > 1 ? 'diperbarui' : 'baru') + ': ' + doc.title, `${doc.category} • v${doc.version}. Tersedia di menu Materi Training.`, 'materi');
-    const now = JSON.stringify([doc.type, doc.pdfId, doc.slides]), was = prev && JSON.stringify([prev.type, prev.pdfId || null, prev.slides || []]);
+    // hanya isinya yang dibandingkan: file yang sama diupload ulang demi tampilannya tidak membuat soal lama dianggap usang
+    const isi = (x) => JSON.stringify([x.type, x.pdfId || null, (x.slides || []).map((s) => [s.title, s.bullets, s.notes || ''])]), now = isi(doc), was = prev && isi(prev);
     EU.ui.lastCat = doc.category; EU.ui.draft = null; EU.toast(status === 'Published' ? 'Materi diterbitkan.' : 'Draft disimpan.');
     if (status !== 'Published' || !EU.soalSetelahTerbit(doc, !!prev && now !== was)) EU.go('materi');
   };
@@ -262,7 +263,7 @@
         const nd = parseXml(await zip.file(nrel.target).async('string'));
         notes = [...nd.getElementsByTagName('p:sp')].filter((sp) => phOf(sp) === 'body').map((sp) => paras(sp).join('\n')).join('\n').trim();
       }
-      slides.push({ title, bullets: body, size, notes, images });
+      slides.push({ title, bullets: body, size, notes, images, path: rel.target });
     }
     // nomor halaman yang diketik sebagai teks biasa ("1", "02", "3 / 19") bukan isi materi
     const isNo = (t, k) => { const m = /^(\d{1,3})(?:\s*(?:\/|dari|of)\s*\d{1,3})?$/i.exec(t); return !!m && +m[1] === k + 1; };
@@ -292,19 +293,21 @@
     const count = {}; slides.forEach((s) => s.images.forEach((p) => { count[p] = (count[p] || 0) + 1; }));
     const isTpl = (p) => slides.length > 3 && count[p] > slides.length / 2;
     slides.forEach((s) => { s.imagePath = s.images.find((p) => !isTpl(p)) || null; });
-    const cache = {}, withImg = slides.filter((s) => s.imagePath).length; let skipped = 0, done = 0;
+    const cache = {}; let skipped = 0, done = 0, total = 0;
+    // tiap gambar diunggah sekali walau dipakai di banyak slide
+    const put = (p) => (cache[p] = cache[p] || (async () => {
+      const type = MIME[p.split('.').pop().toLowerCase()], z = type && zip.file(p); if (!z) return null;
+      const bytes = await z.async('uint8array'); if (bytes.length > 8 * 1024 * 1024) return null;
+      say(`Mengunggah gambar ${++done}…`); return (await EU.uploadFile(new Blob([bytes], { type }))).id;
+    })());
+    const read = await EU.artReader(zip, { xml: parseXml, rels: relsOf, put });
     for (const s of slides) {
-      s.imageId = null;
-      if (!s.imagePath) continue;
-      if (cache[s.imagePath]) { s.imageId = cache[s.imagePath]; continue; }
-      try {
-        const bytes = await zip.file(s.imagePath).async('uint8array');
-        if (bytes.length < 2048 || bytes.length > 8 * 1024 * 1024) { skipped++; continue; }
-        const r = await EU.uploadFile(new Blob([bytes], { type: MIME[s.imagePath.split('.').pop().toLowerCase()] })); cache[s.imagePath] = r.id; s.imageId = r.id;
-        say(`Mengunggah gambar ${++done} dari ${withImg}…`);
-      } catch (e) { skipped++; }
+      s.imageId = null; s.art = null; say(`Membaca slide ${slides.indexOf(s) + 1} dari ${slides.length}…`);
+      const r = await read(s.path).catch((e) => { if (e && (e.offline || e.status)) throw e; return null; }); // tata letak yang aneh: slide itu memakai tampilan bawaan
+      if (r) { s.art = EU.hasArt(r) ? r.art : null; skipped += r.miss; total += s.art ? JSON.stringify(s.art).length : 0; if (total > 9e5) s.art = null; } else skipped++;
+      if (s.imagePath) s.imageId = await put(s.imagePath);
     }
-    return { skipped, slides: slides.map((s) => ({ title: s.title, bulletsText: s.bullets.join('\n'), notes: s.notes, imageId: s.imageId })) };
+    return { skipped, slides: slides.map((s) => ({ title: s.title, bulletsText: s.bullets.join('\n'), notes: s.notes, imageId: s.imageId, art: s.art })) };
   };
   // Dari halaman Ubah detail: slide PowerPoint ditambahkan ke yang sudah ada
   EU.importPptx = async (input) => {
@@ -316,7 +319,7 @@
       const r = await readPptx(f, () => {}); if (EU.ui.draft !== d) return EU.toast('Import dibatalkan karena editor sudah ditutup.', 'info');
       const blank = !filled(d); EU.ui.draftSlide = blank ? 0 : d.slides.length; d.slides = blank ? r.slides : d.slides.concat(r.slides);
       if (!d.title.trim()) d.title = f.name.replace(/\.pptx$/i, '').replace(/_+/g, ' ');
-      EU.render(); EU.toast(`${r.slides.length} slide diimport.${r.skipped ? ' ' + r.skipped + ' gambar dilewati.' : ''}`, r.skipped ? 'warning' : 'success');
+      EU.render(); EU.toast(`${r.slides.length} slide diimport.${r.skipped ? ' ' + r.skipped + ' bagian dilewati.' : ''}`, r.skipped ? 'warning' : 'success');
     } catch (e) { EU.toast('Import gagal: ' + ((e && e.message) || e), 'error'); }
   };
 
@@ -381,8 +384,11 @@
     });
     return items;
   };
+  // Slide dengan tata letak asli. Di HP tegak slide jadi kecil, jadi tulisannya diulang lebih besar di bawahnya.
+  const artBody = (s) => { const t = parseItems(s.bullets).map((i) => (i.type === 'card' ? `<p><b>${esc(i.n)}. ${esc(i.head)}</b>${i.desc.map((d) => '<br>' + esc(d)).join('')}</p>` : `<p>${esc(i.text)}</p>`)).join(''); return `${EU.artHtml(s.art)}<div class="pz-read">${s.title ? `<h2>${esc(s.title)}</h2>` : ''}${t}</div>`; };
   EU.parseItems = parseItems; EU.slideBody = (m, s) => slideBody(m, s);
   function slideBody(m, s) {
+    if (EU.hasArt(s)) return artBody(s);
     const items = parseItems(s.bullets);
     const chars = EU.sum(items, (i) => (i.text || i.head || '').length + (i.desc ? i.desc.join('').length : 0));
     const units = EU.sum(items, (i) => (i.type === 'card' ? 2.4 + i.desc.length * 0.4 : 1));
@@ -421,13 +427,13 @@
     root.innerHTML = `<div class="pz">
       <div class="pz-bar"><div class="t">${esc(m.title)}${P.preview ? ' <span style="font-weight:400;opacity:.7">• PREVIEW</span>' : ''}</div>
         <div class="r"><span id="pz-cast" role="status" style="font-weight:700">${castText(P)}</span><span style="opacity:.8">${P.idx + 1} / ${P.total}</span><span id="pz-timer" style="font-family:monospace">${EU.pad(Math.floor(secs / 60))}:${EU.pad(secs % 60)}</span>
-          <button class="pz-btn ${P.notes ? 'on' : ''}" onclick="EU.pzNotes()">Catatan (N)</button><button class="pz-btn" onclick="EU.pzFull()">Layar penuh</button>${P.preview && EU.ui.draft ? '<button class="pz-btn go" onclick="EU.closePresenter(); EU.saveMateri(\'Published\')">Terbitkan</button>' : ''}<button class="pz-btn red" onclick="EU.closePresenter()">${P.preview ? 'Kembali' : 'Keluar (Esc)'}</button></div></div>
-      <div class="pz-stage" id="pz-body"><div class="pz-inner">${body}</div></div>
+          <button class="pz-btn ${P.notes ? 'on' : ''}" onclick="EU.pzNotes()">Catatan<span class="pz-kbd"> (N)</span></button><button class="pz-btn pz-full" onclick="EU.pzFull()">Layar penuh</button>${P.preview && EU.ui.draft ? '<button class="pz-btn go" onclick="EU.closePresenter(); EU.saveMateri(\'Published\')">Terbitkan</button>' : ''}<button class="pz-btn red" onclick="EU.closePresenter()">${P.preview ? 'Kembali' : 'Keluar<span class="pz-kbd"> (Esc)</span>'}</button></div></div>
+      <div class="pz-stage${m.type === 'slide' && EU.hasArt(m.slides[P.idx]) ? ' art' : ''}" id="pz-body"><div class="pz-inner">${body}</div></div>
       ${P.notes ? `<div class="pz-notes"><b>Catatan trainer — sembunyikan sebelum membagikan layar</b>${notes ? esc(notes).replace(/\n/g, '<br>') : '<span style="color:#A5A8AB">Tidak ada catatan untuk bagian ini.</span>'}</div>` : ''}
       <div class="pz-foot"><button class="pz-btn big" onclick="EU.pzGo(-1)" ${P.idx === 0 ? 'disabled' : ''}>← Sebelumnya</button>
-        <div class="pz-dots">${P.total <= 30 ? Array.from({ length: P.total }, (_, k) => `<i class="${k === P.idx ? 'cur' : P.viewed.has(k) ? 'seen' : ''}"></i>`).join('') : ''}</div>
+        <div class="pz-dots">${P.total <= 40 ? Array.from({ length: P.total }, (_, k) => `<i class="${k === P.idx ? 'cur' : P.viewed.has(k) ? 'seen' : ''}"></i>`).join('') : ''}</div>
         <button class="pz-btn big go" onclick="EU.pzGo(1)" ${P.idx >= P.total - 1 ? 'disabled' : ''}>Berikutnya →</button></div></div>`;
-    EU.hydrateFiles(root);
+    EU.hydrateFiles(root); EU.fitArt(root);
     if (m.type === 'pdf' && pdfDoc && !P.pdfErr) renderPdfPage();
   }
   async function renderPdfPage() {
@@ -442,6 +448,19 @@
       await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
     } catch (e) { if (P && c.isConnected) { P.pdfErr = true; drawPresenter(); } }
   }
+
+  // Seperti presentasi Google: klik slide untuk lanjut, geser di HP, dan bilah tombol menghilang saat layar penuh
+  const awake = () => { const el = EU.$('presenter').firstElementChild; if (!el) return; el.classList.remove('idle'); clearTimeout(awake.t); if (document.fullscreenElement) awake.t = setTimeout(() => { const x = EU.$('presenter').firstElementChild; if (x && document.fullscreenElement && !x.querySelector('.pz-bar:hover,.pz-foot:hover')) { x.classList.add('idle'); refit(); } }, 2500); refit(); };
+  const refit = () => { if (!P) return; EU.fitArt(EU.$('presenter')); };
+  let swipe = null;
+  addEventListener('DOMContentLoaded', () => {
+    const root = EU.$('presenter'); if (!root) return; const inStage = (e) => P && e.target.closest('#pz-body') && !e.target.closest('a,button');
+    root.addEventListener('mousemove', awake); root.addEventListener('touchstart', (e) => { awake(); swipe = inStage(e) && e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+    root.addEventListener('touchend', (e) => { if (!swipe) return; const t = e.changedTouches[0], dx = t.clientX - swipe[0], dy = t.clientY - swipe[1]; swipe = null; if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) EU.pzGo(dx < 0 ? 1 : -1); }, { passive: true });
+    root.addEventListener('click', (e) => { if (inStage(e) && (e.pointerType || 'mouse') === 'mouse' && P.m.type !== 'link') EU.pzGo(1); });
+  });
+  document.addEventListener('fullscreenchange', () => { if (P) awake(); });
+  addEventListener('resize', () => { if (!P) return; refit(); if (P.m.type === 'pdf' && pdfDoc && !P.pdfErr) { clearTimeout(refit.t); refit.t = setTimeout(() => P && renderPdfPage(), 150); } });
 
   EU.closePresenter = () => {
     if (!P) return;

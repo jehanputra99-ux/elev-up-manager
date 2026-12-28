@@ -19,6 +19,9 @@ const photos = (v) => v == null || (Array.isArray(v) && v.length <= 10 && v.ever
 const passed = (v) => v == null || (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 200 && Object.entries(v).every(([k, x]) => isId(k) && date(x)));
 const list = (v, max, ok) => Array.isArray(v) && v.length <= max && v.every((x) => x && typeof x === 'object' && ok(x));
 
+// tata letak asli satu slide PowerPoint; warna dan ukurannya diperiksa lagi saat ditampilkan (web/js/slide.js)
+const art = (v) => v == null || (typeof v === 'object' && !Array.isArray(v) && num(v.h, 100, 5000) && list(v.e, 400, (x) => x.i == null || isId(x.i)));
+
 const SHAPE = {
   sessions: (d) => str(d.title) && d.title.trim().length >= 3 && CATS.includes(d.category) && isId(d.outletId) && date(d.date) && num(d.durationHours, 0.25, 24) && S_STATUS.includes(d.status) && ids(d.expected)
     && opt(d.batch, 40) && (d.startTime == null || (typeof d.startTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(d.startTime))) && opt(d.trainerName) && opt(d.trainerLevel, 20) && opt(d.code, 40) && opt(d.proof, 100) && opt(d.notes, 2000) && opt(d.materiId, 80) && (d.presentations == null || Array.isArray(d.presentations)) && opt(d.trainerId, 80) && photos(d.photos),
@@ -29,7 +32,7 @@ const SHAPE = {
   outlets: (d) => str(d.name) && d.name.trim() && str(d.areaId, 40) && d.areaId && (d.storeTrainerIds == null || ids(d.storeTrainerIds)),
   inbox: (d) => str(d.to, 100) && str(d.subject) && opt(d.body, 2000) && str(d.ts, 40) && (d.link == null || /^[a-z]{1,20}(\/[\w.-]{1,80})?$/.test(d.link)),
   audit: (d) => str(d.action) && opt(d.target) && opt(d.detail, 2000),
-  materi: (d) => str(d.title) && CATS.includes(d.category) && ['slide', 'pdf', 'link'].includes(d.type) && ['Published', 'Draft', 'Archived'].includes(d.status) && (d.slides == null || Array.isArray(d.slides)) && (!d.linkUrl || /^https:\/\//.test(d.linkUrl)),
+  materi: (d) => str(d.title) && CATS.includes(d.category) && ['slide', 'pdf', 'link'].includes(d.type) && ['Published', 'Draft', 'Archived'].includes(d.status) && (d.slides == null || (list(d.slides, 1000, (x) => art(x.art)))) && (!d.linkUrl || /^https:\/\//.test(d.linkUrl)),
   profiles: (d) => str(d.name) && d.name.trim() && opt(d.department, 100) && opt(d.position, 100) && opt(d.joined, 40) && opt(d.photoId, 80),
   // jobs: profil & skill tiap sabuk (kind belt) dan profil jabatan (kind role)
   jobs: (d) => str(d.name, 100) && d.name.trim() && typeof d.published === 'boolean' && (d.kind === 'belt'

@@ -55,7 +55,7 @@ Menu Store Trainer hanya lima: *Beranda*, *Jadwal Training*, *Materi Training*, 
 
 ### Upload materi
 
-*Materi Training → + Upload Materi*: pilih file PDF atau PowerPoint (.pptx), tekan **Lihat Preview**, lalu **Terbitkan**. Nama materi mengikuti nama file. PDF tampil sama persis dengan aslinya; dari PowerPoint hanya teks, catatan pembicara, dan gambar utama yang diambil. Kalau file materi yang sudah tersimpan diganti, namanya tetap, supaya soal post-test-nya masih cocok. Nama, durasi, isi slide, dan materi berupa tautan ada di **Ubah detail**.
+*Materi Training → + Upload Materi*: pilih file PDF atau PowerPoint (.pptx), tekan **Lihat Preview**, lalu **Terbitkan**. Nama materi mengikuti nama file. PDF tampil sama persis dengan aslinya. PowerPoint tampil mengikuti file aslinya (warna, kotak, huruf, gambar, tabel); grafik dan animasi tidak ikut. Materi PowerPoint yang diupload sebelum fitur ini hanya punya teksnya: buka **Edit**, tekan **Ganti file**, pilih file yang sama, lalu terbitkan lagi. Soalnya tetap dipakai. Kalau file materi yang sudah tersimpan diganti, namanya tetap, supaya soal post-test-nya masih cocok. Nama, durasi, isi slide, dan materi berupa tautan ada di **Ubah detail**.
 
 ### Soal post-test otomatis
 

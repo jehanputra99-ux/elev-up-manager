@@ -6,7 +6,7 @@ import { getDocs } from './db.js';
 // Paket gratis: maksimal 50 panggilan database per permintaan, jadi STEPS jangan lebih dari 40.
 const STEP = 2000, STEPS = 25, STALE = 4 * 36e5;
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
-const files = (d) => [d.pdfId, ...(d.slides || []).map((s) => s.imageId)].filter(Boolean);
+const files = (d) => [d.pdfId, ...(d.slides || []).flatMap((s) => [s.imageId, ...((s.art && s.art.e) || []).map((e) => e.i)])].filter(Boolean);
 
 // ---- trainer: {sid, mid, idx} setiap pindah bagian, {sid, off} saat presentasi ditutup
 export const cast = async (db, me, b) => {
@@ -40,7 +40,7 @@ export const follow = async (db, me, sid, n, have) => {
   const m = (await getDocs(db, [['materi', r.mid]])).get('materi/' + r.mid); if (!m || m.deleted) return { ...out, live: false };
   out.key = r.mid + ':' + m.seq;
   // catatan trainer tidak pernah ikut dikirim
-  if (have !== out.key) out.materi = { title: m.d.title, type: m.d.type, pdfId: m.d.pdfId || null, linkUrl: m.d.linkUrl || '', slides: (m.d.slides || []).map((x) => ({ title: x.title, bullets: x.bullets, imageId: x.imageId || null })) };
+  if (have !== out.key) out.materi = { title: m.d.title, type: m.d.type, pdfId: m.d.pdfId || null, linkUrl: m.d.linkUrl || '', slides: (m.d.slides || []).map((x) => ({ title: x.title, bullets: x.bullets, imageId: x.imageId || null, ...(x.art && { art: x.art }) })) };
   return out;
 };
 // Crew hanya bisa membuka gambar/PDF dari materi yang dibawakan di sesi yang ia hadiri
