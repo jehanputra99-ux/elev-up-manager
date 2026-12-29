@@ -98,6 +98,9 @@ export const MISI = [
   {id:'foto',n:'Foto 5 edelweiss, tanpa memetik',c:'foto',t:5,koin:30,h:{}},
   {id:'ikan',n:'Tangkap 3 ikan',c:'ikan',t:3,koin:30,h:{}},
   {id:'puncak1',n:'Capai puncak pertama',c:'puncak',t:1,koin:80,h:{kopi:2}},
+  {id:'album',n:'Ambil foto di puncak',c:'fotopuncak',t:1,koin:40,h:{}},
+  {id:'berbagi',n:'Beri barang ke teman 5 kali',c:'beri',t:5,koin:40,h:{salep:1}},
+  {id:'gotong',n:'Tolong teman yang pingsan',c:'tolong',t:1,koin:60,h:{salep:2}},
   {id:'puncak5',n:'Taklukkan lima gunung',c:'puncak',t:5,koin:400,h:{}},
 ];
 // Ikon kecil (SVG 24x24)

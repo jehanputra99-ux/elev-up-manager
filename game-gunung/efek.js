@@ -52,10 +52,13 @@ export const ren_px=Q=>Math.min(window.devicePixelRatio||1,Q.px);
 /* Penjaga kelancaran: ukur waktu tiap bingkai, lalu naik-turunkan resolusi dan kerapatan rumput sendiri. */
 export class Penjaga{
   constructor(ubah){ this.ubah=ubah;this.setel(); }
-  setel(){ this.t=[];this.tk=0;this.atap=0;this.tenang=0; }
+  setel(){ this.t=[];this.tk=0;this.atap=0;this.tenang=0;this.dulu=0;this.sia=0;this.patok=0; }
   // tingkat 0 = penuh. tiap tingkat lebih ringan dari sebelumnya
   static TK=[[1,1],[.9,.9],[.8,.75],[.7,.6],[.62,.45],[.55,.3]];
   catat(dt){ if(dt>.25)return; this.t.push(dt); if(this.t.length<50)return; const a=this.t.sort((x,y)=>x-y),med=a[25];this.t=[]; const M=Penjaga.TK.length-1;
-    if(med>1/50&&this.tk<M){ const lompat=med>1/28?2:1; if(this.tenang&&this.tenang<14)this.atap=Math.min(M,this.tk+1); this.tk=Math.min(M,this.tk+lompat);this.tenang=0;this.ubah(...Penjaga.TK[this.tk]); }
+    if(this.dulu){ // turun mutu tidak menambah laju: perangkat memang membatasi (misalnya hemat baterai 30 fps), jadi kembalikan ketajaman
+      if(med>this.dulu*.94&&med>1/45&&med<1/27){if(++this.sia>=2){this.patok=med;this.tk=0;this.sia=0;this.ubah(1,1);}}else this.sia=0; this.dulu=0; }
+    if(this.patok){ if(med>this.patok*1.18){this.patok=0;}else{this.fps=1/med;return;} }
+    if(med>1/50&&this.tk<M){ this.dulu=med; const lompat=med>1/28?2:1; if(this.tenang&&this.tenang<14)this.atap=Math.min(M,this.tk+1); this.tk=Math.min(M,this.tk+lompat);this.tenang=0;this.ubah(...Penjaga.TK[this.tk]); }
     else if(med<1/56){ if(++this.tenang>=10&&this.tk>this.atap){this.tk--;this.tenang=1;this.ubah(...Penjaga.TK[this.tk]);} } this.fps=1/med; }
 }

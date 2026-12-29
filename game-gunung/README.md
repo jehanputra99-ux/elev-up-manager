@@ -5,7 +5,8 @@ Game 3D mendaki dan bertahan hidup di enam gunung Indonesia, bisa sendiri atau b
 Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (MeshToonMaterial, gradasi 4 tingkat); garis tepi lewat `beriTepi()`; kabut memakai `scene.fog` (FogExp2). Semua gambar dibuat oleh kode, tidak ada aset dari game lain.
 
 - `data.js` gunung, barang, resep, tanaman, misi, bekal awal, dan tautan dukungan (ubah angka di sini)
-- `orang.js` enam tokoh dan cara jalannya, `bentuk.js` model 3D lain
+- `orang.js` enam tokoh, pilihan warna, dan cara jalannya, `bentuk.js` model 3D lain
+- `alam.js` ciri khas tiap gunung (kebun sayur, kebun teh, menara, anak gunung), satwa, dan tenda malam
 - `dunia.js` medan, jalur, hutan, langit, air, cuaca
 - `efek.js` garis tinta, cahaya, dan penjaga kelancaran, `partikel.js` bara, asap, debu, kunang-kunang
 - `mabar.js` sisi pemain untuk main bareng, `online/server.js` server tim (satu ruang per kode)
