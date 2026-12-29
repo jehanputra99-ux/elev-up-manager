@@ -74,24 +74,29 @@ function geoTokoh(T,v,ringan=false){ const kn=T.id+v+(ringan?'r':''); if(simpana
   const g=mergeGeometries(G); simpananGeo.set(kn,g); return g; }
 
 /* ---------- gerak ---------- */
-let botolGeo=null;
-const MODEL=V(),BT=V(),BQ=new THREE.Quaternion();
+let botolGeo=null, senterGeo=null, sorotGeo=null;
+// senter di tangan kiri: badan, kepala, kaca menyala, dan sorot tipis yang terlihat di udara malam
+const kacaMat=new THREE.MeshBasicMaterial({color:'#fff3cf'}), sorotMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{k:{value:0}},vertexShader:'varying float t,m;void main(){t=uv.y;vec4 p=modelViewMatrix*vec4(position,1.);m=abs(dot(normalize(normalMatrix*normal),normalize(-p.xyz)));gl_Position=projectionMatrix*p;}',fragmentShader:'varying float t,m;uniform float k;void main(){float a=(pow(t,3.)*.55+pow(t,14.)*.6)*smoothstep(.15,1.,m)*k;gl_FragColor=vec4(vec3(1.,.9,.68)*a,a);}'});
+function buatSenter(){ const g=new THREE.Group(),CY=(a,b,h,n=16)=>new THREE.CylinderGeometry(a,b,h,n); senterGeo??=new Rakit().t(CY(.019,.019,.15),'#e08a2c',0,0,.01,1,1,1,1.57).t(CY(.034,.021,.05),'#c23b2f',0,0,.105,1,1,1,1.57).t(CY(.036,.036,.014),'#3a3d42',0,0,.134,1,1,1,1.57).t(CY(.0205,.0205,.014),'#3a3d42',0,0,-.06,1,1,1,1.57).t(new THREE.SphereGeometry(.007,8,6),'#e5b850',0,.02,.045).jadi(); const b=new THREE.Mesh(senterGeo,matOrang),k=new THREE.Mesh(new THREE.CircleGeometry(.03,18),kacaMat);k.position.z=.143;b.castShadow=true; sorotGeo??=new THREE.CylinderGeometry(.03,2.3,8,28,1,true).rotateX(-Math.PI/2).translate(0,0,4.14).scale(1/1.45,1/1.45,1/1.45).translate(0,0,.045); const s=new THREE.Mesh(sorotGeo,sorotMat());s.renderOrder=6;s.frustumCulled=false;g.add(b,k,s);g.scale.setScalar(1.45);g.sorot=s;g.kaca=k;return g; }
+const SQ=new THREE.Quaternion(),SE=new THREE.Euler(),MODEL=V(),BT=V(),BQ=new THREE.Quaternion();
 export class Pendaki{
   constructor(tokoh='jaka',warna='000'){ this.g=new THREE.Group(); this.tulang=TL.map(([n,,p])=>{const b=new THREE.Bone();b.name=n;b.position.set(...p);return b;}); TL.forEach(([, i],k)=>i>=0&&this.tulang[i].add(this.tulang[k])); this.t=Object.fromEntries(TL.map(([n],i)=>[n,this.tulang[i]])); this.g.add(this.tulang[0]); this.g.updateMatrixWorld(true); this.kerangka=new THREE.Skeleton(this.tulang);
-    this.fase=Math.random();this.v=0;this.w=0;this.umur=Math.random()*20;this.yPg=0;this.tanah=[0,0];this.miring=0;this.condong=0;this.bel=0;this.yawL=null;this.kedip=2;this.lirik=[0,0,0];this.a={minum:0,ambil:0,lambai:0,duduk:0,lompat:0,makan:0,gaya:0,lemas:0};this.aksi=null;this.sisa=0;this.pantul=0;this.vp=0;
-    this.botol=new THREE.Mesh(botolGeo??=new Rakit().t(new THREE.CylinderGeometry(.034,.034,.13,16),'#5fb0c4',0,-.09,.035,1,1,1,1.57).t(new THREE.CylinderGeometry(.02,.02,.035,12),'#2f62a0',0,-.09,.115,1,1,1,1.57).jadi(),matOrang); this.botol.visible=false; this.t.tanganR.add(this.botol); this.pakai(tokoh,warna); }
+    this.fase=Math.random();this.v=0;this.w=0;this.umur=Math.random()*20;this.yPg=0;this.tanah=[0,0];this.miring=0;this.condong=0;this.bel=0;this.yawL=null;this.kedip=2;this.lirik=[0,0,0];this.a={minum:0,ambil:0,lambai:0,duduk:0,lompat:0,makan:0,gaya:0,lemas:0,senter:0};this.aksi=null;this.sisa=0;this.pantul=0;this.vp=0;
+    this.botol=new THREE.Mesh(botolGeo??=new Rakit().t(new THREE.CylinderGeometry(.034,.034,.13,16),'#5fb0c4',0,-.09,.035,1,1,1,1.57).t(new THREE.CylinderGeometry(.02,.02,.035,12),'#2f62a0',0,-.09,.115,1,1,1,1.57).jadi(),matOrang); this.botol.visible=false; this.t.tanganR.add(this.botol); this.senter=buatSenter();this.senter.visible=false;this.senter.position.set(.004,-.055,.03);this.t.tanganL.add(this.senter); this.pakai(tokoh,warna); }
   pakai(id,warna){ const T=TOKOH.find(t=>t.id===id)||TOKOH[0],v=rapikanWarna(warna),kn=T.id+v; if(this.rupa===kn)return; this.lepasRupa(); this.tokoh=T.id; this.rupa=kn; dipakai.set(kn,(dipakai.get(kn)||0)+1); for(const m of [this.badan,this.tipis])m?.removeFromParent(); this.tipis=null; this.badan=this.kulit(geoTokoh(T,v)); if(this.jauh){this.jauh=false;this.sederhana(true);}  }
   kulit(geo){ const m=new THREE.SkinnedMesh(geo,matOrang); m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.bind(this.kerangka,new THREE.Matrix4()); this.g.add(m); return beriTepi(m); }
   sederhana(j){ if(this.jauh===j)return; this.jauh=j; if(j&&!this.tipis){const k=this.rupa;this.tipis=this.kulit(geoTokoh(TOKOH.find(t=>t.id===this.tokoh),k.slice(-3),true));} this.badan.visible=!j; if(this.tipis)this.tipis.visible=j; }
   // bentuk berwarna khusus dibuang kalau tidak ada lagi yang memakainya
   lepasRupa(){ const k=this.rupa;this.rupa=null;if(!k)return;const n=(dipakai.get(k)||1)-1;dipakai.set(k,n);if(n<1&&!k.endsWith('000')){for(const [n,m] of [[k,this.badan],[k+'r',this.tipis]]){simpananGeo.get(n)?.dispose();simpananGeo.delete(n);m?.traverse(o=>o.geometry?.dispose());}} }
-  lepas(){ this.lepasRupa(); this.g.removeFromParent(); this.kerangka.dispose(); }
+  // ujung senter di dunia, tempat cahayanya keluar
+  ujungSenter(v){ return this.senter.localToWorld(v.set(0,0,.3)); }
+  lepas(){ this.lepasRupa();this.senter.sorot.material.dispose();this.senter.kaca.geometry.dispose(); this.g.removeFromParent(); this.kerangka.dispose(); }
   lakukan(n,lama=1.6){ this.aksi=n;this.sisa=lama; }
   // s: {x,y,z,yaw(arah hadap model),v,lari,darat,naik,duduk,tinggi(x,z)}; mengembalikan true saat telapak mendarat
   maju(dt,s){ dt=Math.min(dt,.1); const t=this.t,K=(k)=>1-Math.exp(-dt*k); this.umur+=dt; const vL=this.v; this.v+=(s.v-this.v)*K(12); const v=this.v; this.w+=((v>.12?Math.min(1,.35+v/1.2):0)-this.w)*K(9); const w=this.w, R=halus(3.3,4.6,v); // R: 0 jalan, 1 lari
     const L=Math.max(.7,.74+.41*v-.03*v*R), duty=campur(.56,.36,R), T=L*duty; const f0=this.fase; if(s.darat!==false)this.fase=(this.fase+v*dt/L)%1; const f=this.fase; let mendarat=0;
     for(const o of[0,.5])if(v>.35&&Math.floor(f0+o)!==Math.floor(f0+o+((f-f0+1)%1)))mendarat=1;
-    const A=this.a,ak=(n,on,k=7)=>A[n]+=((on?1:0)-A[n])*K(k); if(this.sisa>0&&(this.sisa-=dt)<=0)this.aksi=null; for(const n of['minum','ambil','lambai','makan','gaya'])ak(n,this.aksi===n||(n==='ambil'&&s.ambil)); ak('duduk',s.duduk||s.lemas,5); ak('lemas',s.lemas,4); ak('lompat',s.darat===false,14); this.botol.visible=A.minum>.25; const dk=A.duduk,lp=A.lompat;
+    const A=this.a,ak=(n,on,k=7)=>A[n]+=((on?1:0)-A[n])*K(k); if(this.sisa>0&&(this.sisa-=dt)<=0)this.aksi=null; for(const n of['minum','ambil','lambai','makan','gaya'])ak(n,this.aksi===n||(n==='ambil'&&s.ambil)); ak('duduk',s.duduk||s.lemas,5); ak('lemas',s.lemas,4); ak('lompat',s.darat===false,14); ak('senter',s.senter&&!s.lemas&&!s.ambil&&this.aksi!=='gaya'&&this.aksi!=='ambil',9); this.botol.visible=A.minum>.25; const dk=A.duduk,lp=A.lompat;
     const dv=(v-vL)/Math.max(dt,.001); this.condong+=(Math.max(-.12,Math.min(.16,dv*.018))-this.condong)*K(6); let bel=0; if(this.yawL!==null){bel=Math.atan2(Math.sin(s.yaw-this.yawL),Math.cos(s.yaw-this.yawL))/Math.max(dt,.001);} this.yawL=s.yaw; this.bel+=(Math.max(-1,Math.min(1,bel*.16))*Math.min(1,v/2.5)-this.bel)*K(6);
     this.g.position.set(s.x,s.y,s.z); this.g.rotation.y=s.yaw; const sn=Math.sin(s.yaw),cs=Math.cos(s.yaw),H=(x,z)=>s.tinggi&&!lp?Math.max(-.5,Math.min(.5,s.tinggi(s.x+x*cs+z*sn,s.z-x*sn+z*cs)-s.y)):0;
     const landai=s.tinggi?Math.max(-.6,Math.min(.6,(H(0,.3)-H(0,-.3))/.6)):0; this.miring+=(landai-this.miring)*K(7);
@@ -121,6 +126,9 @@ export class Pendaki{
       bx=campur(bx,-.55,dk);sk=campur(sk,-.75,dk);bz=campur(bz,sd*.1,dk); bx=campur(bx,-.5-i*.35,lp*.9);sk=campur(sk,-.9,lp*.8);bz=campur(bz,sd*.42,lp*.9);
       if(i){ const m=Math.max(A.minum,A.makan*(.82+.1*Math.sin(this.umur*9))); bx=campur(bx,-1.42,m);sk=campur(sk,-2.02,m);bz=campur(bz,-.30,m);by=campur(by,.25,m); const l=A.lambai; bx=campur(bx,-.35,l);bz=campur(bz,2.5+Math.sin(this.umur*9)*.22,l);sk=campur(sk,-.55,l);tz=Math.sin(this.umur*9-.6)*.3*l; }
       { const q=A.gaya; bx=campur(bx,i?-.25:.1,q);bz=campur(bz,i?2.35:-.62,q);sk=campur(sk,i?-.5:-1.75,q);by=campur(by,i?0:.9,q);tz*=1-q; } bx=campur(bx,-.15,A.lemas);sk=campur(sk,-.25,A.lemas);
+      if(!i&&A.senter>.001){ const q=A.senter,ar=s.arah||[0,0],tg=Math.max(-.7,Math.min(.8,ar[1])); bx=campur(bx,-.5-tg*.35+ay*.07,q);sk=campur(sk,-1.02-tg*.6,q);bz=campur(bz,-.62,q);by=campur(by,ar[0]*.55-.18,q); }
       bx=campur(bx,-1.25-(i?.25:0),am);sk=campur(sk,-.3,am); t['bahu'+S].rotation.set(bx,by,bz); t['siku'+S].rotation.set(sk,0,0); t['tangan'+S].rotation.set(-.08-Math.max(0,ys)*.18,0,tz-sd*.05); }
+    // senter diluruskan ke arah pandang, tidak ikut goyangan lengan
+    const sm=this.senter,nyala=A.senter>.35;sm.visible=nyala;if(nyala){ const ar=s.arah||[0,0];this.t.tanganL.getWorldQuaternion(BQ).invert();sm.quaternion.copy(BQ).multiply(SQ.setFromEuler(SE.set(-ar[1]-.05,s.yaw+ar[0],0,'YXZ')));sm.sorot.material.uniforms.k.value=(s.sorot??.2)*halus(.35,.9,A.senter); }
     return mendarat; }
 }

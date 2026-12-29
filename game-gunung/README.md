@@ -7,6 +7,7 @@ Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (Mes
 - `data.js` gunung, barang, resep, tanaman, misi, bekal awal, dan tautan dukungan (ubah angka di sini)
 - `orang.js` enam tokoh, pilihan warna, dan cara jalannya, `bentuk.js` model 3D lain
 - `pratinjau.js` pengganti server mabar khusus di halaman pratinjau (artifact), tidak ikut dipasang online
+- `suasana.js` suara hutan malam (rekaman di `suara/`, sisanya dibentuk dari kode)
 - `seram.js` macan, ular, penampakan, dan jump scare (aktif untuk semua pemain begitu hari gelap; api unggun menahannya)
 - `penunjuk.js` panah arah teman dan tanda lokasi
 - `kabar.js` dan `versi.json` pemberitahuan update. **Setiap kali ada perubahan yang tayang, naikkan `v` di `versi.json` dan tulis isinya di paling atas `riwayat`.** Pemain yang sedang main diberi tahu paling lama 5 menit, dan daftar perubahannya muncul saat mereka membuka versi baru
