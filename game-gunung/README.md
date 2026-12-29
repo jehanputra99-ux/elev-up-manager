@@ -1,11 +1,30 @@
 # Puncak Bersama Jehan
 
-Game 3D mendaki dan bertahan hidup di lima gunung Indonesia. Berdiri sendiri: tidak ikut aplikasi training, tidak ikut `npm run build`, dan tidak menyentuh data crew.
+Game 3D mendaki dan bertahan hidup di enam gunung Indonesia, bisa sendiri atau bareng sampai lima orang. Berdiri sendiri: tidak ikut aplikasi training, tidak ikut `npm run build`, dan tidak menyentuh data crew.
 
 Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (MeshToonMaterial, gradasi 4 tingkat); garis tepi lewat `beriTepi()`; kabut memakai `scene.fog` (FogExp2). Semua gambar dibuat oleh kode, tidak ada aset dari game lain.
 
-- `data.js` gunung, barang, resep, tanaman, misi (ubah angka di sini)
+- `data.js` gunung, barang, resep, tanaman, misi, bekal awal, dan tautan dukungan (ubah angka di sini)
+- `orang.js` enam tokoh dan cara jalannya, `bentuk.js` model 3D lain
 - `dunia.js` medan, jalur, hutan, langit, air, cuaca
 - `efek.js` garis tinta, cahaya, dan penjaga kelancaran, `partikel.js` bara, asap, debu, kunang-kunang
-- `bentuk.js` model 3D, `suara.js` suara, `main.js` permainan dan panel
-- Coba di komputer: `npx serve game-gunung` (perlu internet untuk pustaka three.js)
+- `mabar.js` sisi pemain untuk main bareng, `online/server.js` server tim (satu ruang per kode)
+- `suara.js` suara, `main.js` permainan, menu, dan panel
+- Coba di komputer tanpa mabar: `npx serve game-gunung` (perlu internet untuk pustaka three.js)
+- Coba dengan mabar: `cd game-gunung && npx wrangler dev`
+
+## Memasang tautan dukungan
+
+Di `data.js`, isi `DUKUNGAN.tautan` dengan alamat Saweria atau Trakteer (harus diawali `https://`). Selama kosong, tombolnya tertulis "Tautan dukungan menyusul".
+
+## Mengaktifkan alamat online dan mabar
+
+Dipasang sebagai Worker kedua di Cloudflare, terpisah dari aplikasi training.
+
+1. Buka dash.cloudflare.com, pilih Workers & Pages, lalu buat aplikasi baru dari repo GitHub ini.
+2. Nama proyek: `puncak-bersama-jehan` (harus sama persis).
+3. Root directory: `game-gunung`. Build command dikosongkan. Deploy command: `npx wrangler deploy`.
+4. Pilih cabang yang berisi game ini sebagai production branch, lalu deploy.
+5. Buka alamat `puncak-bersama-jehan.<akunmu>.workers.dev`, pilih Muncak bareng, Buat tim, dan bagikan tautannya.
+
+Server tidak menyimpan akun, obrolan, atau nama. Ruang tim terhapus sendiri 15 menit setelah semua orang keluar.

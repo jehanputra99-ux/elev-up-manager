@@ -3,31 +3,37 @@
 <head>
 <meta charset="utf-8">
 <title>Puncak Bersama Jehan</title>
-<meta name="claude:search" content="Game 3D mendaki dan bertahan hidup di lima gunung Indonesia: Gede, Merbabu, Semeru, Rinjani, Kerinci. Pemain mencari tumbuhan dan makanan, memasak, berkebun, memancing, membangun tenda, mengklaim pos dan misi, lalu mencapai puncak. Tampilan seperti lukisan anime dengan garis tinta, hutan, genangan, kabut, dan papan kayu. Game survival, simulator pendakian, hiking game.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="claude:search" content="Game 3D mendaki dan bertahan hidup di enam gunung Indonesia: Artapela, Gede, Merbabu, Semeru, Rinjani, Kerinci. Pemain mencari tumbuhan dan makanan, memasak, berkebun, memancing, membangun tenda, mengklaim pos dan misi, lalu mencapai puncak. Bisa muncak bareng teman sampai lima orang memakai kode tim. Tampilan seperti lukisan anime dengan garis tinta, hutan, genangan, kabut, dan papan kayu. Game survival, simulator pendakian, hiking game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;800&family=Nunito:wght@600;700&display=swap">
 <link rel="stylesheet" href="gaya.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
-<body class="menu">
+<body class="menu" data-layar="judul">
 <canvas id="layar" aria-label="Pemandangan gunung"></canvas>
 <div id="kilat"></div><div id="luka"></div>
 
 <section id="awal">
-  <header><h1>Puncak Bersama Jehan</h1><p>Daki lima gunung, hidup dari apa yang ada di hutan.</p></header>
-  <div id="info"></div>
-  <nav id="pilih" aria-label="Pilih gunung"></nav>
+  <header id="kepala"><h1>Puncak Bersama Jehan</h1></header>
+  <button id="mundur" class="kayu" hidden>Kembali</button>
+  <div id="sudut"></div>
+  <nav id="utama" aria-label="Menu utama"></nav>
+  <div id="kartu" hidden></div>
+  <div id="info" hidden></div>
+  <nav id="pilih" aria-label="Pilih gunung" hidden></nav>
 </section>
 
 <div id="muat"><b id="muatT">Menyiapkan alat</b><i><u id="muatB"></u></i><p id="muatG"></p></div>
 
 <div id="hud">
+  <div id="nama"></div>
   <div id="ukur" class="kayu"></div>
   <div id="tengah"><div id="papan" class="kayu"></div><span id="ket"></span><div id="sumber" hidden></div></div>
-  <div id="atas"><button id="bMisi" title="Misi (J)" aria-label="Misi"></button><button id="bPeta" title="Peta (M)" aria-label="Peta"></button><button id="bJeda" title="Jeda (Esc)" aria-label="Jeda"></button></div>
+  <div id="atas"><button id="bTim" title="Tim dan obrolan (T)" aria-label="Tim dan obrolan" hidden></button><button id="bMisi" title="Misi (J)" aria-label="Misi"></button><button id="bPeta" title="Peta (M)" aria-label="Peta"></button><button id="bJeda" title="Jeda (Esc)" aria-label="Jeda"></button></div>
   <div id="pesan" role="status"></div>
   <button id="aksi" hidden></button>
-  <div id="cepat"><button id="qLompat"></button><button id="qMinum"></button><button id="qMakan"></button><button id="qTas"></button><button id="qSenter"></button><button id="qLari"></button></div>
+  <div id="cepat"><button id="qMinum"></button><button id="qMakan"></button><button id="qTas"></button><button id="qSenter"></button><button id="qLain"></button><button id="qLari"></button><button id="qLompat"></button></div>
+  <div id="lain" hidden></div>
   <div id="stik"><i></i></div>
 </div>
 

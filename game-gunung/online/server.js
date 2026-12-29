@@ -1,0 +1,79 @@
+// Server mabar: satu ruang per kode tim, maksimal 5 orang. Tidak menyimpan akun atau data pribadi;
+// ruang terhapus sendiri 15 menit setelah semua orang keluar.
+import { DurableObject } from 'cloudflare:workers';
+
+const MAKS = 5, HURUF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const GUNUNG = ['artapela','gede','merbabu','semeru','rinjani','kerinci'], TOKOH = ['jaka','melati','bayu','intan','rangga','laras'], CUACA = ['cerah','berawan','kabut','hujan','badai'], SALAM = ['halo','ayo','tunggu','istirahat','mantap'];
+const KODE = new RegExp(`^[${HURUF}]{5}$`), SISA = 15 * 60e3;
+const teks = (v, n) => typeof v === 'string' ? v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
+const angka = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null;
+const kodeAcak = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), v => HURUF[v % 32]).join('');
+const tolak = (s, pesan) => Response.json({ pesan }, { status: s });
+
+export default {
+  async fetch(q, env) {
+    const u = new URL(q.url);
+    if (!u.pathname.startsWith('/api/')) return env.ASSETS.fetch(q);
+    if (u.pathname === '/api/hidup') return Response.json({ mabar: 1 });
+    const asal = q.headers.get('Origin'); // hanya halaman game ini sendiri yang boleh memakai server
+    if (asal && URL.parse(asal)?.host !== u.host) return tolak(403, 'Alamat asal tidak dikenal');
+    if (u.pathname === '/api/tim' && q.method === 'POST') {
+      for (let i = 0; i < 6; i++) { const kode = kodeAcak(); if (await env.TIM.get(env.TIM.idFromName(kode)).buat(kode)) return Response.json({ kode }); }
+      return tolak(503, 'Coba lagi sebentar');
+    }
+    const kode = u.pathname.match(/^\/api\/tim\/(\w+)$/)?.[1];
+    if (kode && KODE.test(kode)) {
+      if (q.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return tolak(426, 'Perlu sambungan langsung');
+      return env.TIM.get(env.TIM.idFromName(kode)).fetch(q);
+    }
+    return tolak(404, 'Tidak ada');
+  },
+};
+
+export class Tim extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.jatah = new Map(); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
+  async buat(kode) { if (await this.ctx.storage.get('r')) return false; await this.ctx.storage.put('r', { kode, g: 'gede', w: null }); await this.ctx.storage.setAlarm(Date.now() + SISA); return true; }
+  async ruang() { return this.r ??= await this.ctx.storage.get('r'); }
+  semua() { return this.ctx.getWebSockets().filter(w => w.readyState === 1 && w.deserializeAttachment()?.id).sort((a, b) => a.deserializeAttachment().t - b.deserializeAttachment().t); }
+  // diterima dulu; saat 'halo' baru ditolak lewat kode penutup supaya halaman bisa menampilkan alasannya
+  async fetch() {
+    const { 0: klien, 1: ws } = new WebSocketPair(); this.ctx.acceptWebSocket(ws); ws.serializeAttachment({});
+    return new Response(null, { status: 101, webSocket: klien });
+  }
+  kirim(ws, d) { try { ws.send(typeof d === 'string' ? d : JSON.stringify(d)); } catch {} }
+  sebar(d, kecuali) { const s = JSON.stringify(d); for (const w of this.semua()) if (w !== kecuali) this.kirim(w, s); }
+  daftar(kecuali) { const l = this.semua().filter(w => w !== kecuali); this.sebar({ j: 'tim', g: this.r.g, l: l.map((w, i) => { const a = w.deserializeAttachment(); return { id: a.id, n: a.n, k: a.k, m: a.m, p: i === 0 ? 1 : 0 }; }) }, kecuali); }
+  boleh(ws, biaya) { const t = Date.now(), q = this.jatah.get(ws) ?? { n: 30, t }; q.n = Math.min(30, q.n + (t - q.t) / 1000 * 12) - biaya; q.t = t; this.jatah.set(ws, q); return q.n >= 0; }
+
+  async webSocketMessage(ws, isi) {
+    if (typeof isi !== 'string' || isi.length > 1500) return ws.close(4400, 'Pesan tidak sah');
+    const q = this.boleh(ws, 1); if (!q) { if (this.jatah.get(ws).n < -200) ws.close(4429, 'Terlalu sering mengirim'); return; }
+    let d; try { d = JSON.parse(isi); } catch { return; } if (!d || typeof d !== 'object') return;
+    const a = ws.deserializeAttachment() ?? {}; if (!await this.ruang()) return ws.close(4404, 'Tim tidak ditemukan');
+    if (d.j === 'halo') {
+      if (a.id) return; const kunci = teks(d.kunci, 40); if (kunci.length < 16) return ws.close(4400, 'Pesan tidak sah');
+      let t = Date.now(); for (const w of this.semua()) { const b = w.deserializeAttachment(); if (b.kunci === kunci) { t = b.t; w.serializeAttachment({}); w.close(4409, 'Tersambung dari tempat lain'); } }
+      if (this.semua().length >= MAKS) return ws.close(4403, 'Tim sudah penuh');
+      const b = { id: crypto.randomUUID().slice(0, 8), kunci, t, n: teks(d.n, 16) || 'Pendaki', k: TOKOH.includes(d.k) ? d.k : 'jaka', m: 0, c: [] };
+      ws.serializeAttachment(b); this.kirim(ws, { j: 'masuk', id: b.id, kode: this.r.kode, w: this.r.w, kemah: this.semua().filter(w => w !== ws).map(w => { const x = w.deserializeAttachment(); return [x.id, x.c]; }) }); this.daftar(); return;
+    }
+    if (!a.id) return;
+    const pemimpin = this.semua()[0] === ws;
+    if (d.j === 'p') { // tempat: x, z, tinggi dari tanah, arah, kecepatan, sikap
+      if (!Array.isArray(d.p) || d.p.length !== 6) return; const b = [[-900, 900], [-900, 900], [0, 12], [-7, 7], [0, 9], [0, 15]], p = d.p.map((v, i) => angka(v, ...b[i])); if (p.includes(null)) return; this.sebar({ j: 'p', id: a.id, p }, ws);
+    } else if (d.j === 'o') { const o = teks(d.o, 120); if (o && this.boleh(ws, 5)) this.sebar({ j: 'o', id: a.id, n: a.n, o }); }
+    else if (d.j === 's') { if (SALAM.includes(d.s) && this.boleh(ws, 4)) this.sebar({ j: 's', id: a.id, s: d.s }); }
+    else if (d.j === 'aku') { ws.serializeAttachment({ ...a, n: teks(d.n, 16) || a.n, k: TOKOH.includes(d.k) ? d.k : a.k }); this.daftar(); }
+    else if (d.j === 'm') { ws.serializeAttachment({ ...a, m: d.m ? 1 : 0 }); this.daftar(); }
+    else if (d.j === 'g') { if (pemimpin && GUNUNG.includes(d.g) && d.g !== this.r.g) { this.r = { ...this.r, g: d.g }; for (const w of this.semua()) w.serializeAttachment({ ...w.deserializeAttachment(), m: 0, c: [] }); await this.ctx.storage.put('r', this.r); this.daftar(); } }
+    else if (d.j === 'w') { const h = angka(d.h, 0, 24), n = angka(d.n, 0, 1); if (pemimpin && h !== null && CUACA.includes(d.c)) { this.r = { ...this.r, w: { h, c: d.c, n: n ?? 0 } }; this.sebar({ j: 'w', ...this.r.w }, ws); } }
+    else if (d.j === 'c') { // api dan tenda: jenis, x, z, arah, menyala
+      if (!Array.isArray(d.c) || !this.boleh(ws, 2)) return; const c = d.c.slice(0, 8).map(e => Array.isArray(e) && ['api', 'tenda'].includes(e[0]) ? [e[0], angka(e[1], -900, 900), angka(e[2], -900, 900), angka(e[3], -10, 10), e[4] ? 1 : 0] : null).filter(e => e && !e.includes(null));
+      ws.serializeAttachment({ ...a, c }); this.sebar({ j: 'c', id: a.id, c }, ws);
+    }
+  }
+  async pergi(ws) { this.jatah.delete(ws); const a = ws.deserializeAttachment(); if (!await this.ruang()) return; if (a?.id) { ws.serializeAttachment({}); this.daftar(ws); } if (!this.semua().some(w => w !== ws)) { await this.ctx.storage.put('r', this.r); await this.ctx.storage.setAlarm(Date.now() + SISA); } }
+  async webSocketClose(ws, kode) { try { ws.close(kode === 1005 || kode === 1006 ? 1000 : kode); } catch {} await this.pergi(ws); }
+  async webSocketError(ws) { await this.pergi(ws); }
+  async alarm() { if (this.semua().length) return; this.r = null; await this.ctx.storage.deleteAll(); }
+}

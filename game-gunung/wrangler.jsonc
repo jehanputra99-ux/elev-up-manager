@@ -1,0 +1,11 @@
+{
+  // Alamat online game "Puncak Bersama Jehan". Terpisah total dari aplikasi training (wrangler.jsonc di folder atas).
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "puncak-bersama-jehan",
+  "main": "online/server.js",
+  "compatibility_date": "2026-12-01",
+  // Hanya berkas game yang diunggah; yang dikecualikan tertulis di .assetsignore
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "TIM", "class_name": "Tim" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tim"] }]
+}

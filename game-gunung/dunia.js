@@ -42,7 +42,13 @@ export const matPita=toon({vertexColors:true,side:THREE.DoubleSide},serat('.5',s
   { float t=max(0.,-.1-position.y),f=uT*2.1+instanceMatrix[3].x; transformed.x+=(sin(f)+.5*sin(f*2.3+position.y*6.))*t*.34*(.4+uWind); transformed.z+=(.35+.5*sin(f*.8+position.y*4.))*t*.42*(.3+uWind); }
   #endif`); }));
 // Garis tepi bergaya ilustrasi: salinan model yang digembungkan dan hanya sisi belakangnya digambar (inverted hull).
-export const matTepi=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:U,vertexShader:UMUM+`varying vec3 vWp;void main(){ vec4 p=vec4(position,1.); vec3 n=normal;
+export const matTepi=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:U,vertexShader:UMUM+`varying vec3 vWp;
+  #include <skinning_pars_vertex>
+  void main(){ vec3 objectNormal=normal,transformed=position;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  vec4 p=vec4(transformed,1.); vec3 n=objectNormal;
   #ifdef USE_INSTANCING
   p=instanceMatrix*p; n=mat3(instanceMatrix)*n;
   #endif
@@ -51,8 +57,9 @@ export const matTepi=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:U,ve
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   }`});
-export function geoTepi(g){ const p=new THREE.BufferGeometry();p.setAttribute('position',g.attributes.position.clone());if(g.index)p.setIndex(g.index.clone());const q=mergeVertices(p,1e-3);q.computeVertexNormals();return q; }
-export function beriTepi(benda){ const l=[];benda.traverse(o=>{if(o.isMesh)l.push(o);}); for(const o of l){const t=new THREE.Mesh(geoTepi(o.geometry),matTepi);t.name='tepi';o.add(t);} return benda; }
+export function geoTepi(g){ const p=new THREE.BufferGeometry();for(const k of ['position','skinIndex','skinWeight'])if(g.attributes[k])p.setAttribute(k,g.attributes[k].clone());if(g.index)p.setIndex(g.index.clone());const q=mergeVertices(p,1e-3);q.computeVertexNormals();return q; }
+const tepiKulit=new WeakMap(); // garis tepi badan bertulang dipakai ulang antar pendaki
+export function beriTepi(benda){ const l=[];benda.traverse(o=>{if(o.isMesh)l.push(o);}); for(const o of l){let t; if(o.isSkinnedMesh){if(!tepiKulit.has(o.geometry))tepiKulit.set(o.geometry,geoTepi(o.geometry));t=new THREE.SkinnedMesh(tepiKulit.get(o.geometry),matTepi);t.bind(o.skeleton,o.bindMatrix);t.frustumCulled=false;}else t=new THREE.Mesh(geoTepi(o.geometry),matTepi);t.name='tepi';o.add(t);} return benda; }
 const AKHIR='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
 function teksturDetail(S){ const k0=512/S,n=perlin(99),R=rng(4),d=new Uint8Array(S*S*4),K=26,pt=[]; for(let i=0;i<K*K;i++)pt.push([R(),R(),R()]);
@@ -80,7 +87,7 @@ function siapkanAset(ren,Q){ if(aset&&aset.tx===Q.tx)return aset; U.uDet.value?.
   const mipA=`#include <map_fragment>
       { vec2 q=vMapUv*float(textureSize(map,0).x); float l=.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))+1e-6); diffuseColor.a*=1.+max(l,0.)*.22; }`;
   const daunMat=(tex,k,papan,[y0,y1]=[0,1])=>toon({map:tex,alphaTest:.4,side:THREE.DoubleSide},s=>{ papan?papanDaun(s):alir(k)(s); // tajuk: teduh kebiruan di bawah, hijau kekuningan hangat di atas
-    if(papan)s.fragmentShader='varying float vTj;\n'+s.fragmentShader.replace('/*warna*/',`{ float t=smoothstep(${y0.toFixed(1)},${y1.toFixed(1)},vTj); diffuseColor.rgb*=mix(vec3(.56,.72,.70),vec3(1.16,1.08,.82),t); }`);
+    if(papan)s.fragmentShader='varying float vTj;\n'+s.fragmentShader.replace('/*warna*/',`{ float t=smoothstep(${y0.toFixed(1)},${y1.toFixed(1)},vTj); diffuseColor.rgb*=mix(vec3(.62,.72,.62),vec3(1.24,1.08,.72),t); }`);
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',mipA).replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);')
      .replace('#include <emissivemap_fragment>','{ vec3 v=normalize(vWp-cameraPosition); totalEmissiveRadiance+=diffuseColor.rgb*(uSunC*sinar(vWp)*(pow(max(dot(v,uSun),0.),3.)*.3+.07)+uHor*.1); }'); },{},.5);
   // gambar kecil pohon untuk jarak jauh
@@ -165,18 +172,20 @@ export class Dunia{
         #define TN(x,t) smoothstep((t)-aa,(t)+aa,x)
         vec3 bw=pow(abs(nw),vec3(4.));bw/=bw.x+bw.y+bw.z; vec4 r2=texture2D(uDet,vWp.zy*vec2(.02,.055))*bw.x+texture2D(uDet,p*.03)*bw.y+texture2D(uDet,vWp.xy*vec2(.02,.055))*bw.z, r1=texture2D(uDet,vWp.zy*vec2(.07,.025))*bw.x+texture2D(uDet,p*.08)*bw.y+texture2D(uDet,vWp.xy*vec2(.07,.025))*bw.z;
         float s1=texture2D(uDet,vec2(dot(p,vec2(.86,.5))*.055,dot(p,vec2(-.5,.86))*.24)).r, s2=texture2D(uDet,vec2(dot(p,vec2(.7,-.7))*.17,dot(p,vec2(.7,.7))*.045)).a;
-        vec3 rum=mix(g1*.72,g1,TN(s1,.46)); rum=mix(rum,g2,TN(e.a*.55+b.r*.45+(s2-.5)*.4,.53)); rum=mix(rum,rum*1.22,TN(s1*.6+s2*.4,.60));
+        vec3 rum=mix(g1*.8,g1,smoothstep(.40,.52,s1)); rum=mix(rum,g2,TN(e.a*.55+b.r*.45+(s2-.5)*.4,.53)); rum=mix(rum,rum*1.2,smoothstep(.56,.64,s1*.6+s2*.4)); rum*=vec3(1.12,1.03,.86);
         vec3 ser=mix(vec3(.040,.040,.018),vec3(.068,.062,.024),TN(s1,.47)); ser=mix(ser,vec3(.115,.070,.032),TN(s2*.6+b.r*.4,.57)); ser=mix(ser,g1*.62,TN(b.a+(s1-.5)*.3,.60)); ser=mix(ser,g1*.5,smoothstep(50.,160.,jarak));
         vec3 bat=bt*mix(.55,.82,TN(r2.a,.47)); bat*=mix(1.,1.22,TN(r1.r*.6+r2.r*.4,.56)); bat*=mix(.7,1.,TN(r1.a+(r2.r-.5)*.6,.36)); bat=mix(bat,g1*.8,TN(r2.r,.63)*.7*(1.-sp.g));
         vec3 pas=ps*mix(.66,.86,TN(s1,.47)); pas*=mix(1.,1.16,TN(s2*.5+b.r*.5,.56));
-        vec3 tan=mix(vec3(.088,.047,.028),vec3(.135,.074,.044),TN(s1,.45)); tan=mix(tan,vec3(.195,.112,.068),TN(s1*.55+s2*.45,.575)); tan=mix(tan,vec3(.062,.034,.022),TN(1.-s2,.62)*.7); tan=mix(tan,vec3(.25,.15,.09),TN(a.b,.86)*TN(b.r,.5)*(1.-smoothstep(8.,30.,jarak))*.55); { vec3 lt=texture2D(uTan,p*.19).rgb/vec3(.120,.062,.038),l2=texture2D(uTan,p.yx*.047+.4).rgb/vec3(.120,.062,.038); tan*=1.42*mix(vec3(1.),lt,.8)*mix(vec3(1.),l2,.4); pas*=mix(1.,dot(lt,vec3(.33)),.45); } tan=mix(tan,pas*.92,sp.g);
+        vec3 tan=mix(vec3(.112,.060,.036),vec3(.142,.078,.047),smoothstep(.38,.52,s1)); tan=mix(tan,vec3(.182,.104,.064),smoothstep(.53,.62,s1*.55+s2*.45)); tan=mix(tan,vec3(.078,.043,.027),smoothstep(.56,.68,1.-s2)*.45); tan=mix(tan,vec3(.25,.15,.09),TN(a.b,.86)*TN(b.r,.5)*(1.-smoothstep(8.,30.,jarak))*.55); { vec3 lt=texture2D(uTan,p*.19).rgb/vec3(.120,.062,.038),l2=texture2D(uTan,p.yx*.047+.4).rgb/vec3(.120,.062,.038); tan*=1.5*mix(vec3(1.),lt,.42)*mix(vec3(1.),l2,.3)*vec3(1.06,1.,.94); pas*=mix(1.,dot(lt,vec3(.33)),.45); } tan=mix(tan,pas*.92,sp.g);
         float tp=smoothstep(.10,.34,jl+(s1-.5)*.4)*(1.-smoothstep(.5,.8,jl+(s2-.5)*.4)); // bibir jalur gelap dan basah
         vec3 k=mix(rum,ser,TN(sp.r+(b.r-.5)*.5,.5)); k=mix(k,pas,TN(sp.g+(b.a-.5)*.5,.5));
         float cur=TN(1.-nw.y+.40+sp.g*.05+(b.r-.5)*.16+(r2.a-.5)*.2,.75); k=mix(k,bat,cur);
         float jm=TN(jl+(s1-.5)*.7+(b.r-.5)*.3,.45); k=mix(k,tan,jm); k=mix(k,vec3(.10,.075,.05),sp.b*.8);
-        k*=mix(.7,1.06,sp.a)*(1.-uBasah*.16)*(1.-tp*(.22+.14*uBasah));
+        k*=mix(.7,1.06,sp.a)*(1.-uBasah*.16)*(1.-tp*(.10+.2*uBasah));
+        // hamparan daun kuning gugur: gumpalan warna, lalu helai kecil di dekat kamera
+        { float hm=smoothstep(.02,.3,jl+(s1-.5)*.4)*(1.-smoothstep(.62,.95,jl+(s2-.5)*.4)),gu=hm*smoothstep(.50,.60,b.a*.6+s2*.4)*(1.-cur)*(1.-sp.g); k=mix(k,vec3(.235,.150,.042),gu*.42); if(jarak<26.){ vec2 q=p*3.6,ic=floor(q),fr=fract(q)-.5; vec3 h=fract(sin(vec3(dot(ic,vec2(12.9,78.2)),dot(ic,vec2(39.3,11.1)),dot(ic,vec2(73.1,52.2))))*vec3(437.5,284.1,641.3)); fr-=(h.xy-.5)*.55; float an=h.z*6.28,c=cos(an),z=sin(an); fr=mat2(c,z,-z,c)*fr; float dn=length(fr*vec2(1.,2.1)); float ada=step(h.x*h.y*1.9+.08,max(gu,hm*.14)+.02*sp.r); k=mix(k,mix(vec3(.42,.27,.055),vec3(.30,.13,.045),step(.62,h.y))*(.8+.4*h.z),ada*smoothstep(.27,.22,dn)*(1.-smoothstep(16.,26.,jarak))); } }
         // genangan air di jalur
-        float gg=texture2D(uDet,p*.031+.17).a*.75+texture2D(uDet,p*.11).a*.25, gt=mix(.565,.518,uBasah); float gen=smoothstep(gt-.004,gt+.006+aa*.2,gg+(jl-.7)*.05)*smoothstep(.44,.5,jl+(s1-.5)*.8+(b.r-.5)*.5)*smoothstep(.955,.975,nw.y)*(1.-smoothstep(.2,.3,sp.g)); 
+        float gg=texture2D(uDet,p*.031+.17).a*.75+texture2D(uDet,p*.11).a*.25, gt=mix(.652,.518,uBasah); float gen=smoothstep(gt-.004,gt+.006+aa*.2,gg+(jl-.7)*.05)*smoothstep(.44,.5,jl+(s1-.5)*.8+(b.r-.5)*.5)*smoothstep(.955,.975,nw.y)*(1.-smoothstep(.2,.3,sp.g)); 
         vec3 vd=normalize(vWp-cameraPosition),rf=vec3(vd.x,-vd.y,vd.z); vec2 lr=p*.035+rf.xz/(rf.y+.22)*.16+vec2(sin(uT*1.3+p.y*2.6),cos(uT*1.1+p.x*2.9))*.0035; float kn=texture2D(uDet,lr).a*.65+texture2D(uDet,lr*3.1).r*.35; float hut=smoothstep(.05,.45,texture2D(uSp,uvS+rf.xz*.006).r);
         vec3 lg=mix(uHor*.36+uZen*.22,langit(rf)*.4,.5), po=mix(vec3(.085,.115,.06)*(uSunC*.22+uHor*.75),uHor*.42+uZen*.16,.42); kKs=gen; gP=mix(lg,mix(po,po*1.3,step(.53,kn)),smoothstep(.505,.52,kn+(1.-rf.y)*.03)*hut); gP=mix(gP,uHor*.6+uSunC*.05,(1.-smoothstep(gt+.002,gt+.007,gg+(jl-.7)*.05))*.35);
         k=mix(k*mix(1.,.62,smoothstep(gt-.045,gt-.01,gg)*jm),vec3(0.),gen); { float kl=texture2D(uDet,vec2(p.x*.05+rf.x*.2,p.y*.4+rf.z*.2+uT*.01)).r; gP+=(uHor*.28+uSunC*.10)*smoothstep(.635,.66,kl)*(1.-smoothstep(10.,34.,jarak)); }
@@ -210,7 +219,7 @@ export class Dunia{
     for(const t of this.bt){let a=0,b=0;for(const o of t.l){const D=Math.hypot(o.x-x,o.z-z);if(D<48)t.d.setMatrixAt(a++,o.m);else if(D<140+o.s*260)t.j.setMatrixAt(b++,o.m);}t.d.count=t.d.userData.tepi.count=a;t.j.count=b;t.d.instanceMatrix.needsUpdate=t.j.instanceMatrix.needsUpdate=true;}
     for(const k in this.lm)this.isiLiar(k); }
   // genangan di titik ini? rumusnya sama dengan yang digambar shader medan; hanya untuk efek riak
-  genang(x,z){ if(this.jd(x,z)>2.2)return false; const t=U.uDet.value.image,S=t.width,a=(u,v)=>t.data[((((v*S|0)%S+S)%S)*S+(((u*S|0)%S)+S)%S)*4+3]/255; return a(x*.031+.17,z*.031+.17)*.75+a(x*.11,z*.11)*.25+.012>campur(.565,.518,U.uBasah.value)&&this.normal(x,z,NG).y>.965; }
+  genang(x,z){ if(this.jd(x,z)>2.2)return false; const t=U.uDet.value.image,S=t.width,a=(u,v)=>t.data[((((v*S|0)%S+S)%S)*S+(((u*S|0)%S)+S)%S)*4+3]/255; return a(x*.031+.17,z*.031+.17)*.75+a(x*.11,z*.11)*.25+.012>campur(.652,.518,U.uBasah.value)&&this.normal(x,z,NG).y>.965; }
   isiLiar(k){ // hanya tumbuhan di sekitar pemain yang digambar
     const m=this.lm[k],R=['pisang','singkong'].includes(k)?80:55;let n=0;for(const o of this.lk[k])if(o.ada&&Math.hypot(o.x-this.lx,o.z-this.lz)<R)m.setMatrixAt(n++,o.m);m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true; }
   tebar(){ const R=rng(this.M.seed+21),A=this.aset;this.liar=[];this.lm={};this.lk={};this.lx=this.lz=1e9;const P=this.jalan.flat(),nv=new THREE.Vector3(); for(const k in LIAR){const L=LIAR[k],l=[]; for(let t=0;t<L.n*60&&l.length<L.n;t++){let x,z;if(L.air){const src=R()<.5&&this.danau.length?this.danau[R()*this.danau.length|0]:null,a=R()*6.28;if(src){let r=src.r*.3;while(r<src.r*1.3&&this.tinggi(src.x+Math.cos(a)*r,src.z+Math.sin(a)*r)<src.y+.12)r+=.7;x=src.x+Math.cos(a)*r;z=src.z+Math.sin(a)*r;}else{const m=this.mata[R()*3|0];x=m.x+Math.cos(a)*(2.3+R()*2);z=m.z+Math.sin(a)*(2.3+R()*2);}}else{const p=P[R()*P.length|0],s=L.jalur?6:R()<.75?46:190;x=p.x+(R()-.5)*s;z=p.z+(R()-.5)*s;} if(Math.abs(x)>UK/2-40||Math.abs(z)>UK/2-40)continue;const y=this.tinggi(x,z),f=this.frak(y);if(f<L.dari-.01||f>L.ke||this.normal(x,z,nv).y<.72)continue;if(!L.air&&this.basah(x,z))continue;if(!L.jalur&&!L.air&&this.jd(x,z)<2.4)continue;if(L.hutan&&this.s(x,z,0)<.25&&R()>.12)continue;if(!L.jalur&&!['batu'].includes(k)&&this.s(x,z,1)>.8)continue; if(l.some(q=>Math.hypot(q.x-x,q.z-z)<1.5))continue; l.push({x,y,z,j:k,i:l.length,r:R()*6.28,s:.85+R()*.35});}

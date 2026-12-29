@@ -1,5 +1,10 @@
 // Isi game: gunung, barang, resep, misi. Ubah angka di sini untuk menyetel permainan.
 export const GUNUNG = [
+  { id:'artapela', nama:'Artapela', prov:'Kab. Bandung, Jawa Barat', mdpl:2194, basis:1520, sulit:'Pemula', seed:58,
+    ket:'Landai dan ramah pemula. Lewat ladang dan hutan pinus, lalu padang rumput luas di puncaknya.',
+    H:205, tajam:1.02, ridge:.2, kawah:null, datar:[{x:0,z:-170,r:85},{x:-120,z:150,r:70},{x:110,z:330,r:60}], danau:[],
+    batasHutan:.66, hutan:.85, abu:1.3, rumput:['#6d7f2c','#a89a48'], batu:'#7a7165', pasir:'#8f7c5c', tinggiRumput:.95,
+    pohon:[['cemara',0,.72,1],['rimba',0,.5,.55],['paku',0,.4,.3],['cantigi',.6,.95,.35]], hujan:.3, jauh:[[3400,-3800,900,2300],[-4300,-3200,1000,2500]] },
   { id:'gede', nama:'Gede', prov:'Jawa Barat', mdpl:2958, basis:1450, sulit:'Pemula', seed:11,
     ket:'Hutan lumut yang rapat, lalu padang Suryakencana yang penuh edelweiss di dekat kawah.',
     H:330, tajam:1.35, ridge:.2, kawah:{r:70,dalam:42,miring:26}, datar:[{x:210,z:60,r:75}], danau:[],
@@ -42,6 +47,10 @@ export const BARANG = {
   salep:{n:'Salep herbal',k:.1,d:40,j:15}, pancing:{n:'Alat pancing',k:.8}, 
   jaket:{n:'Jaket gunung',k:0,b:120,alat:'Badan jauh lebih tahan dingin'}, sepatu:{n:'Sepatu gunung',k:0,b:90,alat:'Jalan lebih cepat, tenaga lebih awet'}, carrier:{n:'Carrier 60 liter',k:0,b:110,alat:'Tas muat 45 kg'},
 };
+// Isi carrier sebelum mendaki gunung baru. Angka: jumlah untuk Ringan, Aman, Nekat, lalu batas paling banyak.
+export const BEKAL = { batas:11, barang:{ air:[3,6,1,8], roti:[2,5,1,8], mi:[2,4,0,8], pisang:[0,2,0,5], salep:[0,1,0,3], jahe:[0,2,0,5], ranting:[4,4,0,12], batu:[3,3,0,6], serat:[6,6,0,12], b_kentang:[3,3,0,6] } };
+// Dukungan untuk pembuat game. Isi `tautan` dengan alamat Saweria/Trakteer milikmu, contoh: 'https://saweria.co/namamu'
+export const DUKUNGAN = { tautan:'', teks:'Game ini dibuat Jehan dan gratis dimainkan. Kalau kamu senang muncak di sini, dukunganmu bantu gunung berikutnya cepat jadi.' };
 export const RESEP = [
   {id:'api',n:'Api unggun',bangun:1,b:{ranting:4,batu:3},ket:'Menghangatkan badan dan untuk masak'},
   {id:'tenda',n:'Tenda',bangun:1,b:{ranting:4,serat:6},ket:'Tidur sampai pagi, tenaga pulih'},
@@ -89,7 +98,7 @@ export const MISI = [
   {id:'foto',n:'Foto 5 edelweiss, tanpa memetik',c:'foto',t:5,koin:30,h:{}},
   {id:'ikan',n:'Tangkap 3 ikan',c:'ikan',t:3,koin:30,h:{}},
   {id:'puncak1',n:'Capai puncak pertama',c:'puncak',t:1,koin:80,h:{kopi:2}},
-  {id:'puncak5',n:'Taklukkan kelima gunung',c:'puncak',t:5,koin:400,h:{}},
+  {id:'puncak5',n:'Taklukkan lima gunung',c:'puncak',t:5,koin:400,h:{}},
 ];
 // Ikon kecil (SVG 24x24)
 const o=(x,y,r,f,ry)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry||r}" fill="${f}"/>`, p=(d,f)=>`<path d="${d}" fill="${f}"/>`, g=(d,c,w=1.8)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
