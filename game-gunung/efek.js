@@ -1,4 +1,4 @@
-// Jalur gambar HD: MSAA, oklusi ambien, bloom, berkas cahaya, warna film, FXAA + penajaman, pantulan air, cahaya lingkungan.
+// Jalur gambar HD: MSAA, oklusi ambien, bloom, berkas cahaya, warna film, FXAA + penajaman, pantulan air.
 import * as THREE from 'three';
 import { U, KABUT, UMUM } from './dunia.js';
 const VS='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', tri=new THREE.BufferGeometry();
@@ -29,13 +29,10 @@ export class Pipa{
       vec3 s=o-(a+b+c+d)*.25; o+=clamp(s*tj,-.05,.05); gl_FragColor=vec4(o,1.); }`);
     this.hitam=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);this.hitam.needsUpdate=true;this.putih=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);this.putih.needsUpdate=true;
     // pantulan danau
-    this.pR=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType}); this.kc=new THREE.PerspectiveCamera(); this.pg=new THREE.PMREMGenerator(ren); this.wEnv=-9; }
+    this.pR=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType}); this.kc=new THREE.PerspectiveCamera(); }
   ukur(w,h,Q,skala=this.skala){ this.Q=Q;this.skala=skala; const px=ren_px(Q); const W=Math.max(2,Math.round(w*px*skala)),H=Math.max(2,Math.round(h*px*skala)); if(this.W===W&&this.H===H&&this.sm===Q.msaa)return; this.W=W;this.H=H;this.sm=Q.msaa; this.rt.forEach(r=>{r.depthTexture?.dispose();r.dispose();});this.rt=[]; const b=(w,h,o={})=>{const r=new THREE.WebGLRenderTarget(Math.max(1,w|0),Math.max(1,h|0),{type:THREE.HalfFloatType,depthBuffer:false,...o});this.rt.push(r);return r;};
     this.adegan=b(W,H,{samples:Q.msaa,depthBuffer:true,depthTexture:new THREE.DepthTexture(W,H,THREE.UnsignedIntType)}); this.ao1=b(W/2,H/2);this.ao2=b(W/2,H/2); this.bl=[];for(let i=1;i<=Q.bloom;i++)this.bl.push(b(W>>i,H>>i)); this.ry=b(W/4,H/4);this.ldr=b(W,H,{type:THREE.UnsignedByteType}); const s=Q.pantul||.3;this.pR.setSize(Math.max(2,W*s|0),Math.max(2,H*s|0)); }
   lukis(m,t){ layar.material=m;this.ren.setRenderTarget(t);this.ren.render(ds,dc); }
-  lingkungan(sc,kubah,paksa){ // peta cahaya dari langit: sumber pantulan semua bahan PBR
-    if(!paksa&&U.uT.value-this.wEnv<this.Q.env&&this.mt?.dot(U.uSun.value)>.998)return; this.wEnv=U.uT.value; this.mt=U.uSun.value.clone(); if(!this.envSc){this.envSc=new THREE.Scene();this.envM=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{...U,tanah:{value:new THREE.Color('#4a4a30')}},vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:UMUM+KABUT+'uniform vec3 tanah;varying vec3 vD;void main(){vec3 d=normalize(vD);vec3 c=langit(d);float aw=smoothstep(.42,.62,texture2D(uDet,d.xz/(max(d.y,0.)+.3)*.12).a)*uCov*smoothstep(0.,.3,d.y);c=mix(c,uSunC*.35+uHor*.45,aw*.7);vec3 g=tanah*(uSunC*max(uSun.y,0.)*.3+uHor*.55+.004);c=mix(g,c,smoothstep(-.12,.04,d.y))+vec3(.012,.017,.03)*uNight;gl_FragColor=vec4(min(c,vec3(8.)),1.);}'});this.envSc.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,20),this.envM));}
-    const baru=this.pg.fromScene(this.envSc,0,.1,100); sc.environment=baru.texture; this.env?.dispose(); this.env=baru; }
   pantulan(sc,cam,D,sembunyi){ // cermin datar di danau terdekat, dirender kecil
     const M=D.ma?.uniforms; if(!M)return; let d=null,b=1e9; for(const q of D.danau){const j=Math.hypot(cam.position.x-q.x,cam.position.z-q.z)-q.r;if(j<b){b=j;d=q;}} const y=d?.y, ok=this.Q.pantul&&d&&b<260&&cam.position.y>y+.05&&cam.position.y<y+170; M.pA.value=ok?1:0; M.pY.value=y??0; if(!ok)this.siapP=false; if(!ok||(this.n%2&&this.siapP))return; this.siapP=true;
     const c=this.kc,p=cam.position,f=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion),up=new THREE.Vector3(0,1,0).applyQuaternion(cam.quaternion); c.position.set(p.x,2*y-p.y,p.z); c.up.set(up.x,-up.y,up.z).negate(); c.up.set(-up.x,up.y,-up.z); c.lookAt(p.x+f.x,2*y-p.y-f.y,p.z+f.z); c.near=cam.near;c.far=cam.far; c.projectionMatrix.copy(cam.projectionMatrix); c.updateMatrixWorld();
