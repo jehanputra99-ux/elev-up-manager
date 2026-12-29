@@ -26,7 +26,7 @@ Dipasang sebagai Worker kedua di Cloudflare, terpisah dari aplikasi training.
 2. Nama proyek: `puncak-bersama-jehan` (harus sama persis).
 3. Root directory: `game-gunung`. Build command dikosongkan. Deploy command: `npx wrangler deploy`.
 4. Pilih cabang yang berisi game ini sebagai production branch, lalu deploy.
-5. Buka alamat `puncak-bersama-jehan.<akunmu>.workers.dev`, pilih Muncak bareng, pilih gunung, buat room, lalu bagikan kode atau tautannya.
+5. Buka alamat `puncak-bersama-jehan.<akunmu>.workers.dev`, pilih Muncak bareng, pilih gunung, buat room, lalu bagikan kode atau tautannya. Semua room umum: siapa pun bisa melihat dan memasukinya dari daftar room.
 
 Server tidak menyimpan akun, obrolan, atau nama. Room terhapus sendiri 15 menit setelah semua orang keluar.
 

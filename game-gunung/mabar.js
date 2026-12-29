@@ -12,6 +12,7 @@ export class Mabar{
   get aktif(){ return !!this.id; }
   get pemimpin(){ return this.l[0]?.id===this.id; }
   static async bisa(){ if(location.protocol==='file:')return false; try{ const r=await fetch('/api/hidup',{signal:AbortSignal.timeout(6000)}); return r.ok&&(await r.json()).mabar===1; }catch{ return false; } }
+  static async daftar(){ const r=await fetch('/api/ruang',{signal:AbortSignal.timeout(6000)}); if(!r.ok)throw Error(); return (await r.json()).l; }
   async buat(aku,g){ const r=await fetch('/api/tim',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({g})}); const d=await r.json().catch(()=>({})); if(!d.kode)throw Error(d.pesan||'Server belum bisa dihubungi'); this.kirim({j:'u',kode:d.kode,g}); return this.gabung(d.kode,aku); }
   gabung(kode,aku){ this.tutup(); this.aku=aku; this.ingin=kode; return new Promise((ya,tidak)=>{ const ws=this.ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/tim/'+kode); const batas=setTimeout(()=>{tidak(Error('Server tidak menjawab'));ws.close();},9000);
       ws.onopen=()=>ws.send(JSON.stringify({j:'halo',kunci,n:aku.n,k:aku.k,w:aku.w}));
