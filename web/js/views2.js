@@ -409,11 +409,11 @@
     const st = mine(); if (!st) return V.gate();
     const certs = Store.all('certs').filter((c) => c.staffId === st.id).map((c) => ({ ...c, status: EU.certStatus(c) }));
     const belt = certs.filter((c) => c.certType === 'Verified Staff Belt').sort((a, b) => (a.issued < b.issued ? 1 : -1))[0];
-    return `<div class="bg-white rounded-2xl border-4 border-bkBlue p-8 max-w-xl mx-auto text-center shadow-lg mb-6"><div class="text-xs font-bold text-bkBlue uppercase mb-2">PT. BAGI KOPI INDONESIA</div><h2 class="text-2xl font-serif font-bold mb-4">Sertifikat Verified Staff Belt</h2>
-      <div class="text-2xl font-extrabold text-bkBlue mb-1">${esc(st.name)}</div><div class="text-xs text-slate-600 mb-5">${esc(st.workType)} — ${esc(EU.outletName(st.outletId))}</div>${EU.beltBadge(st.belt)}
-      <div class="text-[11px] text-slate-500 mt-4">${belt ? `Terbit ${EU.fmtDate(belt.issued)} • berlaku s/d ${EU.fmtDate(belt.expires)} • ${belt.status}` : 'Belum ada sertifikat belt terbit.'}</div></div>
-    <div class="${card} overflow-x-auto max-w-3xl mx-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-bkBlueLight text-white font-bold">${th('Sertifikat')}${th('Belt', 'text-center')}${th('Berakhir', 'text-center')}${th('Status', 'text-center')}</tr></thead><tbody class="divide-y divide-slate-200">
-      ${certs.length ? certs.map((c) => `<tr><td class="px-4 py-3">${esc(c.certType)}</td><td class="px-4 py-3 text-center">${EU.beltBadge(c.belt)}</td><td class="px-4 py-3 text-center">${EU.fmtDate(c.expires)}</td><td class="px-4 py-3 text-center">${EU.certBadge(c.status)}</td></tr>`).join('') : EU.empty('Belum ada sertifikat.', 4)}</tbody></table></div>`;
+    return `${belt ? `<div class="max-w-3xl mx-auto mb-6"><button type="button" onclick="EU.openCert('${esc(belt.id)}')" aria-label="Perbesar sertifikat" class="block w-full rounded-xl overflow-hidden border border-slate-200 shadow-sm bg-white">${EU.certSvg(belt)}</button>
+      <div class="flex flex-wrap items-center justify-center gap-3 mt-4">${EU.certBadge(belt.status)}${EU.certActions(belt.id)}</div></div>`
+      : `<div class="${card} p-8 max-w-3xl mx-auto text-center mb-6">${EU.beltBadge(st.belt)}<h2 class="text-base font-bold mt-3">Sertifikat sabukmu belum terbit</h2><p class="text-xs text-slate-500 mt-1">Sertifikat muncul di sini setelah Master Trainer menerbitkannya.</p></div>`}
+    <div class="${card} overflow-x-auto max-w-3xl mx-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-bkBlueLight text-white font-bold">${th('Sertifikat')}${th('Berakhir', 'text-center')}${th('Status', 'text-center')}${th('', 'text-center')}</tr></thead><tbody class="divide-y divide-slate-200">
+      ${certs.length ? certs.map((c) => `<tr><td class="px-4 py-3 font-semibold">${esc(EU.certName(c))}</td><td class="px-4 py-3 text-center">${EU.fmtDate(c.expires)}</td><td class="px-4 py-3 text-center">${EU.certBadge(c.status)}</td><td class="px-4 py-3 text-center"><button type="button" onclick="EU.openCert('${esc(c.id)}')" class="font-semibold text-bkBlue hover:underline">Lihat</button></td></tr>`).join('') : EU.empty('Belum ada sertifikat.', 4)}</tbody></table></div>`;
   };
 
   // ---- Papan Sabuk: nama, outlet & sabuk boleh dilihat semua yang membuka halaman

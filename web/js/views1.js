@@ -405,7 +405,7 @@
           <td class="px-4 py-3.5"><div class="font-bold">${esc(st.name)}</div><div class="text-[11px] text-slate-500">Bagi Kopi ${esc(EU.outletName(st.outletId))}</div></td>
           <td class="px-4 py-3.5">${esc(c.certType)}</td><td class="px-4 py-3.5 text-center">${EU.beltBadge(c.belt)}</td>
           <td class="px-4 py-3.5 text-center whitespace-nowrap">${EU.fmtDate(c.issued)}</td><td class="px-4 py-3.5 text-center whitespace-nowrap">${EU.fmtDate(c.expires)}</td>
-          <td class="px-4 py-3.5 text-center">${EU.certBadge(c.status)}</td>${isMaster() ? `<td class="px-4 py-3.5 text-center">${EU.editBtn('certs', c.id)}</td>` : ''}</tr>`; }).join('') : EU.empty('Tidak ada sertifikat.', 7)}</tbody></table></div>
+          <td class="px-4 py-3.5 text-center">${EU.certBadge(c.status)}</td>${isMaster() ? `<td class="px-4 py-3.5 text-center whitespace-nowrap"><button type="button" onclick="EU.openCert('${esc(c.id)}')" class="mr-2 font-semibold text-bkBlue hover:underline">Lihat &amp; cetak</button>${EU.editBtn('certs', c.id)}</td>` : ''}</tr>`; }).join('') : EU.empty('Tidak ada sertifikat.', 7)}</tbody></table></div>
       ${shown.length > 200 ? `<p class="text-[11px] text-slate-500 mt-2">Menampilkan 200 pertama — gunakan filter area/status atau Unduh CSV.</p>` : ''}
     </section>`;
   };

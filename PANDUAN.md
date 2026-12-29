@@ -97,6 +97,8 @@ Ada di halaman *Sabuk Crew*. Isinya di-upload Master Trainer lewat Excel, bukan 
 3. **Uji skill:** pilih sabuk → **Uji skill** pada nama crew → centang yang lolos → **Simpan**. Skill sabuk sebelumnya ikut dihitung. Kalau semua lolos, muncul **Naikkan ke …**, sekaligus membuat sertifikat sabuk 12 bulan. Hanya Master Trainer yang bisa menilai; crew melihat hasilnya sendiri, Store Trainer melihat hasil crew outletnya.
 4. **Pemeran utama:** calon diurutkan dari skill yang lolos, lalu nilai post-test, lalu kehadiran. Urutan ini hanya dilihat Master Trainer. Satu orang per sabuk; tempatnya kosong lagi kalau orangnya naik sabuk atau nonaktif.
 
+**Sertifikat:** *Absensi Training → Sertifikasi Sabuk → Lihat & cetak*, atau di menu *Sertifikat* milik crew. Ukurannya A4 mendatar; cetak dengan skala 100%. Penanda tangannya adalah akun yang menerbitkan (dicatat server). Desainnya di `web/js/cert.js`.
+
 ## Melihat dulu sebelum tayang
 
 Claude menyusun pratinjau yang bisa dibuka di samping chat: aplikasi lengkap dengan data contoh, tidak tersambung ke data asli. Pilih peran (Master Trainer, Store Trainer, Crew) di bagian atas. Semua isian kembali seperti semula setiap pratinjau dimuat ulang.

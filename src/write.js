@@ -27,7 +27,7 @@ const SHAPE = {
     && opt(d.batch, 40) && (d.startTime == null || (typeof d.startTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(d.startTime))) && opt(d.trainerName) && opt(d.trainerLevel, 20) && opt(d.code, 40) && opt(d.proof, 100) && opt(d.notes, 2000) && opt(d.materiId, 80) && (d.presentations == null || Array.isArray(d.presentations)) && opt(d.trainerId, 80) && photos(d.photos),
   att: (d) => isId(d.sid) && isId(d.staffId) && d.id === d.sid + '__' + d.staffId && A_STATUS.includes(d.status) && (d.score == null || (num(d.score, 0, 100) && d.status === 'Hadir')) && opt(d.checkIn, 40) && opt(d.photoId, 80) && (d.quiz == null || (typeof d.quiz === 'object' && ['round', 'rank', 'of', 'pts', 'ok', 'total'].every((k) => num(d.quiz[k], 0, 1e6)))),
   staff: (d) => str(d.name) && d.name.trim() && isId(d.outletId) && (d.belt == null || BELTS.includes(d.belt)) && opt(d.workType, 60) && opt(d.email) && opt(d.photoId, 80) && (d.active == null || typeof d.active === 'boolean') && passed(d.skills),
-  certs: (d) => isId(d.staffId) && str(d.certType, 100) && date(d.issued) && date(d.expires) && opt(d.belt, 20),
+  certs: (d) => isId(d.staffId) && str(d.certType, 100) && date(d.issued) && date(d.expires) && opt(d.belt, 20) && opt(d.by) && opt(d.byRole, 60),
   tna: (d) => str(d.topic) && d.topic.trim().length >= 3 && isId(d.outletId) && ['Low', 'Medium', 'High'].includes(d.priority) && ['Pending', 'Approved', 'Rejected'].includes(d.status) && date(d.date),
   outlets: (d) => str(d.name) && d.name.trim() && str(d.areaId, 40) && d.areaId && (d.storeTrainerIds == null || ids(d.storeTrainerIds)),
   inbox: (d) => str(d.to, 100) && str(d.subject) && opt(d.body, 2000) && str(d.ts, 40) && (d.link == null || /^[a-z]{1,20}(\/[\w.-]{1,80})?$/.test(d.link)),
@@ -105,7 +105,10 @@ export const write = async (db, me, ops) => {
       need(at('outlets', d.outletId), 'Outlet tidak ditemukan.'); put(coll, id, d, { outlet: d.outletId });
       if (prev && prev.outletId !== d.outletId) (await queryDocs(db, `coll = 'certs' AND staff_id = ?`, id)).forEach((r) => { if (!out.has('certs/' + r.id)) { cur.set('certs/' + r.id, r); put('certs', r.id, r.d, { outlet: d.outletId, staff: id }); } });
     } else if (coll === 'certs') {
-      const s = at('staff', d.staffId); need(s, 'Crew tidak ditemukan.'); put(coll, id, d, { outlet: s.outletId, staff: d.staffId });
+      const s = at('staff', d.staffId); need(s, 'Crew tidak ditemukan.');
+      // nama penerbit di sertifikat dari akun yang membuatnya, tidak bisa diisi dari HP
+      if (!restore) { delete d.by; delete d.byRole; const w = prev || { by: me.name, byRole: me.manager ? 'Pengelola Training' : 'Master Trainer' }; if (w.by) { d.by = w.by; d.byRole = w.byRole; } }
+      put(coll, id, d, { outlet: s.outletId, staff: d.staffId });
     } else if (coll === 'tna') { need(at('outlets', d.outletId), 'Outlet tidak ditemukan.'); put(coll, id, d, { outlet: d.outletId }); }
     else if (coll === 'materi') put(coll, id, d, { ref: d.status });
     else if (coll === 'jobs') put(coll, id, d, { ref: d.published ? 'Published' : 'Draft' });

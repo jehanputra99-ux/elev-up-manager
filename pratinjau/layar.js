@@ -27,3 +27,4 @@ document.addEventListener('DOMContentLoaded', () => {
     catch (e) { s.value = last; server.as(last); EU.toast(e.message, 'error'); } finally { s.disabled = false; }
   };
 });
+EU.certPdf = EU.certPrint = () => EU.toast('Cetak dan unduh PDF tidak jalan di pratinjau. Di aplikasi asli keduanya jalan.', 'info');
