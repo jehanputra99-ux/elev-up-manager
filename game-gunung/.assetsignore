@@ -6,3 +6,4 @@ node_modules
 *.md
 .dev.vars*
 .env*
+pratinjau.js
