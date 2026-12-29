@@ -128,3 +128,8 @@ img.foto{display:block;width:auto;max-width:100%;max-height:58vh;margin:0 auto 1
 #baru{position:fixed;left:50%;top:max(64px,calc(env(safe-area-inset-top) + 56px));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;background:#f7ecd0;color:#3b1d10;border:3px solid #3b1d10;border-radius:14px 11px 15px 10px;padding:5px 6px 5px 14px;font:700 16px/1.2 Nunito,sans-serif;white-space:nowrap}#baru[hidden]{display:none}#baru button{min-height:44px;padding:2px 14px 0;font-size:16px}#baru kbd{margin-left:8px;font-size:13px}.sentuh #baru kbd{display:none}
 .kabarL{margin:4px 0 16px;padding-left:20px}.kabarL li{margin-bottom:5px;line-height:1.4}
 @media(max-width:1180px){#cepat span{display:none}}
+
+/* hutan malam */
+#seram{position:fixed;inset:0;z-index:60;background:#000;overflow:hidden;pointer-events:none}#seram[hidden]{display:none}#seram canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cakar{position:fixed;inset:0;opacity:0;pointer-events:none;background:linear-gradient(112deg,#0000 38%,#8d0f0c 38.6%,#4a0605 39.8%,#0000 40.6%,#0000 47%,#a5140a 47.7%,#4a0605 49.4%,#0000 50.2%,#0000 56%,#8d0f0c 56.7%,#4a0605 58%,#0000 58.7%)}
+.lis.horor>div{grid-template-columns:minmax(0,1fr) auto}

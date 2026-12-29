@@ -1,6 +1,11 @@
 {
-  "v": 2,
+  "v": 3,
   "riwayat": [
+    { "v": 3, "tgl": "30 Desember 2026", "isi": [
+      "Hutan malam: macan bisa mengintai. Nyalakan senter dan hadapi, jangan lari.",
+      "Ular di pinggir jalur. Jaga jarak supaya tidak dipatuk.",
+      "Penampakan dan jump scare di malam hari. Bisa dipilih atau dimatikan di Jeda, Suasana malam."
+    ] },
     { "v": 2, "tgl": "29 Desember 2026", "isi": [
       "Penunjuk arah teman: panah berisi nama dan jarak di tepi layar, dan titik teman di peta.",
       "Tandai lokasi: kabari teman \"Ke sini\", \"Ada air\", atau \"Butuh bantuan\". Di laptop tekan K.",
