@@ -108,10 +108,11 @@
     const f = EU.state.filters, q = all ? '' : EU.ui.hoursQ.toLowerCase();
     let list = EU.scopedStaff().filter((s) => f.area === 'ALL' || EU.areaOf(s.outletId) === f.area);
     if (!all && EU.ui.hoursOutlet !== 'ALL') list = list.filter((s) => s.outletId === EU.ui.hoursOutlet);
+    if (!all) list = list.filter((s) => EU.inGroup(s, EU.ui.hoursGroup));
     if (q) list = list.filter((s) => s.name.toLowerCase().includes(q) || EU.outletName(s.outletId).toLowerCase().includes(q));
     return list.map((s) => ({ s, h: EU.staffHours(s.id, f.year) })).sort((a, b) => b.h.total - a.h.total);
   };
-  const hoursBody = (rows) => rows.length ? rows.slice(0, 150).map(({ s, h }) => `<tr class="hover:bg-blue-50/40"><td class="px-4 py-2.5 font-semibold">${esc(s.name)}<div class="text-[10px] text-slate-400">${esc(s.workType)}</div></td><td class="px-4 py-2.5 text-slate-600">${esc(EU.outletName(s.outletId))}</td>
+  const hoursBody = (rows) => rows.length ? rows.slice(0, 150).map(({ s, h }) => `<tr class="hover:bg-blue-50/40"><td class="px-4 py-2.5 font-semibold">${esc(s.name)}<div class="text-[10px] text-slate-400">${esc(s.workType)}</div>${EU.trTag(s)}</td><td class="px-4 py-2.5 text-slate-600">${esc(EU.outletName(s.outletId))}</td>
     ${EU.CATEGORIES.map((c) => `<td class="px-4 py-2.5 text-center">${h[c]}h</td>`).join('')}<td class="px-4 py-2.5 text-center font-bold text-bkBlue">${h.total}h</td>
     <td class="px-4 py-2.5 text-center">${h.avgScore == null ? '-' : Math.round(h.avgScore)}</td><td class="px-4 py-2.5 text-center">${EU.beltBadge(s.belt)}</td></tr>`).join('') : EU.empty('Tidak ada karyawan.', 9);
   V.staffHours = () => {
@@ -123,6 +124,7 @@
     <div class="flex flex-wrap gap-2 mb-4 no-print">
       <input id="hq" oninput="EU.ui.hoursQ=this.value; EU.refreshHours()" value="${esc(EU.ui.hoursQ)}" placeholder="Cari nama / outlet…" class="px-3 py-2 border border-slate-300 rounded-full text-xs w-60 bg-white">
       <select onchange="EU.ui.hoursOutlet=this.value; EU.render()" class="px-3 py-2 border border-slate-300 rounded-full text-xs bg-white"><option value="ALL">Semua Outlet</option>${EU.options(outlets.map((o) => [o.id, o.name]), EU.ui.hoursOutlet)}</select>
+      ${EU.groupSelect('hoursGroup', 'EU.render()')}
       <button onclick="EU.exportHours()" class="px-4 py-2 rounded-full border border-slate-300 bg-white text-xs font-semibold">Unduh CSV</button></div>
     <p class="text-[11px] text-slate-500 mb-2">Jam = durasi sesi untuk peserta berstatus Hadir pada training yang sudah selesai. Skor = rata-rata post-test.</p>
     <div class="${card} overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="bg-bkBlueLight text-white font-bold">${th('Karyawan')}${th('Outlet')}${EU.CATEGORIES.map((c) => th(esc(EU.cat(c)), 'text-center')).join('')}${th('Total Jam', 'text-center')}${th('Skor', 'text-center')}${th('Belt', 'text-center')}</tr></thead><tbody id="hours-body" class="divide-y divide-slate-200">${hoursBody(rows)}</tbody></table></div>
@@ -422,10 +424,10 @@
   EU.beltPerson = (id) => EU.Store.beltList().find((s) => s.id === id);
   const beltRows = () => {
     const q = (EU.ui.beltQ || '').toLowerCase(), oid = EU.ui.beltOutlet || 'ALL', b = EU.ui.beltPick || 'ALL';
-    return EU.Store.beltList().filter((s) => (oid === 'ALL' || s.outletId === oid) && (b === 'ALL' || s.belt === b) && (!q || s.name.toLowerCase().includes(q)))
+    return EU.Store.beltList().filter((s) => (oid === 'ALL' || s.outletId === oid) && (b === 'ALL' || s.belt === b) && EU.inGroup(s, EU.ui.beltGroup) && (!q || s.name.toLowerCase().includes(q)))
       .sort((a, c) => EU.BELTS.indexOf(c.belt) - EU.BELTS.indexOf(a.belt) || EU.outletName(a.outletId).localeCompare(EU.outletName(c.outletId)) || a.name.localeCompare(c.name));
   };
-  const beltBody = (rows) => rows.length ? rows.slice(0, 300).map((s) => `<tr class="hover:bg-blue-50/40"><td class="px-4 py-2 font-semibold">${esc(s.name)}</td><td class="px-4 py-2 text-slate-600">${esc(EU.outletName(s.outletId))}</td><td class="px-4 py-2 text-slate-500">${esc(s.workType || '')}</td><td class="px-4 py-2 text-center">${EU.beltBadge(s.belt)}</td></tr>`).join('') : EU.empty('Belum ada data sabuk.', 4);
+  const beltBody = (rows) => rows.length ? rows.slice(0, 300).map((s) => `<tr class="hover:bg-blue-50/40"><td class="px-4 py-2 font-semibold">${esc(s.name)}${EU.trTag(s)}</td><td class="px-4 py-2 text-slate-600">${esc(EU.outletName(s.outletId))}</td><td class="px-4 py-2 text-slate-500">${esc(s.workType || '')}</td><td class="px-4 py-2 text-center">${EU.beltBadge(s.belt)}</td></tr>`).join('') : EU.empty('Belum ada data sabuk.', 4);
   V.belts = (compact) => {
     const all = EU.Store.beltList(), rows = beltRows();
     const cnt = EU.BELTS.map((b) => [b, all.filter((s) => s.belt === b).length]);
@@ -437,6 +439,7 @@
       <div class="flex flex-wrap gap-2 mb-3">
         <input id="belt-q" oninput="EU.ui.beltQ=this.value; EU.refreshBelts()" value="${esc(EU.ui.beltQ || '')}" placeholder="Cari nama…" class="px-3 py-2 border border-slate-300 rounded-full text-xs w-56 bg-white">
         <select onchange="EU.ui.beltOutlet=this.value; EU.refreshBelts()" class="px-3 py-2 border border-slate-300 rounded-full text-xs bg-white"><option value="ALL">Semua Outlet</option>${EU.options(outlets.map((o) => [o.id, o.name]), EU.ui.beltOutlet || 'ALL')}</select>
+        ${EU.groupSelect('beltGroup', 'EU.refreshBelts()')}
         <span class="text-[11px] text-slate-500 self-center" id="belt-count">${rows.length} karyawan</span></div>
       <div class="overflow-x-auto max-h-[560px] overflow-y-auto"><table class="w-full text-left text-xs"><thead class="sticky top-0"><tr class="bg-bkBlueLight text-white font-bold">${th('Nama')}${th('Outlet')}${th('Bagian')}${th('Sabuk', 'text-center')}</tr></thead><tbody id="belt-body" class="divide-y divide-slate-200">${beltBody(rows)}</tbody></table></div></div>`;
   };

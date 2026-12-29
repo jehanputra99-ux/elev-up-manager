@@ -41,7 +41,7 @@
     soal_materi: { t: 'SOAL POST-TEST MATERI', s: () => 'Dibuat otomatis dari isi materi, kamu yang menyetujui', r: () => V.soalMateri(), roles: ['master_trainer'] },
     quiz_bank: { t: 'BANK SOAL POST-TEST', s: () => 'Kerangka soal per kategori, topik & level', r: () => V.quizBank(), roles: ['master_trainer'] },
     quiz_results: { t: 'HASIL POST-TEST', s: () => 'Nilai & peringkat crew dari semua outlet', r: () => V.quizResults(), roles: ['master_trainer'] },
-    belts: { t: 'SABUK CREW', s: () => 'Sabuk seluruh crew • terbuka untuk semua', r: () => V.belts(), roles: ['master_trainer', 'staff'] },
+    belts: { t: 'SABUK CREW', s: () => 'Sabuk seluruh crew • terbuka untuk semua', r: () => V.belts(), roles: ['master_trainer', 'store_trainer', 'staff'] },
     outlet_schedule: { t: 'JADWAL TRAINING', s: () => 'Training dari Master Trainer untuk outletmu', r: () => V.outletSchedule(), roles: ['store_trainer'] },
     outlet_crew: { t: 'ABSENSI CREW', s: () => 'Kehadiran dan perkembangan crew outletmu', r: () => V.outletCrew(), roles: ['store_trainer'] },
     outlet_quiz: { t: 'POST-TEST', s: () => 'Siapa yang sudah dan belum mengerjakan', r: () => V.outletQuiz(), roles: ['store_trainer'] },
@@ -49,7 +49,7 @@
     staff_schedule: { t: 'JADWAL TRAINING', s: () => 'Jadwal training outlet', r: () => V.planMonthly(), roles: ['staff'] },
     staff_quiz: { t: 'POST-TEST', s: () => 'Main bareng, dipandu trainer', r: () => V.staffQuiz(), roles: ['staff'] },
     staff_checkin: { t: 'ABSEN TRAINING', s: () => 'Selfie untuk mencatat kehadiranmu', r: () => V.staffCheckin(), roles: ['staff'] },
-    staff_certificate: { t: 'SERTIFIKAT SABUK SAYA', s: () => 'Sertifikat sabuk crew', r: () => V.staffCertificate(), roles: ['staff'] },
+    staff_certificate: { t: 'SERTIFIKAT SABUK SAYA', s: () => 'Sertifikat sabuk crew', r: () => V.staffCertificate(), roles: ['store_trainer', 'staff'] },
   };
   // Alamat halaman dari tautan; tautan lama per kategori dibuka di halaman absensi gabungan
   const OLD_CAT = { attendance_mandatory: 'Mandatory', attendance_generic: 'Generic & External', attendance_technical: 'Outlet Technical' };
@@ -83,7 +83,7 @@
     const I = EU.icons, nav = EU.$('sidebar-nav'), role = EU.state.role;
     if (role === 'staff') { nav.innerHTML = navBtn('staff_dashboard', 'BERANDA SAYA', I.home) + navBtn('staff_schedule', 'JADWAL TRAINING', I.cal) + navBtn('staff_checkin', 'ABSEN TRAINING', EU.icons.cam) + navBtn('staff_quiz', 'POST-TEST', I.tna) + navBtn('staff_certificate', 'SERTIFIKAT SABUK', I.report) + navBtn('belts', 'SABUK CREW', I.users); return; }
     if (role === 'none') { nav.innerHTML = ''; return; }
-    if (role === 'store_trainer') { nav.innerHTML = navBtn('home', 'BERANDA', I.home) + navBtn('outlet_schedule', 'JADWAL TRAINING', I.cal) + navBtn('materi', 'MATERI TRAINING', I.book) + navBtn('outlet_crew', 'ABSENSI CREW', I.users) + navBtn('outlet_quiz', 'POST-TEST', I.tna); return; }
+    if (role === 'store_trainer') { nav.innerHTML = navBtn('home', 'BERANDA', I.home) + navBtn('outlet_schedule', 'JADWAL TRAINING', I.cal) + navBtn('materi', 'MATERI TRAINING', I.book) + navBtn('outlet_crew', 'ABSENSI CREW', I.users) + navBtn('outlet_quiz', 'POST-TEST', I.tna) + navBtn('staff_certificate', 'SERTIFIKAT SABUK', I.report) + navBtn('belts', 'SABUK CREW', I.users); return; }
     nav.innerHTML = navBtn('home', 'BERANDA', I.home) + navBtn('tna', 'USULAN TRAINING', I.tna)
       + grp('JADWAL TRAINING', I.cal, sub('plan_annual', 'Rencana Tahunan') + sub('plan_monthly', 'Kalender Training'))
       + grp('ABSENSI TRAINING', I.users, sub('attendance', 'Daftar Absensi') + sub('attendance_certification', 'Sertifikasi Sabuk'))

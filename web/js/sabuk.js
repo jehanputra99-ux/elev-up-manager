@@ -50,7 +50,7 @@
   };
   const beltView = (j) => {
     const g = path(j.name).filter((x) => x.skills.length), total = need(j.name).length, span = (l) => (l.length > 1 ? `${l[0].no}–${l[l.length - 1].no}` : l[0].no);
-    const me = EU.state.role === 'staff' ? EU.staffById(EU.state.staffId) : null, has = (me && me.skills) || {}, hero = heroOf(j), up = nextOf(j.name);
+    const me = isMaster() ? null : EU.staffById(EU.state.staffId), has = (me && me.skills) || {}, hero = heroOf(j), up = nextOf(j.name);
     return `<section class="p-4 rounded-2xl border border-slate-200 mb-4"><div class="flex flex-wrap items-center gap-2">${EU.beltBadge(j.name)}<span class="text-xs text-slate-500">${esc(j.span || '')}</span></div>
       ${j.goal ? `<p class="text-sm font-semibold mt-2">${esc(j.goal)}</p>` : ''}
       <div class="mt-3 p-3 rounded-xl bg-blue-50 border border-blue-100"><div class="text-[11px] font-bold text-bkBlue">Pemeran Utama Sabuk ${esc(j.name)}</div>${hero ? `<div class="text-base font-extrabold">${esc(hero.name)}</div><div class="text-xs text-slate-600">${esc([hero.workType, EU.outletName(hero.outletId)].filter(Boolean).join(' • '))}</div>${isMaster() ? `<button type="button" onclick="EU.setHero('${j.name}', null)" class="text-[11px] font-semibold text-bkRed hover:underline mt-1">Kosongkan</button>` : ''}` : '<div class="text-xs text-slate-600">Belum ditetapkan.</div>'}</div>

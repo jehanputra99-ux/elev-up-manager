@@ -87,6 +87,11 @@
   EU.trainerIds = (o) => (o ? (Array.isArray(o.storeTrainerIds) ? o.storeTrainerIds : (o.storeTrainerId ? [o.storeTrainerId] : [])) : []);
   EU.trainerNames = (o) => EU.trainerIds(o).map((id) => EU.staffById(id)).filter(Boolean).map((s) => s.name);
   EU.staffOfOutlet = (oid) => EU.activeStaff().filter((s) => s.outletId === oid);
+  // Store Trainer adalah crew yang dikelola langsung oleh Master Trainer: selalu ikut dihitung sebagai crew, diberi tanda, dan bisa disaring
+  EU.isTr = (s) => !!s && EU.trainerIds(EU.outlet(s.outletId)).includes(s.id);
+  EU.trTag = (s) => (EU.isTr(s) ? '<div class="text-[11px] font-semibold text-bkBlue">Store Trainer</div>' : '');
+  EU.inGroup = (s, g) => !g || g === 'ALL' || EU.isTr(s) === (g === 'TR');
+  EU.groupSelect = (key, redraw) => `<select aria-label="Kelompok crew" onchange="EU.ui.${key}=this.value; ${redraw}" class="px-3 py-2 border border-slate-300 rounded-full text-xs bg-white">${EU.options([['ALL', 'Semua Crew'], ['TR', 'Store Trainer'], ['CREW', 'Selain Store Trainer']], EU.ui[key] || 'ALL')}</select>`;
 
   // akun pengelola: hak sama dengan Master Trainer, kecuali mengatur akun pengelola dan memulihkan backup
   EU.isOwner = () => EU.state.role === 'master_trainer' && !(Store.me || {}).manager;
