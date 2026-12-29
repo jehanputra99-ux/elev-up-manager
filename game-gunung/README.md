@@ -1,4 +1,4 @@
-# Rimba Puncak
+# Puncak Bersama Jehan
 
 Game 3D mendaki dan bertahan hidup di lima gunung Indonesia. Berdiri sendiri: tidak ikut aplikasi training, tidak ikut `npm run build`, dan tidak menyentuh data crew.
 

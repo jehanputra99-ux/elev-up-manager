@@ -12,7 +12,7 @@ svg{width:26px;height:26px;display:block;flex:none}
 
 #awal{position:fixed;inset:0;display:none;grid-template-rows:auto 1fr auto;padding:clamp(16px,4vw,44px);background:linear-gradient(90deg,#0b1c16b8,#0b1c1600 62%)}
 .menu #awal{display:grid}.memuat #awal #info{opacity:.25;pointer-events:none}
-#awal h1{margin:0;font-size:clamp(44px,8vw,84px);line-height:.95;font-weight:800;letter-spacing:-.01em}
+#awal h1{margin:0;max-width:11ch;font-size:clamp(44px,min(8vw,10vh),84px);line-height:.95;font-weight:800;letter-spacing:-.01em}
 #awal header p{margin:8px 0 0;max-width:34ch;font-size:17px}
 #info{align-self:end;max-width:440px;margin-bottom:22px}#info h2{font-size:40px;line-height:1;margin:0}#info p{margin:8px 0 14px}
 #info .ang{display:flex;gap:26px;margin:0 0 16px}#info .ang div{line-height:1.2}#info .ang b{display:block;font-size:26px}
@@ -48,5 +48,5 @@ svg{width:26px;height:26px;display:block;flex:none}
 #isi canvas{width:100%;max-width:520px;display:block;margin:auto;border-radius:4px}
 .kebun{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.kebun button{background:#5a3d28;color:#fff;border-radius:5px;padding:10px 6px;min-height:104px;line-height:1.2;display:grid;justify-items:center;align-content:center;gap:4px}.kebun button.siap{background:var(--hijau)}.kebun button[aria-pressed=true]{outline:3px solid var(--merah)}.kebun small{font:500 14px Saira,sans-serif}
 @media(max-width:700px){.dua{grid-template-columns:1fr}.rinci{order:-1}#bantu{display:none}#kompas{top:64px;width:46vw;left:auto;right:14px;transform:none}#pesan{top:116px;width:50vw}#tinggi{font-size:36px}#ukur{width:158px;left:14px}#pilih button{padding:8px 6px;font-size:16px}#pilih small{display:none!important}#pilih button{min-height:52px}#isi{padding:14px}#atas{gap:4px}#atas button{width:44px}#awal{background:linear-gradient(#0b1c1699,#0b1c1610 40%,#0b1c16c4)}}
-@media(max-height:480px){#ukur{transform:scale(.82);transform-origin:0 0}.sentuh #aksi{bottom:100px}#info p{display:none}#info{margin-bottom:8px}#awal h1{font-size:40px}#awal{padding:12px 20px}}
+@media(max-height:480px){#ukur{transform:scale(.82);transform-origin:0 0}.sentuh #aksi{bottom:100px}#info p{display:none}#info{margin-bottom:8px}#awal h1{font-size:34px;max-width:none}#awal{padding:12px 20px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
