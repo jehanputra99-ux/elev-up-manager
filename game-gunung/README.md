@@ -1,6 +1,6 @@
 # Puncak Bersama Jehan
 
-Game 3D mendaki dan bertahan hidup di enam gunung Indonesia, bisa sendiri atau bareng sampai lima orang. Berdiri sendiri: tidak ikut aplikasi training, tidak ikut `npm run build`, dan tidak menyentuh data crew.
+Game 3D mendaki dan bertahan hidup di enam gunung Indonesia, bisa sendiri atau bareng sampai sepuluh orang. Berdiri sendiri: tidak ikut aplikasi training, tidak ikut `npm run build`, dan tidak menyentuh data crew.
 
 Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (MeshToonMaterial, gradasi 4 tingkat); garis tepi lewat `beriTepi()`; kabut memakai `scene.fog` (FogExp2). Semua gambar dibuat oleh kode, tidak ada aset dari game lain.
 
@@ -27,7 +27,7 @@ Dipasang sebagai Worker kedua di Cloudflare, terpisah dari aplikasi training.
 2. Nama proyek: `puncak-bersama-jehan` (harus sama persis).
 3. Root directory: `game-gunung`. Build command dikosongkan. Deploy command: `npx wrangler deploy`.
 4. Pilih cabang yang berisi game ini sebagai production branch, lalu deploy.
-5. Buka alamat `puncak-bersama-jehan.<akunmu>.workers.dev`, pilih Muncak bareng, pilih gunung, buat room, lalu bagikan kode atau tautannya. Semua room umum: siapa pun bisa melihat dan memasukinya dari daftar room.
+5. Buka alamat `puncak-bersama-jehan.<akunmu>.workers.dev`, pilih Muncak bareng, pilih gunung, buat room, lalu bagikan kode atau tautannya. Room bebas tampil di daftar dan bisa dimasuki siapa saja; room berkode hanya bisa dimasuki lewat kodenya.
 
 Server tidak menyimpan akun, obrolan, atau nama. Room terhapus sendiri 15 menit setelah semua orang keluar.
 

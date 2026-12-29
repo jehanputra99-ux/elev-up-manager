@@ -1,8 +1,8 @@
-// Server mabar: satu ruang per kode, satu gunung per ruang (tidak bisa diganti), maksimal 5 orang. Semua room umum: tampil di daftar dan bebas dimasuki. Tidak menyimpan akun atau data pribadi;
+// Server mabar: satu ruang per kode, satu gunung per ruang (tidak bisa diganti), maksimal 10 orang. Room bebas tampil di daftar dan boleh dimasuki siapa saja; room berkode tidak tampil, masuknya hanya lewat kode. Tidak menyimpan akun atau data pribadi;
 // ruang terhapus sendiri 15 menit setelah semua orang keluar.
 import { DurableObject } from 'cloudflare:workers';
 
-const MAKS = 5, HURUF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const MAKS = 10, HURUF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const GUNUNG = ['artapela','gede','merbabu','semeru','rinjani','kerinci'], TOKOH = ['jaka','melati','bayu','intan','rangga','laras'], CUACA = ['cerah','berawan','kabut','hujan','badai'], WARNA = /^[0-8]{3}$/, BARANG = /^[a-z_]{2,14}$/, SALAM = ['halo','ayo','tunggu','istirahat','mantap'];
 const KODE = new RegExp(`^[${HURUF}]{5}$`), SISA = 15 * 60e3;
 const teks = (v, n) => typeof v === 'string' ? v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
@@ -18,8 +18,8 @@ export default {
     const asal = q.headers.get('Origin'); // hanya halaman game ini sendiri yang boleh memakai server
     if (asal && URL.parse(asal)?.host !== u.host) return tolak(403, 'Alamat asal tidak dikenal');
     if (u.pathname === '/api/tim' && q.method === 'POST') {
-      const g = (await q.json().catch(() => null))?.g; if (!GUNUNG.includes(g)) return tolak(400, 'Pilih gunungnya dulu');
-      for (let i = 0; i < 6; i++) { const kode = kodeAcak(); if (await env.TIM.get(env.TIM.idFromName(kode)).buat(kode, g)) return Response.json({ kode, g }); }
+      const d = await q.json().catch(() => null), g = d?.g; if (!GUNUNG.includes(g)) return tolak(400, 'Pilih gunungnya dulu');
+      for (let i = 0; i < 6; i++) { const kode = kodeAcak(); if (await env.TIM.get(env.TIM.idFromName(kode)).buat(kode, g, teks(d.nm, 20) || 'Tim pendaki', d.b ? 1 : 0)) return Response.json({ kode, g }); }
       return tolak(503, 'Coba lagi sebentar');
     }
     if (u.pathname === '/api/ruang' && q.method === 'GET') return Response.json({ l: await env.LOBI.get(env.LOBI.idFromName('umum')).isi() }, { headers: { 'cache-control': 'no-store' } });
@@ -36,7 +36,7 @@ export default {
 export class Lobi extends DurableObject {
   async catat(kode, d) { if (d) await this.ctx.storage.put('r:' + kode, { ...d, t: Date.now() }); else await this.ctx.storage.delete('r:' + kode); }
   async isi() {
-    const l = [], basi = []; for (const [k, v] of await this.ctx.storage.list({ prefix: 'r:', limit: 500 })) if (Date.now() - v.t > 25 * 60e3) basi.push(k); else l.push({ kode: k.slice(2), g: v.g, n: v.n, nama: v.nama, t: v.t });
+    const l = [], basi = []; for (const [k, v] of await this.ctx.storage.list({ prefix: 'r:', limit: 500 })) if (Date.now() - v.t > 25 * 60e3) basi.push(k); else l.push({ kode: k.slice(2), g: v.g, n: v.n, nm: v.nm, nama: v.nama, m: v.m, t: v.t });
     if (basi.length) await this.ctx.storage.delete(basi.slice(0, 128));
     return l.sort((a, b) => (a.n >= MAKS) - (b.n >= MAKS) || b.t - a.t).slice(0, 30).map(({ t, ...a }) => a);
   }
@@ -44,7 +44,7 @@ export class Lobi extends DurableObject {
 
 export class Tim extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.jatah = new Map(); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
-  async buat(kode, g) { if (await this.ctx.storage.get('r')) return false; await this.ctx.storage.put('r', { kode, g, w: null }); await this.ctx.storage.setAlarm(Date.now() + SISA); return true; }
+  async buat(kode, g, nm, b) { if (await this.ctx.storage.get('r')) return false; await this.ctx.storage.put('r', { kode, g, nm, b, w: null }); await this.ctx.storage.setAlarm(Date.now() + SISA); return true; }
   async ruang() { return this.r ??= await this.ctx.storage.get('r'); }
   semua() { return this.ctx.getWebSockets().filter(w => w.readyState === 1 && w.deserializeAttachment()?.id).sort((a, b) => a.deserializeAttachment().t - b.deserializeAttachment().t); }
   // diterima dulu; saat 'halo' baru ditolak lewat kode penutup supaya halaman bisa menampilkan alasannya
@@ -54,11 +54,11 @@ export class Tim extends DurableObject {
   }
   kirim(ws, d) { try { ws.send(typeof d === 'string' ? d : JSON.stringify(d)); } catch {} }
   sebar(d, kecuali) { const s = JSON.stringify(d); for (const w of this.semua()) if (w !== kecuali) this.kirim(w, s); }
-  daftar(kecuali) { const l = this.semua().filter(w => w !== kecuali); this.sebar({ j: 'tim', g: this.r.g, l: l.map((w, i) => { const a = w.deserializeAttachment(); return { id: a.id, n: a.n, k: a.k, w: a.w, m: a.m, p: i === 0 ? 1 : 0 }; }) }, kecuali); this.lapor(kecuali); }
+  daftar(kecuali) { const l = this.semua().filter(w => w !== kecuali); this.sebar({ j: 'tim', g: this.r.g, nm: this.r.nm, b: this.r.b, l: l.map((w, i) => { const a = w.deserializeAttachment(); return { id: a.id, n: a.n, k: a.k, w: a.w, m: a.m, p: i === 0 ? 1 : 0 }; }) }, kecuali); this.lapor(kecuali); }
   // isi room untuk daftar umum; hanya dikirim kalau berubah atau sudah 10 menit
   lapor(kecuali) {
-    const l = this.semua().filter(w => w !== kecuali), n = l.length, nama = l[0]?.deserializeAttachment().n ?? '', s = n + nama; if (!this.r || this.lap?.s === s && Date.now() - this.lap.t < 6e5) return;
-    this.lap = { s, t: Date.now() }; this.ctx.waitUntil(this.env.LOBI.get(this.env.LOBI.idFromName('umum')).catat(this.r.kode, n ? { g: this.r.g, n, nama } : null).catch(() => { this.lap = null; }));
+    const l = this.semua().filter(w => w !== kecuali), n = l.length, nama = l[0]?.deserializeAttachment().n ?? '', m = l.some(w => w.deserializeAttachment().m) ? 1 : 0, s = `${n} ${m} ${nama}`; if (!this.r || this.r.b || this.lap?.s === s && Date.now() - this.lap.t < 6e5) return;
+    this.lap = { s, t: Date.now() }; this.ctx.waitUntil(this.env.LOBI.get(this.env.LOBI.idFromName('umum')).catat(this.r.kode, n ? { g: this.r.g, n, nm: this.r.nm, nama, m } : null).catch(() => { this.lap = null; }));
   }
   boleh(ws, biaya) { const t = Date.now(), q = this.jatah.get(ws) ?? { n: 30, t }; q.n = Math.min(30, q.n + (t - q.t) / 1000 * 12) - biaya; q.t = t; this.jatah.set(ws, q); return q.n >= 0; }
 
