@@ -62,6 +62,14 @@ export class Tim extends DurableObject {
     const l = this.semua().filter(w => w !== kecuali), n = l.length, nama = l[0]?.deserializeAttachment().n ?? '', m = l.some(w => w.deserializeAttachment().m) ? 1 : 0, s = `${n} ${m} ${nama}`; if (!this.r || this.r.b || this.lap?.s === s && Date.now() - this.lap.t < 6e5) return;
     this.lap = { s, t: Date.now() }; this.ctx.waitUntil(this.env.LOBI.get(this.env.LOBI.idFromName('umum')).catat(this.r.kode, n ? { g: this.r.g, n, nm: this.r.nm, nama, m } : null).catch(() => { this.lap = null; }));
   }
+  // jam room jalan terus sejak kabar terakhir ketua (0,024 jam per detik, sama dengan LAJU_JAM di main.js)
+  jam() { const w = this.r.w; return w && { h: (w.h + (Date.now() - (w.t ?? Date.now())) / 1000 * .024) % 24, c: w.c }; }
+  // pemain yang hilang tanpa pamit dikeluarkan dari daftar; kalau kembali ia menyambung sendiri
+  sapu() {
+    const t = Date.now(); if (t - (this.tSapu ?? 0) < 15e3) return; this.tSapu = t; let ada = false;
+    for (const w of this.semua()) { const a = w.deserializeAttachment(), akhir = Math.max(a.t0 ?? a.t, this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() ?? 0, this.kabar?.get(w) ?? 0); if (t - akhir > 95e3) { w.serializeAttachment({}); try { w.close(4000, ''); } catch {} ada = true; } }
+    if (ada) this.daftar();
+  }
   boleh(ws, biaya) { const t = Date.now(), q = this.jatah.get(ws) ?? { n: 40, t }; q.n = Math.min(40, q.n + (t - q.t) / 1000 * 22) - biaya; q.t = t; this.jatah.set(ws, q); return q.n >= 0; }
 
   async webSocketMessage(ws, isi) {
@@ -73,10 +81,10 @@ export class Tim extends DurableObject {
       if (a.id) return; const kunci = teks(d.kunci, 40); if (kunci.length < 16) return ws.close(4400, 'Pesan tidak sah');
       let t = Date.now(); for (const w of this.semua()) { const b = w.deserializeAttachment(); if (b.kunci === kunci) { t = b.t; w.serializeAttachment({}); w.close(4409, 'Tersambung dari tempat lain'); } }
       if (this.semua().length >= MAKS) return ws.close(4403, 'Room sudah penuh');
-      const b = { id: crypto.randomUUID().slice(0, 8), kunci, t, n: teks(d.n, 16) || 'Pendaki', k: TOKOH.includes(d.k) ? d.k : 'jaka', w: WARNA.test(d.w) ? d.w : '000', m: 0, c: [] };
-      ws.serializeAttachment(b); this.kirim(ws, { j: 'masuk', id: b.id, kode: this.r.kode, g: this.r.g, w: this.r.w, kemah: this.semua().filter(w => w !== ws).map(w => { const x = w.deserializeAttachment(); return [x.id, x.c]; }) }); this.daftar(); return;
+      const b = { id: crypto.randomUUID().slice(0, 8), kunci, t, t0: Date.now(), n: teks(d.n, 16) || 'Pendaki', k: TOKOH.includes(d.k) ? d.k : 'jaka', w: WARNA.test(d.w) ? d.w : '000', m: 0, c: [] };
+      ws.serializeAttachment(b); this.kirim(ws, { j: 'masuk', id: b.id, kode: this.r.kode, g: this.r.g, w: this.jam(), kemah: this.semua().filter(w => w !== ws).map(w => { const x = w.deserializeAttachment(); return [x.id, x.c]; }) }); this.daftar(); return;
     }
-    if (!a.id) return;
+    if (!a.id) return; (this.kabar ??= new Map()).set(ws, Date.now()); this.sapu();
     const pemimpin = this.semua()[0] === ws; if (!this.lap || Date.now() - this.lap.t > 6e5) this.lapor();
     if (d.j === 'p') { // tempat: x, z, tinggi dari tanah, arah, kecepatan, sikap, jam pengirim
       if (!Array.isArray(d.p) || d.p.length < 6 || d.p.length > 7) return; const b = [[-900, 900], [-900, 900], [0, 12], [-7, 7], [0, 9], [0, 63], [0, 1e10]], p = d.p.map((v, i) => angka(v, ...b[i])); if (p.includes(null)) return; this.sebar({ j: 'p', id: a.id, p }, ws);
@@ -92,13 +100,13 @@ export class Tim extends DurableObject {
     else if (d.j === 'aku') { ws.serializeAttachment({ ...a, n: teks(d.n, 16) || a.n, k: TOKOH.includes(d.k) ? d.k : a.k, w: WARNA.test(d.w) ? d.w : a.w }); this.daftar(); }
     else if (d.j === 'm') { ws.serializeAttachment({ ...a, m: d.m ? 1 : 0 }); this.daftar(); }
     else if (d.j === 'u') { if (KODE.test(d.kode) && GUNUNG.includes(d.g) && this.boleh(ws, 8)) this.sebar({ j: 'u', n: a.n, kode: d.kode, g: d.g }, ws); } // ajakan pindah ke room baru
-    else if (d.j === 'w') { const h = angka(d.h, 0, 24), n = angka(d.n, 0, 1); if (pemimpin && h !== null && CUACA.includes(d.c)) { this.r = { ...this.r, w: { h, c: d.c, n: n ?? 0 } }; this.sebar({ j: 'w', ...this.r.w }, ws); } }
+    else if (d.j === 'w') { const h = angka(d.h, 0, 24), n = angka(d.n, 0, 1); if (pemimpin && h !== null && CUACA.includes(d.c)) { const t = Date.now(), lalu = this.jam(), loncat = !lalu || Math.abs(((h - lalu.h + 36) % 24) - 12) > .1; this.r = { ...this.r, w: { h, c: d.c, n: n ?? 0, t: t } }; if (loncat || t - (this.tSimpan ?? 0) > 60e3) { this.tSimpan = t; await this.ctx.storage.put('r', this.r); } this.sebar({ j: 'w', h, c: d.c }, ws); } }
     else if (d.j === 'c') { // api dan tenda: jenis, x, z, arah, menyala
       if (!Array.isArray(d.c) || !this.boleh(ws, 2)) return; const c = d.c.slice(0, 8).map(e => Array.isArray(e) && ['api', 'tenda'].includes(e[0]) ? [e[0], angka(e[1], -900, 900), angka(e[2], -900, 900), angka(e[3], -10, 10), e[4] ? 1 : 0] : null).filter(e => e && !e.includes(null));
       ws.serializeAttachment({ ...a, c }); this.sebar({ j: 'c', id: a.id, c }, ws);
     }
   }
-  async pergi(ws) { this.jatah.delete(ws); const a = ws.deserializeAttachment(); if (!await this.ruang()) return; if (a?.id) { ws.serializeAttachment({}); this.daftar(ws); } if (!this.semua().some(w => w !== ws)) { await this.ctx.storage.put('r', this.r); await this.ctx.storage.setAlarm(Date.now() + SISA); } }
+  async pergi(ws) { this.jatah.delete(ws); this.kabar?.delete(ws); const a = ws.deserializeAttachment(); if (!await this.ruang()) return; if (a?.id) { ws.serializeAttachment({}); this.daftar(ws); } if (!this.semua().some(w => w !== ws)) { await this.ctx.storage.put('r', this.r); await this.ctx.storage.setAlarm(Date.now() + SISA); } }
   async webSocketClose(ws, kode) { try { ws.close(kode === 1005 || kode === 1006 ? 1000 : kode); } catch {} await this.pergi(ws); }
   async webSocketError(ws) { await this.pergi(ws); }
   async alarm() { if (this.semua().length) return; this.r = null; await this.ctx.storage.deleteAll(); }
