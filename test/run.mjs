@@ -22,7 +22,19 @@ try {
   T('outlet awal terisi', Object.keys((await M.all()).m.outlets).length === 31);
   const crew = (id, name, o) => ['staff', { id, name, outletId: o, workType: 'Barista', belt: 'Putih', email: id + '@x.id', active: true }];
   const r1 = await M.put(crew('BK-9001', 'Budi', A), crew('BK-9002', 'Sari', A), crew('BK-9003', 'Tono', A), crew('BK-9004', 'Dewi', B)); T('tambah crew', r1.s === 200, r1);
+  // syarat Store Trainer: sabuk Hitam dan semua skill. sah() membuat orangnya memenuhi syarat, bersih() menghapus daftar skill lagi
+  const BH = { id: 'BELT-Hitam', kind: 'belt', name: 'Hitam', span: '', goal: '', skills: [{ id: 'S21', name: 'Satu', need: '' }, { id: 'S22', name: 'Dua', need: '' }], published: false };
+  const jobs = async () => (await M.call('sync?since=0&scope=&v=3')).j.docs.filter((x) => x.c === 'jobs'), hitam = async (d) => { const c = (await jobs()).find((x) => x.i === BH.id); return M.call('write', { ops: [{ coll: 'jobs', id: BH.id, data: d, ...(c ? { base: c.s } : {}) }] }); };
+  const sah = async (...l) => { await hitam(BH); const m = (await M.all()).m, k = Object.fromEntries((await jobs()).flatMap((j) => j.d.skills || []).map((x) => [x.id, day])); const r = await M.put(...l.map((id) => ['staff', { ...m.staff[id], _s: undefined, belt: 'Hitam', skills: k }, m.staff[id]._s])); if (r.s !== 200) throw new Error('sah: ' + JSON.stringify(r)); }, bersih = () => hitam({ deleted: true });
+  { const o = (await M.all()).m.outlets[A], pick = (x) => M.put(['outlets', { ...o, _s: undefined, storeTrainerIds: ['BK-9001'], ...x }, o._s]), st = async (x) => { const s = (await M.all()).m.staff['BK-9001']; return M.put(['staff', { ...s, _s: undefined, ...x }, s._s]); };
+    T('Store Trainer: ditolak kalau daftar skill belum ada', (await pick()).s === 400); await hitam(BH);
+    T('Store Trainer: sabuk Putih ditolak', (await pick()).s === 400 && (await pick({ storeTrainerIds: undefined, storeTrainerId: 'BK-9001' })).s === 400);
+    await st({ belt: 'Hitam', skills: { S21: day } }); const r = await pick(); T('Store Trainer: skill kurang satu ditolak', r.s === 400 && /1 dari 2/.test(JSON.stringify(r.j)), r);
+    await st({ belt: 'Merah', skills: { S21: day, S22: day } }); T('Store Trainer: semua skill tapi belum Hitam ditolak', (await pick()).s === 400); }
+  await sah('BK-9001', 'BK-9004');
   { const os = (await M.all()).m.outlets; T('atur Store Trainer', (await M.put(['outlets', { ...os[A], storeTrainerIds: ['BK-9001'] }, os[A]._s], ['outlets', { ...os[B], storeTrainerIds: ['BK-9004'] }, os[B]._s])).s === 200); }
+  { const m = (await M.all()).m, p = m.staff['BK-9001']; await M.put(['staff', { ...p, _s: undefined, belt: 'Merah' }, p._s]); const o = m.outlets[A]; T('Store Trainer lama tetap bertugas walau belum memenuhi syarat', (await M.put(['outlets', { ...o, _s: undefined, active: true }, o._s])).s === 200);
+    const b = (await M.all()).m.outlets[B]; T('Store Trainer lama bisa ikut penggabungan outlet', (await M.put(['outlets', { ...b, _s: undefined, storeTrainerIds: ['BK-9004', 'BK-9001'] }, b._s])).s === 200); const c = (await M.all()).m.outlets[B]; await M.put(['outlets', { ...c, _s: undefined, storeTrainerIds: ['BK-9004'] }, c._s]); await bersih(); }
   T('crew tanpa outlet sah ditolak', (await M.put(crew('BK-9', 'Zed', 'OUT-X'))).s === 400);
   T('ID Master Trainer tidak bisa dipakai crew', (await M.put(crew('MT-01', 'Bentrok', A))).s === 400 && (await M.put(crew('mt-01', 'Bentrok', A))).s === 400 && !(await M.all()).m.staff['MT-01']);
   T('tidak bisa menambah / membuat kode Master Trainer', (await M.call('master-add', { id: 'MT-9', name: 'xx' })).s === 404 && (await M.call('codes', { ids: ['MT-01'] })).s === 400);
@@ -174,6 +186,7 @@ try {
   T('dan muncul di outlet baru beserta sertifikatnya', (await STB.all()).m.certs?.C1 && (await STB.all()).m.staff['BK-9002']);
   T('crew pindah tetap melihat riwayatnya', (await S.all()).m.sessions?.S1 && (await S.all()).m.att['S1__BK-9002']);
   const cur1 = (await M.all()).m.sessions.SB; await M.put(['sessions', { id: 'SB', deleted: true }, cur1._s]); T('sesi dihapus tidak bisa dihidupkan trainer', !(await STB.all()).m.sessions?.SB && (await STB.put(ses('SB', B, { expected: ['BK-9004'] }))).s >= 400);
+  await sah('BK-9003');
   const o = (await M.all()).m.outlets[A]; await M.put(['outlets', { ...o, storeTrainerIds: ['BK-9003'] }, o._s]); T('peran dicabut langsung berlaku', (await ST.call('me')).j.me.role === 'staff' && (await S2.call('me')).j.me.role === 'store_trainer' && (await ST.all(b3.seq, b3.scope)).full);
   // audit
   const au = Object.values((await M.all()).m.audit); T('audit mencatat', au.some((a) => a.action === 'Check-in') && au.some((a) => a.action === 'Post-test selesai') && au.some((a) => a.action === 'Login' || a.action === 'Aktivasi akun'));
@@ -234,6 +247,7 @@ try {
     T('dua materi dibahas: soalnya dari keduanya', ab.length === 20 && ab.every((x) => /^M[AB]/.test(x)));
     T('soal materi kurang: ditambah dari kategori', c.filter((x) => x.startsWith('MC')).length === 2 && c.length > 2 && !c.some((x) => /^M[AB]/.test(x)), c);
     T('tanpa materi: soal milik materi lain tidak dipakai', z.length > 0 && !z.some((x) => /^M[ABC]/.test(x)), z);
+    await sah('BK-9001');
     { const x = (await M.all()).m.outlets[A]; await M.put(['outlets', { ...x, storeTrainerIds: ['BK-9001'] }, x._s]); }
     await M.put(ses('SMAT', A, { materiId: 'MB', expected: ['BK-9002'] })); const o = (await H(ST, 'SMAT', 'open')).j; T('ruang tunggu memakai soal materi', o.phase === 'lobby' && o.total === 16, o); }
   { const M2 = new C(), seq = async (c) => (await c.call('me')).s; await M2.call('setup', { id: 'MT-02', name: 'Baru', key: hexOf('m2'), code: KEY });

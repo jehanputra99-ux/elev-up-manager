@@ -183,8 +183,9 @@
     return `<div class="flex flex-wrap gap-2 mb-4">${tabs.map(([k, l]) => `<button onclick="EU.ui.masterTab='${k}'; EU.render()" class="px-4 py-2 rounded-full text-xs font-semibold ${tab === k ? 'bg-bkBlue text-white' : 'bg-white border border-slate-200'}">${l}</button>`).join('')}</div>
     <div class="${card} p-5">${V['me_' + tab]()}</div>`;
   };
+  const lowTag = (s) => (EU.trainerGate(s).ok ? '' : `<div class="text-[10px] font-semibold text-amber-700">Belum memenuhi syarat: ${esc(EU.trainerGate(s).text)}</div>`);
   V.me_outlets = () => `<div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="bg-bkBlueLight text-white font-bold">${th('Area')}${th('Outlet')}${th('Store Trainer')}${th('Karyawan', 'text-center')}${th('Aksi', 'text-center')}</tr></thead>
-    <tbody class="divide-y divide-slate-200">${Store.all('outlets').map((o) => { const tn = EU.trainerNames(o); return `<tr><td class="px-4 py-2.5 font-bold text-bkBlue">${esc(o.areaId)}</td><td class="px-4 py-2.5 font-medium">${esc(o.name)}</td><td class="px-4 py-2.5">${tn.length ? tn.map(esc).join('<br>') : '<span class="text-bkOrange font-semibold">Belum ada</span>'}</td><td class="px-4 py-2.5 text-center">${EU.staffOfOutlet(o.id).length}</td><td class="px-4 py-2.5 text-center"><button onclick="EU.openReplaceTrainer('${o.id}')" class="px-3 py-1 rounded-full bg-bkOrange text-white text-[11px] font-semibold">Atur Trainer</button> ${EU.editBtn('outlets', o.id)}</td></tr>`; }).join('')}</tbody></table></div>`;
+    <tbody class="divide-y divide-slate-200">${Store.all('outlets').map((o) => { const tn = EU.trainerNames(o); return `<tr><td class="px-4 py-2.5 font-bold text-bkBlue">${esc(o.areaId)}</td><td class="px-4 py-2.5 font-medium">${esc(o.name)}</td><td class="px-4 py-2.5">${tn.length ? EU.trainerIds(o).map((id) => EU.staffById(id)).filter(Boolean).map((s) => esc(s.name) + lowTag(s)).join('<br>') : '<span class="text-bkOrange font-semibold">Belum ada</span>'}</td><td class="px-4 py-2.5 text-center">${EU.staffOfOutlet(o.id).length}</td><td class="px-4 py-2.5 text-center"><button onclick="EU.openReplaceTrainer('${o.id}')" class="px-3 py-1 rounded-full bg-bkOrange text-white text-[11px] font-semibold">Atur Trainer</button> ${EU.editBtn('outlets', o.id)}</td></tr>`; }).join('')}</tbody></table></div>`;
   // Outlet bernama sama tercatat dua kali: crew, trainer, dan jadwalnya jadi tidak saling melihat
   EU.sameName = (o) => String(o.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
   EU.dupOutlets = () => { // tiap kelompok: yang dipertahankan di urutan pertama (punya Store Trainer, lalu crew terbanyak)
@@ -211,8 +212,9 @@
   };
   EU.openReplaceTrainer = (id) => {
     const o = EU.outlet(id), list = EU.staffOfOutlet(id), cur = EU.trainerIds(o);
-    const rows = list.map((s) => `<label class="flex items-center gap-2 py-1"><input type="checkbox" class="rep-staff" value="${esc(s.id)}" ${cur.includes(s.id) ? 'checked' : ''}> <span>${esc(s.name)} <span class="text-slate-400">(${esc(s.position || s.workType)})</span></span></label>`).join('');
-    EU.openModal(`Atur Store Trainer — ${o.name}`, `<div class="space-y-3 text-xs"><p class="text-slate-500">Flag investor/operasional: perubahan Store Trainer mempengaruhi akses data outlet. Boleh lebih dari satu; yang pertama dicentang jadi trainer utama.</p>
+    const can = (s) => cur.includes(s.id) || EU.trainerGate(s).ok;
+    const rows = [...list].sort((a, b) => can(b) - can(a)).map((s) => `<label class="flex items-start gap-2 py-1.5 ${can(s) ? '' : 'text-slate-500'}"><input type="checkbox" class="rep-staff mt-0.5" value="${esc(s.id)}" ${cur.includes(s.id) ? 'checked' : ''} ${can(s) ? '' : 'disabled'}> <span>${esc(s.name)} (${esc(s.position || s.workType)})<span class="block text-[11px] ${EU.trainerGate(s).ok ? 'text-emerald-700' : 'text-slate-500'}">${EU.trainerGate(s).ok ? 'Memenuhi syarat' : esc(EU.trainerGate(s).text)}</span></span></label>`).join('');
+    EU.openModal(`Atur Store Trainer — ${o.name}`, `<div class="space-y-3 text-xs"><p class="text-slate-500">Syaratnya ${EU.trainerRule()}. Yang belum memenuhi syarat tidak bisa dipilih. Boleh lebih dari satu; yang pertama dicentang jadi trainer utama.</p>
       <div class="max-h-72 overflow-y-auto border border-slate-200 rounded-lg px-3 py-2">${rows || 'Belum ada karyawan aktif di outlet ini.'}</div></div>`,
       EU.btnCancel + EU.btn('Simpan', `EU.applyReplaceTrainer('${id}')`, 'bg-bkOrange text-white'));
   };
@@ -234,7 +236,7 @@
     <div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead><tr class="bg-bkBlueLight text-white font-bold">${th('ID')}${th('Nama')}${th('Outlet')}${th('Jabatan')}${th('Belt', 'text-center')}${th('Status', 'text-center')}${th('', 'text-center')}</tr></thead><tbody id="staff-body" class="divide-y divide-slate-200">${staffBody(list)}</tbody></table></div>`;
   };
   const isTrainer = (s) => EU.trainerIds(EU.outlet(s.outletId)).includes(s.id);
-  const staffBody = (list, dup = new Set(EU.dupOutlets().flat().map((o) => o.id))) => list.slice(0, 120).map((s) => `<tr><td class="px-4 py-2 font-mono text-[11px]">${esc(s.id)}</td><td class="px-4 py-2 font-semibold">${esc(s.name)}<div class="text-[10px] text-slate-400">${esc(s.email || '')}</div></td><td class="px-4 py-2">${esc(EU.outletName(s.outletId))}<div class="text-[10px] text-slate-500">${esc(EU.areaOf(s.outletId) || '')}${dup.has(s.outletId) ? ' • <strong class="text-bkOrange">data ganda</strong>' : ''}</div></td><td class="px-4 py-2">${esc(s.workType)}${isTrainer(s) ? '<div class="text-[10px] font-bold text-bkOrange whitespace-nowrap">Store Trainer</div>' : ''}</td><td class="px-4 py-2 text-center">${EU.beltBadge(s.belt)}</td>
+  const staffBody = (list, dup = new Set(EU.dupOutlets().flat().map((o) => o.id))) => list.slice(0, 120).map((s) => `<tr><td class="px-4 py-2 font-mono text-[11px]">${esc(s.id)}</td><td class="px-4 py-2 font-semibold">${esc(s.name)}<div class="text-[10px] text-slate-400">${esc(s.email || '')}</div></td><td class="px-4 py-2">${esc(EU.outletName(s.outletId))}<div class="text-[10px] text-slate-500">${esc(EU.areaOf(s.outletId) || '')}${dup.has(s.outletId) ? ' • <strong class="text-bkOrange">data ganda</strong>' : ''}</div></td><td class="px-4 py-2">${esc(s.workType)}${isTrainer(s) ? '<div class="text-[10px] font-bold text-bkOrange whitespace-nowrap">Store Trainer</div>' + lowTag(s) : ''}</td><td class="px-4 py-2 text-center">${EU.beltBadge(s.belt)}</td>
     <td class="px-4 py-2 text-center">${s.active === false ? '<span class="text-rose-600 font-bold">Nonaktif</span>' : '<span class="text-emerald-600 font-bold">Aktif</span>'}</td>
     <td class="px-4 py-2 text-center">${s.active === false || !EU.outlet(s.outletId) ? '' : `<button onclick="EU.toggleTrainer('${esc(s.id)}')" class="text-bkBlue font-semibold hover:underline whitespace-nowrap">${isTrainer(s) ? 'Jadikan crew biasa' : 'Jadikan Store Trainer'}</button> · `}<button onclick="EU.toggleStaff('${s.id}')" class="text-bkBlue font-semibold hover:underline">${s.active === false ? 'Aktifkan' : 'Nonaktifkan'}</button> · ${EU.editBtn('staff', s.id)}</td></tr>`).join('');
   EU.refreshStaff = () => {
@@ -254,13 +256,13 @@
   // Peran Store Trainer disimpan di data outlet; akun dan password orangnya tidak berubah.
   EU.toggleTrainer = (id) => {
     const s = EU.staffById(id), o = s && EU.outlet(s.outletId); if (!o || s.active === false) return;
-    const was = isTrainer(s), prev = EU.trainerNames(o);
+    const was = isTrainer(s), prev = EU.trainerNames(o); if (!was && !EU.trainerGate(s).ok) return EU.explainGate(s);
     if (!confirm(was ? `Jadikan ${s.name} crew biasa? Aksesnya untuk mengelola training ${o.name} dicabut.` : `Jadikan ${s.name} Store Trainer ${o.name}? Orang ini bisa mengelola training dan melihat data crew outlet itu.`)) return;
     const ids = was ? EU.trainerIds(o).filter((x) => x !== id) : [...EU.trainerIds(o), id];
     Store.put('outlets', { ...o, storeTrainerIds: ids, storeTrainerId: ids[0] || null });
     EU.audit('Store Trainer diubah', o.name, `${prev.join(', ') || '-'} → ${EU.trainerNames({ storeTrainerIds: ids }).join(', ') || '-'}`);
     EU.toast(was ? `${s.name} sekarang crew biasa.` : `${s.name} sekarang Store Trainer ${o.name}.`);
-    EU.refreshStaff();
+    if (EU.$('staff-body')) EU.refreshStaff(); else EU.render();
   };
 
   // ---- daftarkan satu crew + kode aktivasinya

@@ -59,10 +59,10 @@ const seed = async (db) => {
   const outlets = Object.fromEntries((await db.prepare(`SELECT id, data FROM docs WHERE coll = 'outlets'`).all()).results.map((r) => [r.id, JSON.parse(r.data)]));
   SABUK.forEach((j) => put('jobs', j));
   const lolos = (belt, skip) => { const l = SABUK.filter((j) => j.kind === 'belt').slice(0, ['Putih', 'Kuning', 'Merah', 'Hitam'].indexOf(belt) + 1).flatMap((j) => j.skills); return Object.fromEntries(l.slice(0, Math.max(0, l.length - skip)).map((x) => [x.id, day(-20)])); };
-  const crew = {}; let n = 0;
+  const crew = {}; let n = 0; const sabuk = (o, i) => (o === O && (i === 0 || i === 3) ? 'Hitam' : ['Merah', 'Putih', 'Kuning', 'Putih', 'Kuning'][i]);
   for (const [o, names] of Object.entries(TEAM)) {
-    crew[o] = names.map((name, i) => { const id = 'CTH-' + String(++n).padStart(2, '0'); put('staff', { id, name, outletId: o, workType: ['Barista', 'Barista', 'Kitchen', 'Waiters', 'Barista'][i], belt: ['Merah', 'Putih', 'Kuning', 'Putih', 'Kuning'][i], active: true, skills: lolos(['Merah', 'Putih', 'Kuning', 'Putih', 'Kuning'][i], (n * 7) % 5) }); return id; });
-    put('outlets', { ...outlets[o], storeTrainerIds: [crew[o][0]] });
+    crew[o] = names.map((name, i) => { const id = 'CTH-' + String(++n).padStart(2, '0'); put('staff', { id, name, outletId: o, workType: ['Barista', 'Barista', 'Kitchen', 'Waiters', 'Barista'][i], belt: sabuk(o, i), active: true, skills: lolos(sabuk(o, i), sabuk(o, i) === 'Hitam' ? (i ? 0 : 2) : (n * 7) % 5) }); return id; });
+    put('outlets', { ...outlets[o], storeTrainerIds: [crew[o][0]] }, true); // sebagian trainer contoh belum memenuhi syarat
   }
   const slide = (title, ...bullets) => ({ title, bullets, notes: '', imageId: null });
   // contoh slide dengan tata letak asli, bentuknya sama dengan hasil baca PowerPoint

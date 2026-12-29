@@ -61,6 +61,13 @@ export const write = async (db, me, ops) => {
   // ID Master Trainer dan pengelola tidak boleh dipakai crew: kode aktivasi crew itu akan membuka akun mereka
   const fresh = ops.filter((o) => o.coll === 'staff' && !o.data.deleted && (cur.get('staff/' + o.id) || { deleted: true }).deleted).map((o) => o.id);
   if (fresh.length) { const m = await db.prepare(`SELECT id FROM users WHERE role <> 'crew' AND id IN (SELECT upper(value) FROM json_each(?)) LIMIT 1`).bind(JSON.stringify(fresh)).first(); need(!m, `ID ${m && m.id} sudah dipakai akun pengelola. Pakai ID lain untuk crew.`); }
+  // Store Trainer baru: orangnya, daftar skill sabuk, dan trainer outlet lain ikut dibaca untuk mengecek syaratnya
+  const add = master ? ops.filter((o) => o.coll === 'outlets' && !o.data.deleted && o.restore !== true).flatMap((o) => { const was = cur.get('outlets/' + o.id), l = trainers(o.data); return Array.isArray(l) ? l.filter((id) => isId(id) && !(was && !was.deleted && trainers(was.d).includes(id))) : []; }) : [];
+  const serving = new Set();
+  if (add.length) {
+    const n = keys.length; add.forEach((id) => want('staff', id)); BELTS.forEach((b) => want('jobs', 'BELT-' + b));
+    (await getDocs(db, keys.slice(n))).forEach((v, k) => cur.set(k, v)); (await queryDocs(db, `coll = 'outlets'`)).forEach((r) => trainers(r.d).forEach((id) => serving.add(id)));
+  }
   // salinan kerja: operasi berikutnya dalam satu kiriman melihat hasil operasi sebelumnya
   const now = new Map(); cur.forEach((v, k) => now.set(k, v.deleted ? null : v.d));
   const at = (c, id) => now.get(c + '/' + id) || null;
@@ -110,6 +117,16 @@ export const write = async (db, me, ops) => {
       if (!restore) { delete d.by; delete d.byRole; const w = prev || { by: me.name, byRole: me.manager ? 'Pengelola Training' : 'Master Trainer' }; if (w.by) { d.by = w.by; d.byRole = w.byRole; } }
       put(coll, id, d, { outlet: s.outletId, staff: d.staffId });
     } else if (coll === 'tna') { need(at('outlets', d.outletId), 'Outlet tidak ditemukan.'); put(coll, id, d, { outlet: d.outletId }); }
+    else if (coll === 'outlets') {
+      // yang sudah bertugas (termasuk pindah atau penggabungan outlet) tidak dicek ulang; penunjukan baru wajib memenuhi syarat
+      if (!restore) trainers(d).filter((x) => !(prev && trainers(prev).includes(x)) && !serving.has(x)).forEach((x) => {
+        const s = at('staff', x); need(s, 'Crew tidak ditemukan.');
+        const l = BELTS.map((b) => (at('jobs', 'BELT-' + b) || {}).skills || []), all = l.flat(), ok = all.filter((k) => (s.skills || {})[k.id]).length;
+        need(l[3].length, 'Daftar skill sabuk belum di-upload, jadi syarat Store Trainer belum bisa dicek.');
+        need(s.belt === 'Hitam' && ok === all.length, `${s.name} belum bisa jadi Store Trainer. Syaratnya sabuk Hitam dan lolos semua ${all.length} skill. Sekarang sabuk ${s.belt || 'Putih'}, ${ok} dari ${all.length} skill lolos.`);
+      });
+      put(coll, id, d);
+    }
     else if (coll === 'materi') put(coll, id, d, { ref: d.status });
     else if (coll === 'jobs') put(coll, id, d, { ref: d.published ? 'Published' : 'Draft' });
     else if (coll === 'inbox') put(coll, id, restore ? d : { ...d, by: me.name, ts: new Date().toISOString() }, { ref: d.to });

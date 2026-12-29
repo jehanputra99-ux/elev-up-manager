@@ -50,7 +50,7 @@
         ${kpi('Jam Kamu Mengajar', EU.round(EU.sum(taught, (s) => s.durationHours), 1), 'Jam', `${taught.length} training selesai`, `EU.state.filters.year = '${y}'; EU.openTrainer('Store', '${esc(me)}')`)}
         ${kpi('Crew Outlet', EU.staffOfOutlet(EU.state.outletId).length, 'Orang', 'Lihat perkembangan tiap crew', "EU.go('outlet_crew')")}
         ${kpi('Kehadiran Crew', rows.length ? Math.round((hadir / rows.length) * 100) + '%' : '-', rows.length ? `${hadir}/${rows.length}` : '', 'Dari training yang sudah selesai', "EU.go('outlet_crew')")}
-        ${kpi('Rata-rata Post-Test', sc.length ? Math.round(EU.avg(sc)) : '-', '', `Lulus bila nilainya ${EU.PASS_SCORE} ke atas`, "EU.go('outlet_quiz')")}</div>`;
+        ${kpi('Rata-rata Post-Test', sc.length ? Math.round(EU.avg(sc)) : '-', '', `Lulus bila nilainya ${EU.PASS_SCORE} ke atas`, "EU.go('outlet_quiz')")}</div>${EU.myGate()}`;
   };
 
   // ---- Jadwal: sesi dari Master Trainer + usulan training
