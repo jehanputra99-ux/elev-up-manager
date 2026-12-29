@@ -127,9 +127,28 @@ img.foto{display:block;width:auto;max-width:100%;max-height:58vh;margin:0 auto 1
 .aksiT{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.anggota>div:has(.aksiT){grid-template-columns:20px minmax(90px,1fr) auto}
 #baru{position:fixed;left:50%;top:max(64px,calc(env(safe-area-inset-top) + 56px));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;background:#f7ecd0;color:#3b1d10;border:3px solid #3b1d10;border-radius:14px 11px 15px 10px;padding:5px 6px 5px 14px;font:700 16px/1.2 Nunito,sans-serif;white-space:nowrap}#baru[hidden]{display:none}#baru button{min-height:44px;padding:2px 14px 0;font-size:16px}#baru kbd{margin-left:8px;font-size:13px}.sentuh #baru kbd{display:none}
 .kabarL{margin:4px 0 16px;padding-left:20px}.kabarL li{margin-bottom:5px;line-height:1.4}
-@media(max-width:1180px){#cepat span{display:none}}
+@media(max-width:1420px){body:not(.sentuh) #cepat{gap:6px}body:not(.sentuh) #cepat button{font-size:15px;padding:2px 9px 0;gap:4px;min-height:46px}body:not(.sentuh) #cepat svg{width:25px;height:25px}}@media(max-width:960px){body:not(.sentuh) #cepat span{display:none}}
 
 /* hutan malam */
 #seram{position:fixed;inset:0;z-index:60;background:#000;overflow:hidden;pointer-events:none}#seram[hidden]{display:none}#seram canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #cakar{position:fixed;inset:0;opacity:0;pointer-events:none;background:linear-gradient(112deg,#0000 38%,#8d0f0c 38.6%,#4a0605 39.8%,#0000 40.6%,#0000 47%,#a5140a 47.7%,#4a0605 49.4%,#0000 50.2%,#0000 56%,#8d0f0c 56.7%,#4a0605 58%,#0000 58.7%)}
 #gelap{position:fixed;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 50% 52%,#0000 18%,#02040a99 58%,#010206f0 100%)}
+
+/* tanda bertulisan di layar sentuh: gambar, isi, dan namanya selalu terlihat, tanpa papan yang menutup pemandangan */
+.sentuh #ukur{gap:0}.sentuh #ukur div{width:32px;height:32px;margin:0 4px 13px;pointer-events:auto}.sentuh #ukur svg{width:17px;height:17px}
+.sentuh #ukur span{display:block;position:absolute;left:50%;top:33px;transform:translateX(-50%);font:700 11px/12px Nunito,sans-serif;white-space:nowrap}
+.sentuh #ukur span,.sentuh #cepat button span,.sentuh #atas button::before{color:#fff8e6;text-shadow:0 0 2px #1d0d06,0 0 3px #1d0d06,0 1px 2px #1d0d06}
+.sentuh #ukur .rendah b{left:auto;right:-7px;top:-5px;transform:none}.sentuh #ukur .rendah span{color:#ffd0c4}
+.sentuh #tengah{left:calc(max(10px,env(safe-area-inset-left)) + 206px)}
+.sentuh #atas button{margin-bottom:9px}.sentuh #atas button::before{content:attr(data-n);position:absolute;left:50%;top:41px;transform:translateX(-50%);font:700 11px/12px Nunito,sans-serif;white-space:nowrap}.sentuh #atas small{bottom:3px}
+.sentuh #cepat{grid-template-columns:repeat(3,56px);gap:5px;opacity:1}.sentuh #cepat button{width:56px;height:56px;align-content:center;row-gap:0;background:#4a2814a6}
+.sentuh #cepat svg{width:24px;height:24px}.sentuh #cepat button span{display:block;font:700 11px/12px Nunito,sans-serif}
+.sentuh #qTanda:not([hidden]){grid-area:1/2}.sentuh #qLain{grid-area:1/3}.sentuh #qMinum{grid-area:2/2}.sentuh #qTas{grid-area:2/3}.sentuh #qPanah{grid-area:3/1}.sentuh #qLari{grid-area:3/2}.sentuh #qLompat{grid-area:3/3}
+#cepat #qTembak,.sentuh #cepat #qTembak{display:none!important}.sentuh.busur #cepat #qTembak{display:grid!important;grid-area:2/1;touch-action:none;background:#c8501ae0;border-color:#fff3d6}
+.sentuh #lain,.sentuh #tandai{right:calc(max(10px,env(safe-area-inset-right)) + 190px*var(--tbl,1))}
+#bidik{position:absolute;left:50%;top:50%;width:0;height:0}#bidik[hidden]{display:none}#bidik i{position:absolute;left:calc(-21px + 9px*var(--t,0));top:calc(-21px + 9px*var(--t,0));width:calc(42px - 18px*var(--t,0));height:calc(42px - 18px*var(--t,0));box-sizing:border-box;border:2px solid #fff8e6;border-radius:50%;box-shadow:0 0 0 1px #1d0d0699,inset 0 0 0 1px #1d0d0699}#bidik::after{content:"";position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:#fff8e6;box-shadow:0 0 0 1px #1d0d06}
+#bidik.kena i{border-color:#ff6a3a}#bidik b{position:absolute;left:0;top:28px;transform:translateX(-50%);white-space:nowrap;font-size:16px;color:#fff8e6;text-shadow:0 0 3px #1d0d06,0 0 3px #1d0d06}
+@media(max-width:740px) and (orientation:landscape){.sentuh #tengah{left:calc(max(10px,env(safe-area-inset-left)) + 202px)}.sentuh #ukur div{margin:0 4px 13px}}
+@media(max-width:700px) and (orientation:portrait){.sentuh #tengah{left:max(10px,env(safe-area-inset-left));top:62px}.sentuh #atas{top:100px}.sentuh #bicara{top:158px}.sentuh #pesan{top:162px}.sentuh #aksi{bottom:216px}.sentuh #lain{right:10px;bottom:284px}}
+@media(orientation:landscape){.sentuh.busur #pesan{top:58px}}
+.sentuh #cepat #qTanda[hidden]{display:none!important}

@@ -9,6 +9,7 @@ Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (Mes
 - `pratinjau.js` pengganti server mabar khusus di halaman pratinjau (artifact), tidak ikut dipasang online
 - `suasana.js` suara hutan malam (rekaman di `suara/`, sisanya dibentuk dari kode)
 - `seram.js` macan, ular, penampakan, dan jump scare (aktif untuk semua pemain begitu hari gelap; api unggun menahannya)
+- `buru.js` berburu: hewan buruan bersama, busur, anak panah. Pemain yang paling lama di gunung menggerakkan hewannya, yang lain mengikuti
 - `penunjuk.js` panah arah teman dan tanda lokasi
 - `kabar.js` dan `versi.json` pemberitahuan update. **Setiap kali ada perubahan yang tayang, naikkan `v` di `versi.json` dan tulis isinya di paling atas `riwayat`.** Pemain yang sedang main diberi tahu paling lama 5 menit, dan daftar perubahannya muncul saat mereka membuka versi baru
 - `mik.js` dan `mik-olah.js` ngobrol pakai suara, lewat server room dan tidak direkam

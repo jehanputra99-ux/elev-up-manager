@@ -94,7 +94,7 @@ export class Tim extends DurableObject {
     if (!a.id) return; (this.kabar ??= new Map()).set(ws, Date.now()); this.sapu();
     const pemimpin = this.semua()[0] === ws; if (!this.lap || Date.now() - this.lap.t > 6e5) this.lapor();
     if (d.j === 'p') { // tempat: x, z, tinggi dari tanah, arah, kecepatan, sikap, jam pengirim
-      if (!Array.isArray(d.p) || d.p.length < 6 || d.p.length > 7) return; const b = [[-900, 900], [-900, 900], [0, 12], [-7, 7], [0, 9], [0, 63], [0, 1e10]], p = d.p.map((v, i) => angka(v, ...b[i])); if (p.includes(null)) return; this.sebar({ j: 'p', id: a.id, p }, ws);
+      if (!Array.isArray(d.p) || d.p.length < 6 || d.p.length > 7) return; const b = [[-900, 900], [-900, 900], [0, 12], [-7, 7], [0, 9], [0, 255], [0, 1e10]], p = d.p.map((v, i) => angka(v, ...b[i])); if (p.includes(null)) return; this.sebar({ j: 'p', id: a.id, p }, ws);
     } else if (d.j === 'o') { const o = teks(d.o, 120); if (o && this.boleh(ws, 5)) this.sebar({ j: 'o', id: a.id, n: a.n, o }); }
     else if (d.j === 's') { if (SALAM.includes(d.s) && this.boleh(ws, 4)) this.sebar({ j: 's', id: a.id, s: d.s }); }
     else if (d.j === 'k') { const x = angka(d.x, -900, 900), z = angka(d.z, -900, 900); if (x !== null && z !== null && TANDA.includes(d.t) && this.boleh(ws, 6)) this.sebar({ j: 'k', id: a.id, t: d.t, x, z }); } // tanda lokasi
@@ -103,6 +103,11 @@ export class Tim extends DurableObject {
       const b = w.deserializeAttachment(); this.r = { ...this.r, x: [...(this.r.x ?? []), b.kunci, b.hp].filter(Boolean).slice(-60) }; await this.ctx.storage.put('r', this.r);
       w.serializeAttachment({}); try { w.close(4410, 'Kamu dikeluarkan oleh ketua room'); } catch {} this.daftar();
     }
+    else if (d.j === 'h') { // hewan buruan: x, z, arah, laju, nyawa, nomor kemunculan
+      if (!Array.isArray(d.h) || d.h.length > 12) return; const h = d.h.map(e => Array.isArray(e) && e.length === 6 ? [angka(e[0], -900, 900), angka(e[1], -900, 900), angka(e[2], -4, 4), angka(e[3], 0, 9), angka(e[4], 0, 9), angka(e[5], 0, 999)] : [null]); if (!h.flat().includes(null)) this.sebar({ j: 'h', id: a.id, h }, ws);
+    }
+    else if (d.j === 'hk') { const i = angka(d.i, 0, 11), c = angka(d.c, 0, 999); if (i !== null && c !== null && this.boleh(ws, 1)) this.sebar({ j: 'hk', id: a.id, i: i | 0, c: c | 0 }, ws); } // kena panah
+    else if (d.j === 'hs') { const b = [[-900, 900], [-2e3, 9e3], [-900, 900], [-60, 60], [-60, 60], [-60, 60]], p = Array.isArray(d.p) && d.p.length === 6 ? d.p.map((v, i) => angka(v, ...b[i])) : [null]; if (!p.includes(null) && this.boleh(ws, 1)) this.sebar({ j: 'hs', id: a.id, p }, ws); } // panah melesat
     else if (d.j === 'f') { if (this.boleh(ws, 8)) this.sebar({ j: 'f', id: a.id }); } // ajakan foto bareng
     else if (d.j === 'b' || d.j === 'bb' || d.j === 't') { // beri barang, jawaban terima, tolong teman: hanya ke satu orang
       if (!this.boleh(ws, 2)) return; const ke = this.semua().find(w => w !== ws && w.deserializeAttachment().id === d.ke), no = angka(d.no, 0, 1e9) | 0;
