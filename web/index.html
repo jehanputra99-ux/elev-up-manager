@@ -84,6 +84,7 @@
     .cert { display: block; width: 100%; height: auto; }
     #cert-print { display: none; }
     @media print {
+      html.print-cert, html.print-cert body { background: #0076F9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       html.print-cert body { display: block !important; min-height: 0 !important; }
       html.print-cert body > *:not(#cert-print) { display: none !important; }
       html.print-cert #cert-print { display: block; width: 297mm; height: 209.5mm; overflow: hidden; }
