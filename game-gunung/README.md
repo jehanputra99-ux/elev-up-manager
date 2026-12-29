@@ -7,6 +7,7 @@ Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (Mes
 - `data.js` gunung, barang, resep, tanaman, misi, bekal awal, dan tautan dukungan (ubah angka di sini)
 - `orang.js` enam tokoh, pilihan warna, dan cara jalannya, `bentuk.js` model 3D lain
 - `pratinjau.js` pengganti server mabar khusus di halaman pratinjau (artifact), tidak ikut dipasang online
+- `mik.js` dan `mik-olah.js` ngobrol pakai suara, lewat server room dan tidak direkam
 - `jejak.js` menebak posisi teman di antara kabar yang datang, supaya gerak bareng tidak terasa telat
 - `alam.js` ciri khas tiap gunung (kebun sayur, kebun teh, menara, anak gunung), satwa, dan tenda malam
 - `dunia.js` medan, jalur, hutan, langit, air, cuaca
