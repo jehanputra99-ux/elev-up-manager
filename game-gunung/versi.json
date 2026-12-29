@@ -1,0 +1,16 @@
+{
+  "v": 2,
+  "riwayat": [
+    { "v": 2, "tgl": "29 Desember 2026", "isi": [
+      "Penunjuk arah teman: panah berisi nama dan jarak di tepi layar, dan titik teman di peta.",
+      "Tandai lokasi: kabari teman \"Ke sini\", \"Ada air\", atau \"Butuh bantuan\". Di laptop tekan K.",
+      "Ketua room bisa mengeluarkan pemain dari daftar tim.",
+      "Menu Lainnya di laptop bisa dibuka dengan tombol G.",
+      "Pemberitahuan setiap kali game ini diperbarui."
+    ] },
+    { "v": 1, "tgl": "29 Desember 2026", "isi": [
+      "Ngobrol pakai suara di dalam room. Mik mati sampai kamu menyalakannya sendiri.",
+      "Tampilan di HP lebih ringkas supaya pemandangan tidak tertutup."
+    ] }
+  ]
+}

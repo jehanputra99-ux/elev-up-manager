@@ -7,6 +7,8 @@ Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (Mes
 - `data.js` gunung, barang, resep, tanaman, misi, bekal awal, dan tautan dukungan (ubah angka di sini)
 - `orang.js` enam tokoh, pilihan warna, dan cara jalannya, `bentuk.js` model 3D lain
 - `pratinjau.js` pengganti server mabar khusus di halaman pratinjau (artifact), tidak ikut dipasang online
+- `penunjuk.js` panah arah teman dan tanda lokasi
+- `kabar.js` dan `versi.json` pemberitahuan update. **Setiap kali ada perubahan yang tayang, naikkan `v` di `versi.json` dan tulis isinya di paling atas `riwayat`.** Pemain yang sedang main diberi tahu paling lama 5 menit, dan daftar perubahannya muncul saat mereka membuka versi baru
 - `mik.js` dan `mik-olah.js` ngobrol pakai suara, lewat server room dan tidak direkam
 - `jejak.js` menebak posisi teman di antara kabar yang datang, supaya gerak bareng tidak terasa telat
 - `alam.js` ciri khas tiap gunung (kebun sayur, kebun teh, menara, anak gunung), satwa, dan tenda malam
@@ -31,7 +33,7 @@ Dipasang sebagai Worker kedua di Cloudflare, terpisah dari aplikasi training.
 4. Tekan Deploy. Percobaan pertama gagal kalau game belum ada di `main`: buka Settings, bagian Builds, ganti Production branch ke cabang yang berisi game ini. Setelah itu setiap push ke cabang tersebut langsung tayang ke pemain.
 5. Buka alamat `puncak-bersama-jehan.<akunmu>.workers.dev`, pilih Muncak bareng, pilih gunung, buat room, lalu bagikan kode atau tautannya. Room bebas tampil di daftar dan bisa dimasuki siapa saja; room berkode hanya bisa dimasuki lewat kodenya.
 
-Server tidak menyimpan akun, obrolan, atau nama. Room terhapus sendiri 15 menit setelah semua orang keluar.
+Server tidak menyimpan akun, obrolan, atau nama. Kalau ketua mengeluarkan orang, tanda acak perangkatnya diingat sampai room terhapus. Room terhapus sendiri 15 menit setelah semua orang keluar.
 
 ## Di HP
 

@@ -29,7 +29,7 @@
 <div id="muat"><b id="muatT">Menyiapkan alat</b><i><u id="muatB"></u></i><p id="muatG"></p></div>
 
 <div id="hud">
-  <div id="nama"></div>
+  <div id="nama"></div><div id="arah"></div>
   <div id="ukur" class="kayu"></div>
   <div id="tengah"><div id="papan" class="kayu"></div><span id="ket"></span><div id="sumber" hidden></div></div>
   <div id="atas"><button id="bMik" hidden></button><button id="bTim" title="Tim dan obrolan (T)" aria-label="Tim dan obrolan" hidden></button><button id="bMisi" title="Misi (J)" aria-label="Misi"></button><button id="bPeta" title="Peta (M)" aria-label="Peta"></button><button id="bJeda" title="Jeda (Esc)" aria-label="Jeda"></button></div>
@@ -39,11 +39,13 @@
   <div id="tumbang" hidden><b>Kamu pingsan</b><span>Teman bisa menolongmu. Sisa waktu <i id="tumbangT"></i> detik</span><button id="sar" class="tmb s">Panggil tim SAR</button></div>
   <div id="hitung" hidden></div>
   <button id="aksi" hidden></button>
-  <div id="cepat"><button id="qMinum"></button><button id="qMakan"></button><button id="qTas"></button><button id="qSenter"></button><button id="qLain"></button><button id="qLari"></button><button id="qLompat"></button></div>
+  <div id="cepat"><button id="qTanda" hidden></button><button id="qMinum"></button><button id="qMakan"></button><button id="qTas"></button><button id="qSenter"></button><button id="qLain"></button><button id="qLari"></button><button id="qLompat"></button></div>
   <div id="lain" hidden></div>
+  <div id="tandai" hidden></div>
   <div id="stik"><i></i></div>
 </div>
 
+<div id="baru" role="status" hidden><span>Ada update baru</span><button class="tmb m" id="baruYa">Muat ulang<kbd>U</kbd></button><button class="tmb s" id="baruNanti">Nanti</button></div>
 <div id="tutupi" hidden><section id="panel" role="dialog" tabindex="-1" aria-modal="true"><header><div id="tab"></div><button id="tutup" aria-label="Tutup">Tutup</button></header><div id="isi"></div></section></div>
 <div id="putar" role="dialog" aria-modal="true" aria-labelledby="putarJ" hidden><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="30" y="12" width="36" height="72" rx="8" fill="#f7ecd0" stroke="#3b1d10" stroke-width="5"/><path d="M43 19h10" stroke="#3b1d10" stroke-width="4" stroke-linecap="round"/></svg><div><b id="putarJ"></b><p id="putarK"></p><button id="penuh" class="tmb m">Layar penuh</button><button id="lewati" class="tmb s"></button></div></div>
 <script type="module" src="main.js"></script>

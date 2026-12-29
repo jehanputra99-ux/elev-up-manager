@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const MAKS = 10, HURUF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const GUNUNG = ['artapela','gede','merbabu','semeru','rinjani','kerinci'], TOKOH = ['jaka','melati','bayu','intan','rangga','laras'], CUACA = ['cerah','berawan','kabut','hujan','badai'], WARNA = /^[0-8]{3}$/, BARANG = /^[a-z_]{2,14}$/, SALAM = ['halo','ayo','tunggu','istirahat','mantap'];
+const GUNUNG = ['artapela','gede','merbabu','semeru','rinjani','kerinci'], TOKOH = ['jaka','melati','bayu','intan','rangga','laras'], CUACA = ['cerah','berawan','kabut','hujan','badai'], WARNA = /^[0-8]{3}$/, BARANG = /^[a-z_]{2,14}$/, TANDA = ['sini','air','tolong'], SALAM = ['halo','ayo','tunggu','istirahat','mantap'];
 const KODE = new RegExp(`^[${HURUF}]{5}$`), SISA = 15 * 60e3;
 const teks = (v, n) => typeof v === 'string' ? v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
 const angka = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null;
@@ -86,8 +86,9 @@ export class Tim extends DurableObject {
     if (d.j === 'halo') {
       if (a.id) return; const kunci = teks(d.kunci, 40); if (kunci.length < 16) return ws.close(4400, 'Pesan tidak sah');
       let t = Date.now(); for (const w of this.semua()) { const b = w.deserializeAttachment(); if (b.kunci === kunci) { t = b.t; w.serializeAttachment({}); w.close(4409, 'Tersambung dari tempat lain'); } }
+      const hp = teks(d.hp, 40); if (this.r.x?.some(k => k === kunci || k === hp)) return ws.close(4410, 'Kamu dikeluarkan oleh ketua room');
       if (this.semua().length >= MAKS) return ws.close(4403, 'Room sudah penuh');
-      const b = { id: crypto.randomUUID().slice(0, 8), kunci, t, t0: Date.now(), n: teks(d.n, 16) || 'Pendaki', k: TOKOH.includes(d.k) ? d.k : 'jaka', w: WARNA.test(d.w) ? d.w : '000', m: 0, s: 0, v: d.v ? 1 : 0, c: [] };
+      const b = { id: crypto.randomUUID().slice(0, 8), kunci, hp, t, t0: Date.now(), n: teks(d.n, 16) || 'Pendaki', k: TOKOH.includes(d.k) ? d.k : 'jaka', w: WARNA.test(d.w) ? d.w : '000', m: 0, s: 0, v: d.v ? 1 : 0, c: [] };
       ws.serializeAttachment(b); this.kirim(ws, { j: 'masuk', id: b.id, kode: this.r.kode, g: this.r.g, w: this.jam(), kemah: this.semua().filter(w => w !== ws).map(w => { const x = w.deserializeAttachment(); return [x.id, x.c]; }) }); this.daftar(); return;
     }
     if (!a.id) return; (this.kabar ??= new Map()).set(ws, Date.now()); this.sapu();
@@ -96,6 +97,12 @@ export class Tim extends DurableObject {
       if (!Array.isArray(d.p) || d.p.length < 6 || d.p.length > 7) return; const b = [[-900, 900], [-900, 900], [0, 12], [-7, 7], [0, 9], [0, 63], [0, 1e10]], p = d.p.map((v, i) => angka(v, ...b[i])); if (p.includes(null)) return; this.sebar({ j: 'p', id: a.id, p }, ws);
     } else if (d.j === 'o') { const o = teks(d.o, 120); if (o && this.boleh(ws, 5)) this.sebar({ j: 'o', id: a.id, n: a.n, o }); }
     else if (d.j === 's') { if (SALAM.includes(d.s) && this.boleh(ws, 4)) this.sebar({ j: 's', id: a.id, s: d.s }); }
+    else if (d.j === 'k') { const x = angka(d.x, -900, 900), z = angka(d.z, -900, 900); if (x !== null && z !== null && TANDA.includes(d.t) && this.boleh(ws, 6)) this.sebar({ j: 'k', id: a.id, t: d.t, x, z }); } // tanda lokasi
+    else if (d.j === 'x') { // ketua mengeluarkan pemain; perangkatnya ditolak sampai room bubar
+      if (!pemimpin || !this.boleh(ws, 2)) return; const w = this.semua().find(w => w !== ws && w.deserializeAttachment().id === d.ke); if (!w) return;
+      const b = w.deserializeAttachment(); this.r = { ...this.r, x: [...(this.r.x ?? []), b.kunci, b.hp].filter(Boolean).slice(-60) }; await this.ctx.storage.put('r', this.r);
+      w.serializeAttachment({}); try { w.close(4410, 'Kamu dikeluarkan oleh ketua room'); } catch {} this.daftar();
+    }
     else if (d.j === 'f') { if (this.boleh(ws, 8)) this.sebar({ j: 'f', id: a.id }); } // ajakan foto bareng
     else if (d.j === 'b' || d.j === 'bb' || d.j === 't') { // beri barang, jawaban terima, tolong teman: hanya ke satu orang
       if (!this.boleh(ws, 2)) return; const ke = this.semua().find(w => w !== ws && w.deserializeAttachment().id === d.ke), no = angka(d.no, 0, 1e9) | 0;

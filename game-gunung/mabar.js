@@ -7,6 +7,9 @@ export const SALAM = { halo:'Halo!', ayo:'Ayo jalan', tunggu:'Tunggu saya', isti
 const sudut=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t, V=new THREE.Vector3();
 let kunci; try{kunci=sessionStorage.getItem('pbj-kunci');if(!kunci)sessionStorage.setItem('pbj-kunci',kunci=crypto.randomUUID());}catch{kunci=(crypto.randomUUID?.()||'k'+Math.random().toString(36).repeat(3)).slice(0,36);}
 
+// tanda perangkat acak, supaya orang yang dikeluarkan ketua tidak langsung masuk lagi lewat tab baru
+let hp='';try{hp=localStorage.getItem('pbj-hp')||'';if(!hp)localStorage.setItem('pbj-hp',hp=crypto.randomUUID());}catch{}
+
 export class Mabar{
   // saat: { tim, obrol, salam, waktu, kemah, putus }
   constructor(adegan,wadah,saat){ Object.assign(this,{adegan,wadah,saat,teman:new Map(),log:[],belum:0,kode:null,id:null,l:[],g:null,ws:null,kemah:new Map(),tKirim:0,akhir:'',diam:new Set()}); }
@@ -16,24 +19,24 @@ export class Mabar{
   static async daftar(){ if(Mabar.pratinjau)return Mabar.pratinjau.daftar(); const r=await fetch('/api/ruang',{signal:AbortSignal.timeout(6000)}); if(!r.ok)throw Error(); return (await r.json()).l; }
   async buat(aku,g,nm,b){ const d=Mabar.pratinjau?Mabar.pratinjau.buat(g,nm,b):await fetch('/api/tim',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({g,nm,b})}).then(r=>r.json()).catch(()=>({})); if(!d.kode)throw Error(d.pesan||'Server belum bisa dihubungi'); this.kirim({j:'u',kode:d.kode,g}); return this.gabung(d.kode,aku); }
   gabung(kode,aku){ this.tutup(); this.aku=aku; this.ingin=kode; return new Promise((ya,tidak)=>{ const ws=this.ws=Mabar.pratinjau?new Mabar.pratinjau.Soket(kode):new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/tim/'+kode); const batas=setTimeout(()=>{tidak(Error('Server tidak menjawab'));ws.close();},9000);
-      ws.onopen=()=>ws.send(JSON.stringify({j:'halo',kunci,n:aku.n,k:aku.k,w:aku.w,v:1})); ws.binaryType='arraybuffer'; const suara=(id,u)=>{if(ws===this.ws&&this.teman.has(id)&&!this.bisu(id))this.saat.suara(id,u);}; ws.onsuara=suara;
+      ws.onopen=()=>ws.send(JSON.stringify({j:'halo',kunci,n:aku.n,k:aku.k,w:aku.w,v:1,hp})); ws.binaryType='arraybuffer'; const suara=(id,u)=>{if(ws===this.ws&&this.teman.has(id)&&!this.bisu(id))this.saat.suara(id,u);}; ws.onsuara=suara;
       ws.onmessage=e=>{ if(ws!==this.ws)return; if(typeof e.data!=='string'){const u=new Uint8Array(e.data);suara(String.fromCharCode(...u.subarray(0,8)),u.subarray(8));return;} if(e.data==='pong'){clearTimeout(this.tMati);const p=performance.now()-this.tPing;this.ping=this.ping?this.ping*.6+p*.4:p;return;} const d=JSON.parse(e.data); if(d.j==='masuk'){clearTimeout(batas);this.id=d.id;this.kode=d.kode;this.g=d.g;this.ajakan=null;this.coba=0;this.kemah=new Map(d.kemah);this.saat.kemah();this.saat.waktu(d.w||null);clearInterval(this.det);this.ping=0;this.periksa();this.det=setInterval(()=>this.periksa(),10000);ya(d.kode);} else this.terima(d); };
       ws.onclose=e=>{ clearTimeout(batas); if(ws!==this.ws)return; const masuk=this.id; this.lepas(); const alasan=e.code>=4400?e.reason:''; if(!masuk){tidak(Error(alasan||'Tidak bisa tersambung ke room'));return;} if(alasan){this.kode=null;this.saat.putus(alasan);return;} this.ulang(); }; }); }
   // sambungan bisa mati tanpa kabar (pindah jaringan, layar HP mati). Kalau ketukan tidak dijawab, sambungkan ulang
   periksa(){ if(this.menyambung){clearTimeout(this.tUlang);this.sambungLagi();return;} const ws=this.ws; if(!this.id||!ws)return; clearTimeout(this.tMati); const mati=()=>{if(ws!==this.ws)return;const f=ws.onclose;ws.onclose=null;try{ws.close();}catch{}f?.({code:1006});}; if(ws.readyState!==1)return mati(); this.tPing=performance.now(); this.tMati=setTimeout(mati,7000); ws.send('ping'); }
   ulang(){ const n=this.coba=(this.coba||0)+1; this.menyambung=true; if(n>60){this.menyambung=false;this.kode=null;this.saat.putus('Sambungan ke room terputus');return;} if(n===1)this.saat.putus('Sambungan putus. Mencoba masuk lagi.',true); this.tUlang=setTimeout(()=>this.sambungLagi(),Math.min(6000,300*2**n)); }
-  sambungLagi(){ const c=this.coba; this.menyambung=false; this.gabung(this.ingin,this.aku).then(()=>{this.catat(null,'Tersambung lagi');this.saat.pulih();},e=>{ if(this.ingin===null)return; this.coba=c; if(/ditemukan|penuh/.test(e.message)){this.kode=null;this.saat.putus(e.message);}else this.ulang(); }); }
+  sambungLagi(){ const c=this.coba; this.menyambung=false; this.gabung(this.ingin,this.aku).then(()=>{this.catat(null,'Tersambung lagi');this.saat.pulih();},e=>{ if(this.ingin===null)return; this.coba=c; if(/ditemukan|penuh|dikeluarkan/.test(e.message)){this.kode=null;this.saat.putus(e.message);}else this.ulang(); }); }
   kirim(d){ if(this.ws?.readyState===1&&this.id)this.ws.send(JSON.stringify(d)); }
   suara(u){ if(this.ws?.readyState===1&&this.id)this.ws.send(u); }
   // bisukan: hanya di perangkat ini, berlaku untuk suara dan obrolan. Diingat juga lewat nama supaya tetap berlaku kalau ia masuk lagi
   bisu(id){ const n=this.l.find(a=>a.id===id)?.n;return this.diam.has(id)||this.diam.has('n:'+n); }
   setelBisu(id,v){ const n='n:'+this.l.find(a=>a.id===id)?.n;for(const k of[id,n])v?this.diam.add(k):this.diam.delete(k); }
-  terima(d){ const t=this.teman.get(d.id); if((d.j==='o'||d.j==='s')&&d.id!==this.id&&this.bisu(d.id))return;
+  terima(d){ const t=this.teman.get(d.id); if((d.j==='o'||d.j==='s'||d.j==='k')&&d.id!==this.id&&this.bisu(d.id))return;
     if(d.j==='tim'){ const lama=this.l;this.l=d.l;this.g=d.g;this.nm=d.nm;this.b=d.b; for(const [id,o] of this.teman)if(!d.l.some(a=>a.id===id))this.buang(id,o); for(const a of d.l){ if(a.id===this.id)continue; let o=this.teman.get(a.id); if(!o){ o={id:a.id,p:new Pendaki(a.k,a.w),jk:new Jejak(),x:0,z:0,ada:false}; o.p.g.visible=false; this.adegan.add(o.p.g); o.e=document.createElement('div'); o.e.className='nama'; o.e.hidden=true; o.e.append(document.createElement('b'),document.createElement('q')); this.wadah.append(o.e); this.teman.set(a.id,o); if(lama.length)this.catat(null,a.n+' bergabung'); } o.p.pakai(a.k,a.w); o.n=a.n; o.m=a.m; if(!a.m){o.ada=false;o.jk.kosong();} o.e.firstChild.textContent=(a.p?'★ ':'')+a.n; } for(const a of lama)if(a.id!==this.id&&!d.l.some(b=>b.id===a.id))this.catat(null,a.n+' keluar'); this.saat.tim(); }
     else if(d.j==='p'){ if(!t)return; t.jk.tambah(d.p,performance.now()); }
     else if(d.j==='o'){ this.catat(d.n,d.o,d.id===this.id); this.bilang(d.id,d.o); this.saat.obrol(d,d.id===this.id); }
     else if(d.j==='s'){ this.bilang(d.id,SALAM[d.s]); if(t)t.p.lakukan('lambai',1.8); this.catat(this.l.find(a=>a.id===d.id)?.n,SALAM[d.s],d.id===this.id); this.saat.obrol({id:d.id,n:this.l.find(a=>a.id===d.id)?.n,o:SALAM[d.s]},d.id===this.id); }
-    else if(d.j==='b'||d.j==='bb'||d.j==='t'||d.j==='f')this.saat.antar(d,t); else if(d.j==='u'){ this.ajakan=d; this.saat.ajakan(d); } else if(d.j==='w')this.saat.waktu(d); else if(d.j==='c'){ this.kemah.set(d.id,d.c); this.saat.kemah(); } }
+    else if(d.j==='b'||d.j==='bb'||d.j==='t'||d.j==='f')this.saat.antar(d,t); else if(d.j==='k')this.saat.tanda(d); else if(d.j==='u'){ this.ajakan=d; this.saat.ajakan(d); } else if(d.j==='w')this.saat.waktu(d); else if(d.j==='c'){ this.kemah.set(d.id,d.c); this.saat.kemah(); } }
   catat(n,o,aku){ this.log.push({n,o,aku}); if(this.log.length>60)this.log.shift(); }
   bilang(id,o){ const t=this.teman.get(id); if(!t)return; t.e.lastChild.textContent=o; t.bicara=6; }
   buang(id,o){ this.saat.pergi(id); o.p.g.removeFromParent(); o.p.lepas(); o.e.remove(); this.teman.delete(id); if(this.kemah.delete(id))this.saat.kemah(); }
