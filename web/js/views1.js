@@ -386,27 +386,40 @@
     const certs = EU.certsScoped().map((c) => ({ ...c, status: EU.certStatus(c) })).sort((a, b) => (a.expires < b.expires ? -1 : 1));
     const q = EU.ui.certStatus;
     const shown = q === 'ALL' ? certs : certs.filter((c) => c.status === q);
-    const bc = EU.beltCounts();
+    const bc = EU.beltCounts(), area = EU.state.filters.area;
+    // Store Trainer juga crew: ikut dihitung dan ikut di daftar, hanya diberi tanda karena dikelola langsung oleh Master Trainer
+    const isTr = (s) => EU.trainerIds(EU.outlet(s.outletId)).includes(s.id), trTag = (s) => (isTr(s) ? '<div class="text-[11px] font-semibold text-bkBlue">Store Trainer</div>' : '');
+    const trOf = (b) => EU.scopedStaff().filter((s) => (area === 'ALL' || EU.areaOf(s.outletId) === area) && (s.belt || 'Putih') === b && isTr(s)).length;
+    // crew yang sabuknya tercatat di datanya tetapi belum punya sertifikat untuk sabuk itu; sabuk tertinggi di atas
+    const held = new Set(certs.filter((c) => c.certType === 'Verified Staff Belt').map((c) => c.staffId + '|' + c.belt));
+    const noCert = EU.scopedStaff().filter((s) => (area === 'ALL' || EU.areaOf(s.outletId) === area) && !held.has(s.id + '|' + (s.belt || 'Putih')))
+      .sort((a, b) => EU.BELTS.indexOf(b.belt || 'Putih') - EU.BELTS.indexOf(a.belt || 'Putih') || a.name.localeCompare(b.name));
+    const bare = q === 'ALL' || q === 'Tanpa Sertifikat' ? noCert : [];
+    const bareRows = bare.slice(0, 200).map((s) => `<tr class="hover:bg-blue-50/40">
+          <td class="px-4 py-3.5"><div class="font-bold">${esc(s.name)}</div>${trTag(s)}<div class="text-[11px] text-slate-500">Bagi Kopi ${esc(EU.outletName(s.outletId))}</div></td>
+          <td class="px-4 py-3.5 text-slate-500">Belum ada sertifikat sabuk ini</td><td class="px-4 py-3.5 text-center">${EU.beltBadge(s.belt)}</td>
+          <td class="px-4 py-3.5 text-center">-</td><td class="px-4 py-3.5 text-center">-</td>
+          <td class="px-4 py-3.5 text-center"><span class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold whitespace-nowrap">Tanpa Sertifikat</span></td>${isMaster() ? `<td class="px-4 py-3.5 text-center whitespace-nowrap"><button type="button" onclick="EU.openAddCert('${esc(s.id)}')" class="font-semibold text-bkBlue hover:underline">Buat sertifikat</button></td>` : ''}</tr>`).join('');
     return `
-    ${EU.filterBar(`Menampilkan ${shown.length} dari ${certs.length} sertifikat`)}
+    ${EU.filterBar(`Menampilkan ${shown.length} dari ${certs.length} sertifikat${bare.length ? ` • ${bare.length} crew tanpa sertifikat` : ''}`)}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-      ${EU.BELTS.map((b) => `<div class="${card} p-5 flex items-center justify-between"><div>${EU.beltBadge(b)}<div class="text-[11px] text-slate-500 mt-2">Total Karyawan</div></div><div class="text-3xl font-extrabold">${bc[b]}</div></div>`).join('')}
+      ${EU.BELTS.map((b) => `<div class="${card} p-5 flex items-center justify-between"><div>${EU.beltBadge(b)}<div class="text-[11px] text-slate-500 mt-2">Total Karyawan${trOf(b) ? `<br>Termasuk ${trOf(b)} Store Trainer` : ''}</div></div><div class="text-3xl font-extrabold">${bc[b]}</div></div>`).join('')}
     </div>
     <section class="print-card ${card} p-5 sm:p-6">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><h2 class="text-sm sm:text-[15px] font-bold">Daftar Sertifikat &amp; Status Berlaku</h2>
         <div class="no-print flex flex-wrap gap-2 items-center">
-          <select onchange="EU.ui.certStatus=this.value; EU.render()" class="px-3 py-1.5 rounded-full border border-slate-300 text-xs font-semibold bg-white">${EU.options([['ALL', 'Semua Status'], 'Aktif', 'Segera Habis', 'Kedaluwarsa'], q)}</select>
+          <select onchange="EU.ui.certStatus=this.value; EU.render()" class="px-3 py-1.5 rounded-full border border-slate-300 text-xs font-semibold bg-white">${EU.options([['ALL', 'Semua Status'], 'Aktif', 'Segera Habis', 'Kedaluwarsa', 'Tanpa Sertifikat'], q)}</select>
           ${isMaster() ? `<button onclick="EU.openAddCert()" class="px-4 py-2 rounded-full bg-bkBlue hover:bg-bkBlueDark text-white text-xs font-semibold">+ Update Belt / Sertifikat</button>` : ''}
           <button onclick="EU.exportCerts()" class="px-4 py-2 rounded-full border border-slate-300 bg-white text-xs font-semibold">Unduh CSV</button></div></div>
-      <p class="text-[11px] text-slate-500 mb-3">Status dihitung otomatis dari tanggal berakhir: Kedaluwarsa bila lewat, Segera Habis bila sisa ≤ ${EU.EXPIRY_WARN_DAYS} hari.</p>
+      <p class="text-[11px] text-slate-500 mb-3">Status dihitung otomatis dari tanggal berakhir: Kedaluwarsa bila lewat, Segera Habis bila sisa ≤ ${EU.EXPIRY_WARN_DAYS} hari. Tanpa Sertifikat berarti sabuknya tercatat di data crew, tetapi sertifikatnya belum dibuat. Store Trainer juga termasuk crew, tetapi dikelola langsung oleh Master Trainer.</p>
       <div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full text-left border-collapse text-xs">
         <thead><tr class="bg-bkBlueLight text-white font-bold">${th('Karyawan')}${th('Jenis Sertifikat')}${th('Level Belt', 'text-center')}${th('Terbit', 'text-center')}${th('Berakhir', 'text-center')}${th('Status', 'text-center')}${isMaster() ? th('', 'text-center') : ''}</tr></thead>
-        <tbody class="divide-y divide-slate-200">${shown.length ? shown.slice(0, 200).map((c) => { const st = EU.staffById(c.staffId); return `<tr class="hover:bg-blue-50/40">
-          <td class="px-4 py-3.5"><div class="font-bold">${esc(st.name)}</div><div class="text-[11px] text-slate-500">Bagi Kopi ${esc(EU.outletName(st.outletId))}</div></td>
+        <tbody class="divide-y divide-slate-200">${shown.length || bare.length ? shown.slice(0, 200).map((c) => { const st = EU.staffById(c.staffId); return `<tr class="hover:bg-blue-50/40">
+          <td class="px-4 py-3.5"><div class="font-bold">${esc(st.name)}</div>${trTag(st)}<div class="text-[11px] text-slate-500">Bagi Kopi ${esc(EU.outletName(st.outletId))}</div></td>
           <td class="px-4 py-3.5">${esc(c.certType)}</td><td class="px-4 py-3.5 text-center">${EU.beltBadge(c.belt)}</td>
           <td class="px-4 py-3.5 text-center whitespace-nowrap">${EU.fmtDate(c.issued)}</td><td class="px-4 py-3.5 text-center whitespace-nowrap">${EU.fmtDate(c.expires)}</td>
-          <td class="px-4 py-3.5 text-center">${EU.certBadge(c.status)}</td>${isMaster() ? `<td class="px-4 py-3.5 text-center whitespace-nowrap"><button type="button" onclick="EU.openCert('${esc(c.id)}')" class="mr-2 font-semibold text-bkBlue hover:underline">Lihat &amp; cetak</button>${EU.editBtn('certs', c.id)}</td>` : ''}</tr>`; }).join('') : EU.empty('Tidak ada sertifikat.', 7)}</tbody></table></div>
-      ${shown.length > 200 ? `<p class="text-[11px] text-slate-500 mt-2">Menampilkan 200 pertama — gunakan filter area/status atau Unduh CSV.</p>` : ''}
+          <td class="px-4 py-3.5 text-center">${EU.certBadge(c.status)}</td>${isMaster() ? `<td class="px-4 py-3.5 text-center whitespace-nowrap"><button type="button" onclick="EU.openCert('${esc(c.id)}')" class="mr-2 font-semibold text-bkBlue hover:underline">Lihat &amp; cetak</button>${EU.editBtn('certs', c.id)}</td>` : ''}</tr>`; }).join('') + bareRows : EU.empty('Tidak ada sertifikat.', 7)}</tbody></table></div>
+      ${shown.length > 200 || bare.length > 200 ? `<p class="text-[11px] text-slate-500 mt-2">Menampilkan 200 pertama — gunakan filter area/status atau Unduh CSV.</p>` : ''}
     </section>`;
   };
   EU.exportCerts = () => {
@@ -414,12 +427,13 @@
     EU.certsScoped().forEach((c) => { const s = EU.staffById(c.staffId); rows.push([s.name, s.id, EU.outletName(s.outletId), c.certType, c.belt, c.issued, c.expires, EU.certStatus(c)]); });
     EU.exportCSV('sertifikat.csv', rows);
   };
-  EU.openAddCert = () => {
+  EU.openAddCert = (staffId) => {
+    const who = staffId && EU.staffById(staffId);
     const list = EU.scopedStaff().sort((a, b) => a.name.localeCompare(b.name));
     EU.openModal('Update Belt / Sertifikat Karyawan', `<div class="space-y-3 text-xs">
-      ${EU.field('Karyawan', `<select id="crt-staff" class="${EU.inputCls}">${EU.options(list.map((s) => [s.id, `${s.name} — ${EU.outletName(s.outletId)} (${s.workType})`]))}</select>`)}
+      ${EU.field('Karyawan', `<select id="crt-staff" class="${EU.inputCls}">${EU.options(list.map((s) => [s.id, `${s.name} — ${EU.outletName(s.outletId)} (${s.workType})`]), staffId)}</select>`)}
       <div class="grid grid-cols-2 gap-3">${EU.field('Jenis Sertifikat', `<select id="crt-type" class="${EU.inputCls}"><option value="Verified Staff Belt">Sabuk Crew</option><option>Food Safety &amp; K3</option><option>Halal Awareness</option></select>`)}
-        ${EU.field('Level Belt', `<select id="crt-belt" class="${EU.inputCls}">${EU.options(EU.BELTS)}</select>`)}</div>
+        ${EU.field('Level Belt', `<select id="crt-belt" class="${EU.inputCls}">${EU.options(EU.BELTS, who ? who.belt || 'Putih' : null)}</select>`)}</div>
       <div class="grid grid-cols-2 gap-3">${EU.field('Tanggal Terbit', `<input id="crt-issued" type="date" value="${EU.today()}" class="${EU.inputCls}">`)}
         ${EU.field('Berakhir (default +12 bulan)', `<input id="crt-exp" type="date" value="${EU.addMonths(EU.today(), 12)}" class="${EU.inputCls}">`)}</div>
       <p class="text-[11px] text-slate-500">Untuk <strong>Sabuk Crew</strong>, level sabuk crew ikut diperbarui.</p></div>`,
