@@ -52,13 +52,16 @@
   EU.certSvg = (c) => { const st = whose(c); return st ? draw(c, st) : ''; };
   const fonts = () => (document.fonts ? Promise.all(["700 20px Lora", "400 20px 'DM Sans'", "500 20px 'DM Sans'", "800 20px 'DM Sans'"].map((f) => document.fonts.load(f))).catch(() => {}) : Promise.resolve());
 
-  EU.certActions = (id) => `<div class="flex flex-wrap justify-center gap-2">${EU.btn('Unduh PDF', `EU.certPdf('${esc(id)}', this)`)}${EU.btn('Cetak', `EU.certPrint('${esc(id)}')`, 'bg-white border border-slate-300 hover:bg-slate-50')}</div>`;
+  // Unduh dan cetak hanya untuk Master Trainer dan pengelola; yang lain cukup melihat
+  const canPrint = () => EU.state.role === 'master_trainer';
+  EU.certActions = (id) => !canPrint() ? '' : `<div class="flex flex-wrap justify-center gap-2">${EU.btn('Unduh PDF', `EU.certPdf('${esc(id)}', this)`)}${EU.btn('Cetak', `EU.certPrint('${esc(id)}')`, 'bg-white border border-slate-300 hover:bg-slate-50')}</div>`;
   EU.openCert = async (id) => {
     const c = Store.get('certs', id); if (!c || !whose(c)) return; await fonts();
-    EU.openModal('Sertifikat ' + EU.certName(c), `<div class="rounded-lg border border-slate-200 overflow-hidden">${EU.certSvg(c)}</div>${EU.certStatus(c) === 'Kedaluwarsa' ? '<p class="mt-3 text-xs font-semibold text-bkRed">Masa berlaku sertifikat ini sudah lewat.</p>' : ''}<p class="mt-3 text-[11px] text-slate-500">Cetak berwarna di kertas A4 mendatar (landscape), skala 100%.</p>`, EU.certActions(id), true);
+    EU.openModal('Sertifikat ' + EU.certName(c), `<div class="rounded-lg border border-slate-200 overflow-hidden">${EU.certSvg(c)}</div>${EU.certStatus(c) === 'Kedaluwarsa' ? '<p class="mt-3 text-xs font-semibold text-bkRed">Masa berlaku sertifikat ini sudah lewat.</p>' : ''}<p class="mt-3 text-[11px] text-slate-500">${canPrint() ? 'Cetak berwarna di kertas A4 mendatar (landscape), skala 100%.' : 'Butuh versi cetak? Minta ke Master Trainer.'}</p>`, EU.certActions(id) || EU.btn('Tutup', 'EU.closeModal()'), true);
   };
 
   EU.certPrint = async (id) => {
+    if (!canPrint()) return;
     const c = Store.get('certs', id), old = EU.$('cert-print'); if (!c || !whose(c)) return; if (old) dispatchEvent(new Event('afterprint')); await fonts();
     const el = document.createElement('div'), css = document.createElement('style'), root = document.documentElement; el.id = 'cert-print'; el.innerHTML = EU.certSvg(c); css.textContent = '@page { size: A4 landscape; margin: 0 }';
     document.head.appendChild(css); document.body.appendChild(el); root.classList.add('print-cert'); const was = document.title; document.title = `Sertifikat ${EU.certName(c)} - ${whose(c).name}`;
@@ -70,6 +73,7 @@
   const b64 = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error('Huruf gagal dimuat, cek koneksi internet.'); return r.blob(); }).then((b) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.replace(/^data:[^;]*/, 'data:font/woff2')); r.onerror = no; r.readAsDataURL(b); }));
   let face = null;
   EU.certPdf = async (id, btn) => {
+    if (!canPrint()) return;
     const c = Store.get('certs', id); if (!c || !whose(c)) return; const label = btn && btn.textContent; if (btn) { btn.disabled = true; btn.textContent = 'Menyiapkan…'; }
     let url;
     try {

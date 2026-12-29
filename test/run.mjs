@@ -182,6 +182,7 @@ try {
   const b2 = await ST.all(b1.seq, b1.scope); T('tanpa perubahan = kosong', b2.docs.length === 0 && b2.changed.length === 0);
   let sari = (await M.all()).m.staff['BK-9002']; await M.put(['certs', { id: 'C1', staffId: 'BK-9002', certType: 'Halal Awareness', belt: 'Putih', issued: day, expires: '2030-01-01' }]);
   await M.put(['staff', { ...sari, outletId: B }, sari._s]); const b3 = await ST.all(b2.seq, b2.scope); T('crew pindah outlet: hilang dari outlet lama', b3.changed.some((c) => c.join() === 'staff,BK-9002') && !b3.m.staff && !b3.m.certs);
+  { const x = ['certs', { id: 'C-X', staffId: 'BK-9002', certType: 'Halal Awareness', belt: 'Putih', issued: day, expires: '2030-01-01' }]; T('sertifikat: crew dan Store Trainer tidak bisa menerbitkan', (await S.put(x)).s === 403 && (await STB.put(x)).s === 403); }
   { const c = (await M.all()).m.certs.C1; await M.put(['certs', { ...c, by: 'Orang Lain', byRole: 'Direktur' }, c._s]); const z = (await M.all()).m.certs.C1; T('penerbit sertifikat dari akun pembuatnya, tidak bisa dipalsukan', c.by === 'Bos' && z.by === 'Bos' && z.byRole === 'Master Trainer', z); }
   T('dan muncul di outlet baru beserta sertifikatnya', (await STB.all()).m.certs?.C1 && (await STB.all()).m.staff['BK-9002']);
   T('crew pindah tetap melihat riwayatnya', (await S.all()).m.sessions?.S1 && (await S.all()).m.att['S1__BK-9002']);
