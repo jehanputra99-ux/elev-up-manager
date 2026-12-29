@@ -7,6 +7,8 @@ const GUNUNG = ['artapela','gede','merbabu','semeru','rinjani','kerinci'], TOKOH
 const KODE = new RegExp(`^[${HURUF}]{5}$`), SISA = 15 * 60e3;
 const teks = (v, n) => typeof v === 'string' ? v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
 const angka = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null;
+// Room berada dekat pembuatnya. Kalau internet pembuatnya diputar lewat luar Asia, room tetap ditaruh di Asia
+const dekat = q => q.cf?.continent === 'AS' && !/^(CGK|SIN|KUL|JHB|BKK|HKG|MNL|SGN|HAN|TPE|NRT|KIX|ICN|BOM|MAA|DEL)$/.test(q.cf.colo) ? { locationHint: 'apac' } : undefined;
 const kodeAcak = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), v => HURUF[v % 32]).join('');
 const tolak = (s, pesan) => Response.json({ pesan }, { status: s });
 
@@ -19,7 +21,7 @@ export default {
     if (asal && URL.parse(asal)?.host !== u.host) return tolak(403, 'Alamat asal tidak dikenal');
     if (u.pathname === '/api/tim' && q.method === 'POST') {
       const d = await q.json().catch(() => null), g = d?.g; if (!GUNUNG.includes(g)) return tolak(400, 'Pilih gunungnya dulu');
-      for (let i = 0; i < 6; i++) { const kode = kodeAcak(); if (await env.TIM.get(env.TIM.idFromName(kode)).buat(kode, g, teks(d.nm, 20) || 'Tim pendaki', d.b ? 1 : 0)) return Response.json({ kode, g }); }
+      for (let i = 0; i < 6; i++) { const kode = kodeAcak(); if (await env.TIM.get(env.TIM.idFromName(kode), dekat(q)).buat(kode, g, teks(d.nm, 20) || 'Tim pendaki', d.b ? 1 : 0)) return Response.json({ kode, g }); }
       return tolak(503, 'Coba lagi sebentar');
     }
     if (u.pathname === '/api/ruang' && q.method === 'GET') return Response.json({ l: await env.LOBI.get(env.LOBI.idFromName('umum')).isi() }, { headers: { 'cache-control': 'no-store' } });
@@ -60,7 +62,7 @@ export class Tim extends DurableObject {
     const l = this.semua().filter(w => w !== kecuali), n = l.length, nama = l[0]?.deserializeAttachment().n ?? '', m = l.some(w => w.deserializeAttachment().m) ? 1 : 0, s = `${n} ${m} ${nama}`; if (!this.r || this.r.b || this.lap?.s === s && Date.now() - this.lap.t < 6e5) return;
     this.lap = { s, t: Date.now() }; this.ctx.waitUntil(this.env.LOBI.get(this.env.LOBI.idFromName('umum')).catat(this.r.kode, n ? { g: this.r.g, n, nm: this.r.nm, nama, m } : null).catch(() => { this.lap = null; }));
   }
-  boleh(ws, biaya) { const t = Date.now(), q = this.jatah.get(ws) ?? { n: 30, t }; q.n = Math.min(30, q.n + (t - q.t) / 1000 * 12) - biaya; q.t = t; this.jatah.set(ws, q); return q.n >= 0; }
+  boleh(ws, biaya) { const t = Date.now(), q = this.jatah.get(ws) ?? { n: 40, t }; q.n = Math.min(40, q.n + (t - q.t) / 1000 * 22) - biaya; q.t = t; this.jatah.set(ws, q); return q.n >= 0; }
 
   async webSocketMessage(ws, isi) {
     if (typeof isi !== 'string' || isi.length > 1500) return ws.close(4400, 'Pesan tidak sah');
@@ -76,8 +78,8 @@ export class Tim extends DurableObject {
     }
     if (!a.id) return;
     const pemimpin = this.semua()[0] === ws; if (!this.lap || Date.now() - this.lap.t > 6e5) this.lapor();
-    if (d.j === 'p') { // tempat: x, z, tinggi dari tanah, arah, kecepatan, sikap
-      if (!Array.isArray(d.p) || d.p.length !== 6) return; const b = [[-900, 900], [-900, 900], [0, 12], [-7, 7], [0, 9], [0, 63]], p = d.p.map((v, i) => angka(v, ...b[i])); if (p.includes(null)) return; this.sebar({ j: 'p', id: a.id, p }, ws);
+    if (d.j === 'p') { // tempat: x, z, tinggi dari tanah, arah, kecepatan, sikap, jam pengirim
+      if (!Array.isArray(d.p) || d.p.length < 6 || d.p.length > 7) return; const b = [[-900, 900], [-900, 900], [0, 12], [-7, 7], [0, 9], [0, 63], [0, 1e10]], p = d.p.map((v, i) => angka(v, ...b[i])); if (p.includes(null)) return; this.sebar({ j: 'p', id: a.id, p }, ws);
     } else if (d.j === 'o') { const o = teks(d.o, 120); if (o && this.boleh(ws, 5)) this.sebar({ j: 'o', id: a.id, n: a.n, o }); }
     else if (d.j === 's') { if (SALAM.includes(d.s) && this.boleh(ws, 4)) this.sebar({ j: 's', id: a.id, s: d.s }); }
     else if (d.j === 'f') { if (this.boleh(ws, 8)) this.sebar({ j: 'f', id: a.id }); } // ajakan foto bareng
