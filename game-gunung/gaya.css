@@ -132,4 +132,4 @@ img.foto{display:block;width:auto;max-width:100%;max-height:58vh;margin:0 auto 1
 /* hutan malam */
 #seram{position:fixed;inset:0;z-index:60;background:#000;overflow:hidden;pointer-events:none}#seram[hidden]{display:none}#seram canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #cakar{position:fixed;inset:0;opacity:0;pointer-events:none;background:linear-gradient(112deg,#0000 38%,#8d0f0c 38.6%,#4a0605 39.8%,#0000 40.6%,#0000 47%,#a5140a 47.7%,#4a0605 49.4%,#0000 50.2%,#0000 56%,#8d0f0c 56.7%,#4a0605 58%,#0000 58.7%)}
-.lis.horor>div{grid-template-columns:minmax(0,1fr) auto}
+#gelap{position:fixed;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 50% 52%,#0000 18%,#02040a99 58%,#010206f0 100%)}
