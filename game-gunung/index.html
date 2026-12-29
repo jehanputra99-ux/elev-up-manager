@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Rimba Puncak</title>
+<meta name="claude:search" content="Game 3D mendaki dan bertahan hidup di lima gunung Indonesia: Gede, Merbabu, Semeru, Rinjani, Kerinci. Pemain mencari tumbuhan dan makanan, memasak, berkebun, memancing, membangun tenda, mengklaim pos dan misi, lalu mencapai puncak. Tampilan realistis dengan hutan, kabut, dan lautan awan. Game survival, simulator pendakian, hiking game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=Saira:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="gaya.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body class="menu">
+<canvas id="layar" aria-label="Pemandangan gunung"></canvas>
+<div id="kilat"></div><div id="luka"></div>
+
+<section id="awal">
+  <header><h1>Rimba Puncak</h1><p>Daki lima gunung, hidup dari apa yang ada di hutan.</p></header>
+  <div id="info"></div>
+  <nav id="pilih" aria-label="Pilih gunung"></nav>
+</section>
+
+<div id="muat"><b id="muatT">Menyiapkan alat</b><i><u id="muatB"></u></i><p id="muatG"></p></div>
+
+<div id="hud">
+  <div id="ukur"><b id="tinggi">0</b><span id="ket"></span><div id="bar"></div></div>
+  <div id="kompas" aria-hidden="true"><div></div><i></i></div>
+  <div id="atas"><button id="bTas" title="Tas (B)"></button><button id="bMisi" title="Misi (J)"></button><button id="bPeta" title="Peta (M)"></button><button id="bJeda" title="Jeda (Esc)"></button></div>
+  <div id="pesan" role="status"></div>
+  <button id="aksi" hidden></button>
+  <div id="cepat"><button id="qMinum"></button><button id="qMakan"></button><button id="qSenter"></button><button id="qLompat"></button><button id="qLari"></button></div>
+  <div id="stik"><i></i></div>
+  <p id="bantu">WASD jalan, Shift lari, Spasi lompat, E ambil, B tas, J misi, M peta, F senter, V ganti kamera</p>
+</div>
+
+<div id="tutupi" hidden><section id="panel" role="dialog" tabindex="-1" aria-modal="true"><header><div id="tab"></div><button id="tutup" aria-label="Tutup">Tutup</button></header><div id="isi"></div></section></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
