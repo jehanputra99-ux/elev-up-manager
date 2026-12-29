@@ -9,7 +9,7 @@ Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (Mes
 - `alam.js` ciri khas tiap gunung (kebun sayur, kebun teh, menara, anak gunung), satwa, dan tenda malam
 - `dunia.js` medan, jalur, hutan, langit, air, cuaca
 - `efek.js` garis tinta, cahaya, dan penjaga kelancaran, `partikel.js` bara, asap, debu, kunang-kunang
-- `mabar.js` sisi pemain untuk main bareng, `online/server.js` server tim (satu ruang per kode)
+- `mabar.js` sisi pemain untuk main bareng, `online/server.js` server room (satu room = satu gunung = satu kode; setiap pemain bisa membuat room sendiri)
 - `suara.js` suara, `main.js` permainan, menu, dan panel
 - Coba di komputer tanpa mabar: `npx serve game-gunung` (perlu internet untuk pustaka three.js)
 - Coba dengan mabar: `cd game-gunung && npx wrangler dev`
@@ -26,9 +26,9 @@ Dipasang sebagai Worker kedua di Cloudflare, terpisah dari aplikasi training.
 2. Nama proyek: `puncak-bersama-jehan` (harus sama persis).
 3. Root directory: `game-gunung`. Build command dikosongkan. Deploy command: `npx wrangler deploy`.
 4. Pilih cabang yang berisi game ini sebagai production branch, lalu deploy.
-5. Buka alamat `puncak-bersama-jehan.<akunmu>.workers.dev`, pilih Muncak bareng, Buat tim, dan bagikan tautannya.
+5. Buka alamat `puncak-bersama-jehan.<akunmu>.workers.dev`, pilih Muncak bareng, pilih gunung, buat room, lalu bagikan kode atau tautannya.
 
-Server tidak menyimpan akun, obrolan, atau nama. Ruang tim terhapus sendiri 15 menit setelah semua orang keluar.
+Server tidak menyimpan akun, obrolan, atau nama. Room terhapus sendiri 15 menit setelah semua orang keluar.
 
 ## Di HP
 

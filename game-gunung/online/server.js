@@ -1,4 +1,4 @@
-// Server mabar: satu ruang per kode tim, maksimal 5 orang. Tidak menyimpan akun atau data pribadi;
+// Server mabar: satu ruang per kode, satu gunung per ruang (tidak bisa diganti), maksimal 5 orang. Tidak menyimpan akun atau data pribadi;
 // ruang terhapus sendiri 15 menit setelah semua orang keluar.
 import { DurableObject } from 'cloudflare:workers';
 
@@ -18,7 +18,8 @@ export default {
     const asal = q.headers.get('Origin'); // hanya halaman game ini sendiri yang boleh memakai server
     if (asal && URL.parse(asal)?.host !== u.host) return tolak(403, 'Alamat asal tidak dikenal');
     if (u.pathname === '/api/tim' && q.method === 'POST') {
-      for (let i = 0; i < 6; i++) { const kode = kodeAcak(); if (await env.TIM.get(env.TIM.idFromName(kode)).buat(kode)) return Response.json({ kode }); }
+      const g = (await q.json().catch(() => null))?.g; if (!GUNUNG.includes(g)) return tolak(400, 'Pilih gunungnya dulu');
+      for (let i = 0; i < 6; i++) { const kode = kodeAcak(); if (await env.TIM.get(env.TIM.idFromName(kode)).buat(kode, g)) return Response.json({ kode, g }); }
       return tolak(503, 'Coba lagi sebentar');
     }
     const kode = u.pathname.match(/^\/api\/tim\/(\w+)$/)?.[1];
@@ -32,7 +33,7 @@ export default {
 
 export class Tim extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.jatah = new Map(); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
-  async buat(kode) { if (await this.ctx.storage.get('r')) return false; await this.ctx.storage.put('r', { kode, g: 'gede', w: null }); await this.ctx.storage.setAlarm(Date.now() + SISA); return true; }
+  async buat(kode, g) { if (await this.ctx.storage.get('r')) return false; await this.ctx.storage.put('r', { kode, g, w: null }); await this.ctx.storage.setAlarm(Date.now() + SISA); return true; }
   async ruang() { return this.r ??= await this.ctx.storage.get('r'); }
   semua() { return this.ctx.getWebSockets().filter(w => w.readyState === 1 && w.deserializeAttachment()?.id).sort((a, b) => a.deserializeAttachment().t - b.deserializeAttachment().t); }
   // diterima dulu; saat 'halo' baru ditolak lewat kode penutup supaya halaman bisa menampilkan alasannya
@@ -49,13 +50,13 @@ export class Tim extends DurableObject {
     if (typeof isi !== 'string' || isi.length > 1500) return ws.close(4400, 'Pesan tidak sah');
     const q = this.boleh(ws, 1); if (!q) { if (this.jatah.get(ws).n < -200) ws.close(4429, 'Terlalu sering mengirim'); return; }
     let d; try { d = JSON.parse(isi); } catch { return; } if (!d || typeof d !== 'object') return;
-    const a = ws.deserializeAttachment() ?? {}; if (!await this.ruang()) return ws.close(4404, 'Tim tidak ditemukan');
+    const a = ws.deserializeAttachment() ?? {}; if (!await this.ruang()) return ws.close(4404, 'Room tidak ditemukan. Cek lagi kodenya');
     if (d.j === 'halo') {
       if (a.id) return; const kunci = teks(d.kunci, 40); if (kunci.length < 16) return ws.close(4400, 'Pesan tidak sah');
       let t = Date.now(); for (const w of this.semua()) { const b = w.deserializeAttachment(); if (b.kunci === kunci) { t = b.t; w.serializeAttachment({}); w.close(4409, 'Tersambung dari tempat lain'); } }
-      if (this.semua().length >= MAKS) return ws.close(4403, 'Tim sudah penuh');
+      if (this.semua().length >= MAKS) return ws.close(4403, 'Room sudah penuh');
       const b = { id: crypto.randomUUID().slice(0, 8), kunci, t, n: teks(d.n, 16) || 'Pendaki', k: TOKOH.includes(d.k) ? d.k : 'jaka', w: WARNA.test(d.w) ? d.w : '000', m: 0, c: [] };
-      ws.serializeAttachment(b); this.kirim(ws, { j: 'masuk', id: b.id, kode: this.r.kode, w: this.r.w, kemah: this.semua().filter(w => w !== ws).map(w => { const x = w.deserializeAttachment(); return [x.id, x.c]; }) }); this.daftar(); return;
+      ws.serializeAttachment(b); this.kirim(ws, { j: 'masuk', id: b.id, kode: this.r.kode, g: this.r.g, w: this.r.w, kemah: this.semua().filter(w => w !== ws).map(w => { const x = w.deserializeAttachment(); return [x.id, x.c]; }) }); this.daftar(); return;
     }
     if (!a.id) return;
     const pemimpin = this.semua()[0] === ws;
@@ -72,7 +73,7 @@ export class Tim extends DurableObject {
     }
     else if (d.j === 'aku') { ws.serializeAttachment({ ...a, n: teks(d.n, 16) || a.n, k: TOKOH.includes(d.k) ? d.k : a.k, w: WARNA.test(d.w) ? d.w : a.w }); this.daftar(); }
     else if (d.j === 'm') { ws.serializeAttachment({ ...a, m: d.m ? 1 : 0 }); this.daftar(); }
-    else if (d.j === 'g') { if (pemimpin && GUNUNG.includes(d.g) && d.g !== this.r.g) { this.r = { ...this.r, g: d.g }; for (const w of this.semua()) w.serializeAttachment({ ...w.deserializeAttachment(), m: 0, c: [] }); await this.ctx.storage.put('r', this.r); this.daftar(); } }
+    else if (d.j === 'u') { if (KODE.test(d.kode) && GUNUNG.includes(d.g) && this.boleh(ws, 8)) this.sebar({ j: 'u', n: a.n, kode: d.kode, g: d.g }, ws); } // ajakan pindah ke room baru
     else if (d.j === 'w') { const h = angka(d.h, 0, 24), n = angka(d.n, 0, 1); if (pemimpin && h !== null && CUACA.includes(d.c)) { this.r = { ...this.r, w: { h, c: d.c, n: n ?? 0 } }; this.sebar({ j: 'w', ...this.r.w }, ws); } }
     else if (d.j === 'c') { // api dan tenda: jenis, x, z, arah, menyala
       if (!Array.isArray(d.c) || !this.boleh(ws, 2)) return; const c = d.c.slice(0, 8).map(e => Array.isArray(e) && ['api', 'tenda'].includes(e[0]) ? [e[0], angka(e[1], -900, 900), angka(e[2], -900, 900), angka(e[3], -10, 10), e[4] ? 1 : 0] : null).filter(e => e && !e.includes(null));
