@@ -29,3 +29,7 @@ Dipasang sebagai Worker kedua di Cloudflare, terpisah dari aplikasi training.
 5. Buka alamat `puncak-bersama-jehan.<akunmu>.workers.dev`, pilih Muncak bareng, Buat tim, dan bagikan tautannya.
 
 Server tidak menyimpan akun, obrolan, atau nama. Ruang tim terhapus sendiri 15 menit setelah semua orang keluar.
+
+## Di HP
+
+Game dimainkan mendatar. Kalau HP dipegang tegak, permainan berhenti dan pemain diminta memiringkan HP. Setiap kali dibuka, pemain juga ditawari layar penuh (di iPhone: Tambah ke Layar Utama, karena Safari iPhone tidak menyediakan layar penuh). Bagian ini ada di `main.js`, "layar HP".
