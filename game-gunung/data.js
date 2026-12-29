@@ -114,6 +114,7 @@ const IK={
  wedang:gelas('#d99a3c'), kopi:gelas('#3b2015'), salep:p('M5 9h14v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z','#5fa57a')+p('M4 5h16v4H4z','#e9e4d8')+g('M12 12v6M9 15h6','#fff',2), pancing:g('M4 21L18 3','#8a5a33',2.500)+g('M18 3v12a2 2 0 0 1-4 0','#dfe6e8',1.300),
  jaket:p('M8 3h8l6 5-3 5-2-1v9H7v-9l-2 1-3-5z','#d9483b')+g('M12 4v17','#fff',1.200), sepatu:p('M4 4h7v7l9 4v4H4z','#8a5a33')+p('M3 19h18v2H3z','#2c2522'), carrier:p('M6 6a6 5 0 0 1 12 0v15H6z','#2f7f6b')+p('M8 12h8v6H8z','#e0b04a'),
  api:p('M12 2c1 5 7 7 6 13a6 6 0 0 1-12 1c0-4 3-5 3-8 2 1 2 3 2 4 2-3 1-7 1-10z','#f07a24')+p('M12 12c2 2 3 4 2 6a2.500 2.500 0 0 1-5-1c0-2 2-2 3-5z','#ffd75a'), tenda:p('M12 4l10 16H2z','#d9713b')+p('M12 9l5 11H7z','#3a2a22'), kebun:p('M2 14h20v6H2z','#6b4528')+g('M7 14V9M12 14V7M17 14V9','#5fa544',2.500), tadah:p('M3 5h18l-7 7v2h-4v-2z','#4fb3e8')+p('M7 15h10v6H7z','#6b7c83'),
+ senter:p('M3 9h9l5-4v14l-5-4H3z','#d9483b')+p('M17 5l5-1v16l-5-1z','#ffe08a')+o(8,12,1.6,'#fff'), lari:p('M9 3h5l1 8 6 3v3H7z','#d9622b')+g('M1 8h5M2 12h4M1 16h4','#fff3d6',2)+p('M6 18h16v2.500H6z','#2c2522'),
  koin:o(12,12,9,'#d9a520')+o(12,12,6.500,'#f3cf57')+g('M10 9h4M12 9v6','#a87a10'),
 };
 export const ikon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IK[n]||IK.batu}</svg>`;
