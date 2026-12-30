@@ -1,10 +1,10 @@
 // Partikel: serbuk cahaya & kunang-kunang, daun gugur, percik hujan, bara & asap api, debu langkah.
 import * as THREE from 'three';
-import { U, UMUM, KABUT, SOROT, UK, N, SEL } from './dunia.js';
+import { U, UMUM, KABUT, SOROT, UK, N, SEL, jagaTinta } from './dunia.js';
 import { rng } from './bentuk.js';
 import { senter } from './uap.js';
 const AK='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n', pxU={value:600};
-const M=(uni,vs,fs,x={})=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...U,uPx:pxU,...uni},vertexShader:UMUM+'uniform float uPx;varying vec3 vWp;varying vec4 vC;'+vs,fragmentShader:UMUM+KABUT+'varying vec3 vWp;varying vec4 vC;'+fs,...x});
+const M=(uni,vs,fs,x={})=>jagaTinta(new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...U,uPx:pxU,...uni},vertexShader:UMUM+'uniform float uPx;varying vec3 vWp;varying vec4 vC;'+vs,fragmentShader:UMUM+KABUT+'varying vec3 vWp;varying vec4 vC;'+fs,...x}));
 const BULAT=`void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,.0,d);gl_FragColor=vec4(vC.rgb,vC.a*a*a);${AK}}`;
 const DEBU=BULAT.replace('vC.a*a*a','vC.a*a');
 const TINGGI=`uniform sampler2D uH;float tnh(vec2 w){vec2 g=(w+${UK/2}.)/${SEL.toFixed(8)};ivec2 q=clamp(ivec2(floor(g)),ivec2(0),ivec2(${N-2}));vec2 f=g-vec2(q);float A=texelFetch(uH,q,0).r,B=texelFetch(uH,q+ivec2(1,0),0).r,C=texelFetch(uH,q+ivec2(0,1),0).r,D=texelFetch(uH,q+ivec2(1,1),0).r;return f.x+f.y<1.?A+(B-A)*f.x+(C-A)*f.y:D+(C-D)*(1.-f.x)+(B-D)*(1.-f.y);}`;
