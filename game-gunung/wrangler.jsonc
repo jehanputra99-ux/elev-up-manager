@@ -1,5 +1,5 @@
 {
-  // Alamat online game "Puncak Bersama Jehan". Terpisah total dari aplikasi training (wrangler.jsonc di folder atas).
+  // Alamat online game "Kepuncak Sabang Sampai Merauke" (nama lama di bawah dipertahankan supaya tautan pemain tidak putus). Terpisah total dari aplikasi training (wrangler.jsonc di folder atas).
   "$schema": "../node_modules/wrangler/config-schema.json",
   "name": "puncak-bersama-jehan",
   "main": "online/server.js",

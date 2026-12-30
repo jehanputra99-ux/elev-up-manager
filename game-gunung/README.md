@@ -1,4 +1,4 @@
-# Puncak Bersama Jehan
+# Kepuncak Sabang Sampai Merauke
 
 Game 3D mendaki dan bertahan hidup di enam gunung Indonesia, bisa sendiri atau bareng sampai sepuluh orang. Berdiri sendiri: tidak ikut aplikasi training, tidak ikut `npm run build`, dan tidak menyentuh data crew.
 
@@ -40,7 +40,7 @@ Di `data.js`, isi `DUKUNGAN.tautan` dengan alamat Saweria atau Trakteer (harus d
 Dipasang sebagai Worker kedua di Cloudflare, terpisah dari aplikasi training.
 
 1. Buka dash.cloudflare.com, pilih Workers & Pages, lalu buat aplikasi baru dari repo GitHub ini.
-2. Nama proyek: `puncak-bersama-jehan` (harus sama persis).
+2. Nama proyek: `puncak-bersama-jehan` (harus sama persis; ini nama lama game, jangan diganti karena alamat game dan data room menempel padanya).
 3. Root directory: `game-gunung`. Build command dikosongkan. Deploy command: `npx wrangler deploy`.
 4. Tekan Deploy. Percobaan pertama gagal kalau game belum ada di `main`: buka Settings, bagian Builds, ganti Production branch ke cabang yang berisi game ini. Setelah itu setiap push ke cabang tersebut langsung tayang ke pemain.
 5. Buka alamat `puncak-bersama-jehan.<akunmu>.workers.dev`, pilih Muncak bareng, pilih gunung, buat room, lalu bagikan kode atau tautannya. Room bebas tampil di daftar dan bisa dimasuki siapa saja; room berkode hanya bisa dimasuki lewat kodenya.
