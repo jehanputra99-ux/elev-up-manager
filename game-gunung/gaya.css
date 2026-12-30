@@ -179,3 +179,6 @@ img.foto{display:block;width:auto;max-width:100%;max-height:58vh;margin:0 auto 1
 @media(max-width:700px) and (orientation:portrait){#edisi{bottom:auto;top:16px}}
 #muat .lg b{font-size:var(--g)}#muat .lg i{height:auto;margin:calc(var(--g)*-.02) 0 0;background:#d8342a;border-radius:.34em;overflow:visible}
 .lg b{text-shadow:none}
+
+/* tanda kursor sedang bebas (laptop) */
+#kursor{position:absolute;left:50%;top:88px;transform:translateX(-50%);min-height:44px;padding:2px 16px 0;font-size:16px;white-space:nowrap}#kursor[hidden],.sentuh #kursor{display:none}@media(max-width:700px){#kursor{top:210px}}

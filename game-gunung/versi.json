@@ -1,6 +1,9 @@
 {
-  "v": 6,
+  "v": 7,
   "riwayat": [
+    { "v": 7, "tgl": "30 Desember 2026", "isi": [
+      "Di laptop, tekan Q atau Esc untuk memunculkan kursor tanpa menjeda game. Klik layar atau tekan Q lagi untuk kembali."
+    ] },
     { "v": 6, "tgl": "30 Desember 2026", "isi": [
       "Tombol mik sekarang selalu kelihatan di kanan atas. Untuk ngobrol, masuk room dulu lewat Muncak bareng."
     ] },
