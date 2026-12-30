@@ -12,6 +12,7 @@ Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (Mes
 - `ikon/`, `app.webmanifest` logo (`ikon/logo.svg`) dan ikon untuk dipasang di layar utama. Berkas PNG dibuat dari `logo.svg`
 - `timbul.js` batu dan lekuk jalur (displacement map) di dekat pemain, hanya mutu HD dan Ultra
 - `tembus.js` cahaya yang tembus daun dan kulit (subsurface scattering), hanya mutu HD dan Ultra
+- `kilap.js` kilau cahaya di logam, kaca, batu, dan benda basah; pembiasan air ada di `air()` (`dunia.js`) dan `salin()` (`efek.js`)
 - `buru.js` berburu: hewan buruan bersama, busur, anak panah. Pemain yang paling lama di gunung menggerakkan hewannya, yang lain mengikuti
 - `penunjuk.js` panah arah teman dan tanda lokasi
 - `kabar.js` dan `versi.json` pemberitahuan update. **Setiap kali ada perubahan yang tayang, naikkan `v` di `versi.json` dan tulis isinya di paling atas `riwayat`.** Pemain yang sedang main diberi tahu paling lama 5 menit, dan daftar perubahannya muncul saat mereka membuka versi baru

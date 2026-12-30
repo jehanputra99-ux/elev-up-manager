@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { Rakit } from './bentuk.js';
 import { matOrang, beriTepi } from './dunia.js';
 import { tandaiKulit } from './tembus.js';
+import { tandaiKilap } from './kilap.js';
 
 export const TOKOH = [
   { id:'jaka',   nama:'Jaka',   ket:'Kupluk kuning, celana panjang', topi:'kupluk', celana:1, w:{baju:'#2f62a0',bahu:'#e0a63a',tas:'#d2552b',tas2:'#a33a22',topi:'#e8b02e',celana:'#2d3247',rambut:'#2b1d1b',kulit:'#a86c48',tikar:'#4f8a74',sepatu:'#5a3a28'} },
@@ -78,7 +79,7 @@ function geoTokoh(T,v,ringan=false){ const kn=T.id+v+(ringan?'r':''); if(simpana
     k.t(TB(.072,.072,.41,22),w.tikar,0,.885,z-.13,1,1,1,0,0,1.57); for(const s of[-1,1])k.t(TB(.075,.075,.025,22),KU,s*.1,.885,z-.13,1,1,1,0,0,1.57).t(BL,'#2c2420',s*.2055,.885,z-.13,.003,.03,.03);
     G.push(kaku(k,IX.tas)); // tali bahu ikut dada
     const t=new Rakit(); for(const s of[-1,1])t.t(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gd?[V(s*.085,1.3,-.12),V(s*.092,1.33,-.04),V(s*.1,1.297,.085),V(s*.11,1.19,.133),V(s*.132,1.09,.178),V(s*.185,1.01,.2),V(s*.25,.95,.05)]:[V(s*.085,1.3,-.12),V(s*.092,1.325,-.04),V(s*.1,1.29,.075),V(s*.108,1.19,.122),V(s*.12,1.07,.105),V(s*.145,1.0,-.02)]),sg(18),.0165,sg(8)),w.tas2); const zd=gd?.146:.124;t.t(KB(.2,.018,.012,.004),KU,0,1.2,zd).t(KB(.032,.026,.016,.004),EM,0,1.2,zd+.006); G.push(kaku(t,IX.dada)); }
-  const g=tandaiKulit(mergeGeometries(G),[KL,C(KL).lerp(C('#e0705a'),.35).getStyle()],gd?.152:.128); simpananGeo.set(kn,g); return g; }
+  const g=tandaiKulit(tandaiKilap(mergeGeometries(G),{[EM]:1,'#8fc3cf':.8,'#2f62a0':w.baju==='#2f62a0'?0:.6,'#1d1413':.9,[w.sepatu]:.35,'#3b3230':.8,[KU]:.2,[KL]:.12}),[KL,C(KL).lerp(C('#e0705a'),.35).getStyle()],gd?.152:.128); simpananGeo.set(kn,g); return g; }
 
 /* ---------- gerak ---------- */
 let busurGeo=null, talMat=null; const buatBusur=()=>{ const g=new THREE.Group(); busurGeo??=new Rakit().t(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0,-.62,-.17),V(0,-.5,-.11),V(0,-.25,.0),V(0,0,.03),V(0,.25,.0),V(0,.5,-.11),V(0,.62,-.17)]),24,.014,7),'#8a5a33').t(new THREE.CylinderGeometry(.02,.02,.14,8),'#3b2a20',0,0,.028).jadi(); const pg=new Rakit().t(new THREE.CylinderGeometry(.007,.007,.74,5),'#c9a566',0,0,.37,1,1,1,1.57).t(new THREE.ConeGeometry(.018,.06,6),'#aeb6ba',0,0,.76,1,1,1,1.57).t(new THREE.BoxGeometry(.005,.06,.12),'#d8342a',0,0,.07).jadi(); const b=new THREE.Mesh(busurGeo,matOrang),p=new THREE.Mesh(pg,matOrang),t=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([0,-.62,-.17,0,0,-.17,0,.62,-.17],3)),talMat??=new THREE.LineBasicMaterial({color:'#f3ead4'}));b.castShadow=true;g.add(b,p,t);g.p=p;g.t=t;return g; };

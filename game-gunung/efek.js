@@ -1,6 +1,6 @@
 // Jalur gambar HD: MSAA, oklusi ambien, bloom, berkas cahaya, warna film, FXAA + penajaman, pantulan air.
 import * as THREE from 'three';
-import { U, KABUT, UMUM } from './dunia.js';
+import { U, KABUT, UMUM, KAIT } from './dunia.js';
 const VS='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', tri=new THREE.BufferGeometry();
 tri.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)); tri.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,2,0,0,2],2));
 const layar=new THREE.Mesh(tri); layar.frustumCulled=false; const ds=new THREE.Scene(); ds.add(layar); const dc=new THREE.Camera();
@@ -29,9 +29,11 @@ export class Pipa{
       vec3 s=o-(a+b+c+d)*.25; o+=clamp(s*tj,-.05,.05); gl_FragColor=vec4(o,1.); }`);
     this.hitam=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);this.hitam.needsUpdate=true;this.putih=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);this.putih.needsUpdate=true;
     // pantulan danau
-    this.pR=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType}); this.kc=new THREE.PerspectiveCamera(); }
+    this.pR=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType}); this.kc=new THREE.PerspectiveCamera(); KAIT.salin=()=>this.salin(); }
+  // salin warna dan kedalaman yang sudah tergambar (sebelum air) langsung di kartu grafis, sekali per bingkai
+  salin(){ const R=this.ren,A=this.adegan,B=this.bias; if(!B||R.getRenderTarget()!==A||this.nS===this.n)return; this.nS=this.n; const gl=R.getContext(),a=R.properties.get(A).__webglMultisampledFramebuffer,b=R.properties.get(B).__webglFramebuffer; if(!a||!b){U.uBi.value=0;return;} R.state.bindFramebuffer(gl.READ_FRAMEBUFFER,a);R.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER,b);gl.blitFramebuffer(0,0,A.width,A.height,0,0,A.width,A.height,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);R.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER,a); }
   ukur(w,h,Q,skala=this.skala){ this.Q=Q;this.skala=skala; const px=ren_px(Q); const W=Math.max(2,Math.round(w*px*skala)),H=Math.max(2,Math.round(h*px*skala)); if(this.W===W&&this.H===H&&this.sm===Q.msaa)return; this.W=W;this.H=H;this.sm=Q.msaa; this.rt.forEach(r=>{r.depthTexture?.dispose();r.dispose();});this.rt=[]; const b=(w,h,o={})=>{const r=new THREE.WebGLRenderTarget(Math.max(1,w|0),Math.max(1,h|0),{type:THREE.HalfFloatType,depthBuffer:false,...o});this.rt.push(r);return r;};
-    this.adegan=b(W,H,{samples:Q.msaa,depthBuffer:true,depthTexture:new THREE.DepthTexture(W,H,THREE.UnsignedIntType)}); this.ao1=b(W/2,H/2);this.ao2=b(W/2,H/2); this.bl=[];for(let i=1;i<=Q.bloom;i++)this.bl.push(b(W>>i,H>>i)); this.ry=b(W/4,H/4);this.ldr=b(W,H,{type:THREE.UnsignedByteType}); const s=Q.pantul||.3;this.pR.setSize(Math.max(2,W*s|0),Math.max(2,H*s|0)); }
+    this.adegan=b(W,H,{samples:Q.msaa,depthBuffer:true,depthTexture:new THREE.DepthTexture(W,H,THREE.UnsignedIntType)}); this.bias=null;if(Q.tembus&&Q.msaa){this.bias=b(W,H,{depthBuffer:true,depthTexture:new THREE.DepthTexture(W,H,THREE.UnsignedIntType)});this.ren.initRenderTarget(this.bias);U.tBg.value=this.bias.texture;U.tBz.value=this.bias.depthTexture;} this.ao1=b(W/2,H/2);this.ao2=b(W/2,H/2); this.bl=[];for(let i=1;i<=Q.bloom;i++)this.bl.push(b(W>>i,H>>i)); this.ry=b(W/4,H/4);this.ldr=b(W,H,{type:THREE.UnsignedByteType}); const s=Q.pantul||.3;this.pR.setSize(Math.max(2,W*s|0),Math.max(2,H*s|0)); }
   lukis(m,t){ layar.material=m;this.ren.setRenderTarget(t);this.ren.render(ds,dc); }
   pantulan(sc,cam,D,sembunyi){ // cermin datar di danau terdekat, dirender kecil
     const M=D.ma?.uniforms; if(!M)return; let d=null,b=1e9; for(const q of D.danau){const j=Math.hypot(cam.position.x-q.x,cam.position.z-q.z)-q.r;if(j<b){b=j;d=q;}} const y=d?.y, ok=this.Q.pantul&&d&&b<260&&cam.position.y>y+.05&&cam.position.y<y+170; M.pA.value=ok?1:0; M.pY.value=y??0; if(!ok)this.siapP=false; if(!ok||(this.n%2&&this.siapP))return; this.siapP=true;
@@ -40,7 +42,7 @@ export class Pipa{
     const pl=new THREE.Plane(new THREE.Vector3(0,1,0),-(y-.12)).applyMatrix4(c.matrixWorldInverse),cp=new THREE.Vector4(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant),e=c.projectionMatrix.elements,q=new THREE.Vector4((Math.sign(cp.x)+e[8])/e[0],(Math.sign(cp.y)+e[9])/e[5],-1,(1+e[10])/e[14]); cp.multiplyScalar(2/cp.dot(q)); e[2]=cp.x;e[6]=cp.y;e[10]=cp.z+1;e[14]=cp.w;
     const v=sembunyi.map(o=>o&&o.visible); sembunyi.forEach(o=>o&&(o.visible=false)); this.ren.setRenderTarget(this.pR); this.ren.render(sc,c); sembunyi.forEach((o,i)=>o&&(o.visible=v[i])); M.pT.value=this.pR.texture; }
   render(sc,cam,ex){ const R=this.ren,Q=this.Q,A=this.adegan,s=(m,o)=>{for(const k in o)m.uniforms[k].value=o[k];return m;}, px=(t)=>new THREE.Vector2(1/t.width,1/t.height); this.n++;
-    R.setRenderTarget(A);R.render(sc,cam); const nf=new THREE.Vector2(cam.near,cam.far),t=Math.tan(cam.fov*Math.PI/360),iv=new THREE.Vector2(t*cam.aspect,t);
+    U.uBi.value=this.bias?1:0;U.uNf.value.set(cam.near,cam.far);R.setRenderTarget(A);R.render(sc,cam);U.uBi.value=0; const nf=new THREE.Vector2(cam.near,cam.far),t=Math.tan(cam.fov*Math.PI/360),iv=new THREE.Vector2(t*cam.aspect,t);
     if(Q.ao){ if(this.mAO.defines.LK!==Q.ao){this.mAO.defines.LK=Q.ao;this.mAO.needsUpdate=true;} this.lukis(s(this.mAO,{tD:A.depthTexture,nf,iv,px:px(A)}),this.ao1); this.lukis(s(this.mBl,{t:this.ao1.texture,px:px(this.ao1)}),this.ao2); }
     let sb=A; this.bl.forEach((b,i)=>{this.lukis(s(this.mDn,{t:sb.texture,px:px(sb),aw:i?0:1}),b);sb=b;}); R.autoClear=false; for(let i=this.bl.length-1;i>0;i--)this.lukis(s(this.mUp,{t:this.bl[i].texture,px:px(this.bl[i])}),this.bl[i-1]); R.autoClear=true;
     let ray=0; if(Q.sinar){ const v=U.uSun.value.clone().multiplyScalar(5000).add(cam.position).project(cam),h=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion).dot(U.uSun.value); ray=h>0?Math.min(1,h*1.6)*Math.max(0,1-Math.max(Math.abs(v.x),Math.abs(v.y))/1.9)*(.85-U.uNight.value*.85):0; if(ray>.01)this.lukis(s(this.mRy,{tD:A.depthTexture,t:A.texture,sp:new THREE.Vector2(v.x*.5+.5,v.y*.5+.5),k:ray*.24}),this.ry); }
