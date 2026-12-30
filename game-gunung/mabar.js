@@ -39,7 +39,7 @@ export class Mabar{
     else if(d.j==='p'){ if(!t)return; t.jk.tambah(d.p,performance.now()); }
     else if(d.j==='o'){ this.catat(d.n,d.o,d.id===this.id); this.bilang(d.id,d.o); this.saat.obrol(d,d.id===this.id); }
     else if(d.j==='s'){ this.bilang(d.id,SALAM[d.s]); if(t)t.p.lakukan('lambai',1.8); this.catat(this.l.find(a=>a.id===d.id)?.n,SALAM[d.s],d.id===this.id); this.saat.obrol({id:d.id,n:this.l.find(a=>a.id===d.id)?.n,o:SALAM[d.s]},d.id===this.id); }
-    else if(d.j==='b'||d.j==='bb'||d.j==='t'||d.j==='f')this.saat.antar(d,t); else if(d.j==='h'||d.j==='hk'||d.j==='hs'){ if(t)this.saat.buru(d,this.l.filter(a=>a.m).findIndex(a=>a.id===d.id)); } else if(d.j==='k')this.saat.tanda(d); else if(d.j==='u'){ this.ajakan=d; this.saat.ajakan(d); } else if(d.j==='w')this.saat.waktu(d); else if(d.j==='c'){ this.kemah.set(d.id,d.c); this.saat.kemah(); } }
+    else if(d.j==='b'||d.j==='bb'||d.j==='t'||d.j==='f')this.saat.antar(d,t); else if(d.j==='h'||d.j==='hk'||d.j==='hs'||d.j==='sr'){ if(t)this.saat.buru(d,this.l.filter(a=>a.m).findIndex(a=>a.id===d.id)); } else if(d.j==='k')this.saat.tanda(d); else if(d.j==='u'){ this.ajakan=d; this.saat.ajakan(d); } else if(d.j==='w')this.saat.waktu(d); else if(d.j==='c'){ this.kemah.set(d.id,d.c); this.saat.kemah(); } }
   catat(n,o,aku){ this.log.push({n,o,aku}); if(this.log.length>60)this.log.shift(); }
   bilang(id,o){ const t=this.teman.get(id); if(!t)return; t.e.lastChild.textContent=o; t.bicara=6; }
   buang(id,o){ this.saat.pergi(id); o.p.g.removeFromParent(); o.p.lepas(); o.e.remove(); this.teman.delete(id); if(this.kemah.delete(id))this.saat.kemah(); }

@@ -111,7 +111,13 @@ export class Tim extends DurableObject {
       w.serializeAttachment({}); try { w.close(4410, 'Kamu dikeluarkan oleh ketua room'); } catch {} this.daftar();
     }
     else if (d.j === 'h') { // hewan buruan: x, z, arah, laju, nyawa, nomor kemunculan
-      if (!Array.isArray(d.h) || d.h.length > 12) return; const h = d.h.map(e => Array.isArray(e) && e.length === 6 ? [angka(e[0], -900, 900), angka(e[1], -900, 900), angka(e[2], -4, 4), angka(e[3], 0, 9), angka(e[4], 0, 9), angka(e[5], 0, 999)] : [null]); if (!h.flat().includes(null)) this.sebar({ j: 'h', id: a.id, h }, ws);
+      if (!Array.isArray(d.h) || d.h.length > 12) return; const h = d.h.map(e => Array.isArray(e) && e.length === 6 ? [angka(e[0], -900, 900), angka(e[1], -900, 900), angka(e[2], -4, 4), angka(e[3], 0, 9), angka(e[4], 0, 9), angka(e[5], 0, 999)] : [null]); if (h.flat().includes(null)) return;
+      const w = Array.isArray(d.w) && d.w.length <= 24 ? d.w.map(e => Array.isArray(e) && e.length === 5 ? [angka(e[0], -900, 900), angka(e[1], -900, 900), angka(e[2], -4, 4), angka(e[3], 0, 9), e[4] ? 1 : 0] : [null]) : [null]; // hewan lain yang berkeliaran: x, z, arah, laju, sedang mengejar
+      this.sebar(w.flat().includes(null) ? { j: 'h', id: a.id, h } : { j: 'h', id: a.id, h, w }, ws);
+    }
+    else if (d.j === 'sr') { // hantu, macan, dan hewan yang mengganggu; artinya ada di seram.js. ke: hanya untuk satu orang
+      if (typeof d.a !== 'string' || !/^[hpkbgucmnwd]$/.test(d.a) || !this.boleh(ws, 1)) return; const p = [angka(d.x ?? 0, -900, 900), angka(d.z ?? 0, -900, 900), angka(d.r ?? 0, -4, 4), angka(d.q ?? 0, 0, 99)]; if (p.includes(null)) return;
+      const k = { j: 'sr', id: a.id, a: d.a, x: p[0], z: p[1], r: p[2], q: p[3] | 0 }; if (d.ke) { const w = this.semua().find(w => w !== ws && w.deserializeAttachment().id === d.ke); if (w) this.kirim(w, { ...k, ke: d.ke }); } else if (d.a !== 'c' && d.a !== 'd') this.sebar(k, ws);
     }
     else if (d.j === 'hk') { const i = angka(d.i, 0, 11), c = angka(d.c, 0, 999); if (i !== null && c !== null && this.boleh(ws, 1)) this.sebar({ j: 'hk', id: a.id, i: i | 0, c: c | 0 }, ws); } // kena panah
     else if (d.j === 'hs') { const b = [[-900, 900], [-2e3, 9e3], [-900, 900], [-60, 60], [-60, 60], [-60, 60]], p = Array.isArray(d.p) && d.p.length === 6 ? d.p.map((v, i) => angka(v, ...b[i])) : [null]; if (!p.includes(null) && this.boleh(ws, 1)) this.sebar({ j: 'hs', id: a.id, p }, ws); } // panah melesat
