@@ -100,8 +100,8 @@ export class Tim extends DurableObject {
     }
     if (!a.id) return; (this.kabar ??= new Map()).set(ws, Date.now()); this.sapu();
     const pemimpin = this.semua()[0] === ws; if (!this.lap || Date.now() - this.lap.t > 6e5) this.lapor();
-    if (d.j === 'p') { // tempat: x, z, tinggi dari tanah, arah, kecepatan, sikap, jam pengirim
-      if (!Array.isArray(d.p) || d.p.length < 6 || d.p.length > 7) return; const b = [[-900, 900], [-900, 900], [0, 12], [-7, 7], [0, 9], [0, 255], [0, 1e10]], p = d.p.map((v, i) => angka(v, ...b[i])); if (p.includes(null)) return; this.sebar({ j: 'p', id: a.id, p }, ws);
+    if (d.j === 'p') { // tempat: x, z, tinggi dari tanah, arah, kecepatan, sikap, jam pengirim, lalu arah pandang (samping, atas-bawah)
+      if (!Array.isArray(d.p) || d.p.length < 6 || d.p.length > 9) return; const b = [[-900, 900], [-900, 900], [0, 12], [-7, 7], [0, 9], [0, 255], [0, 1e10], [-4, 4], [-2, 2]], p = d.p.map((v, i) => angka(v, ...b[i])); if (p.includes(null)) return; this.sebar({ j: 'p', id: a.id, p }, ws);
     } else if (d.j === 'o') { const o = teks(d.o, 120); if (o && this.boleh(ws, 5)) this.sebar({ j: 'o', id: a.id, n: a.n, o }); }
     else if (d.j === 's') { if (SALAM.includes(d.s) && this.boleh(ws, 4)) this.sebar({ j: 's', id: a.id, s: d.s }); }
     else if (d.j === 'k') { const x = angka(d.x, -900, 900), z = angka(d.z, -900, 900); if (x !== null && z !== null && TANDA.includes(d.t) && this.boleh(ws, 6)) this.sebar({ j: 'k', id: a.id, t: d.t, x, z }); } // tanda lokasi

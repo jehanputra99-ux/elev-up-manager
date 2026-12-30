@@ -1,6 +1,9 @@
 {
-  "v": 12,
+  "v": 13,
   "riwayat": [
+    { "v": 13, "tgl": "30 Desember 2026", "isi": [
+      "Senter teman sekarang benar-benar menerangi jalan, pohon, dan orang di layarmu juga, mengikuti arah yang ia lihat."
+    ] },
     { "v": 12, "tgl": "30 Desember 2026", "isi": [
       "Masuk room lebih tahan sinyal jelek: kalau gagal, game mencoba lagi sendiri sampai lima kali.",
       "Kalau tetap tidak bisa masuk, sekarang tertulis penyebabnya.",

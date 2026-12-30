@@ -21,7 +21,7 @@ function perlin(seed){ const R=rng(seed),p=new Uint8Array(512),q=[...Array(256).
 export const KAIT={salin:null};
 // kilat petir: terangnya, lalu arah mendatar, bentuk, dan jaraknya (diisi badai.js)
 export const KILAT={uKl:{value:0},uKd:{value:new THREE.Vector4(1,0,0,1000)}};
-export const U={uSnP:{value:new THREE.Vector3()},uSnA:{value:new THREE.Vector3(0,0,1)},uSnK:{value:0},uLp:{value:[new THREE.Vector4(),new THREE.Vector4()]},uBi:{value:0},tBg:{value:null},tBz:{value:null},uNf:{value:new THREE.Vector2(.1,1000)},uT:{value:0},uTbs:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uZen:{value:new THREE.Color()},uFog:{value:.0003},uFogH:{value:60},uKabD:{value:.004},uKabC:{value:new THREE.Color()},uTan:{value:null},uCov:{value:.4},uNight:{value:0},uDet:{value:null},uDn:{value:null},uWind:{value:.5},uPl:{value:new THREE.Vector3()},uLaut:{value:.6},uBasah:{value:0},uByg:{value:null},uMoon:{value:new THREE.Vector3(0,1,0)}};
+export const U={uTsP:{value:[0,1,2].map(()=>new THREE.Vector4())},uTsA:{value:[0,1,2].map(()=>new THREE.Vector3(0,0,1))},uSnP:{value:new THREE.Vector3()},uSnA:{value:new THREE.Vector3(0,0,1)},uSnK:{value:0},uLp:{value:[new THREE.Vector4(),new THREE.Vector4()]},uBi:{value:0},tBg:{value:null},tBz:{value:null},uNf:{value:new THREE.Vector2(.1,1000)},uT:{value:0},uTbs:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uZen:{value:new THREE.Color()},uFog:{value:.0003},uFogH:{value:60},uKabD:{value:.004},uKabC:{value:new THREE.Color()},uTan:{value:null},uCov:{value:.4},uNight:{value:0},uDet:{value:null},uDn:{value:null},uWind:{value:.5},uPl:{value:new THREE.Vector3()},uLaut:{value:.6},uBasah:{value:0},uByg:{value:null},uMoon:{value:new THREE.Vector3(0,1,0)}};
 export const UMUM=`uniform float uTbs,uBasah,uKabD,uT,uFog,uFogH,uCov,uNight,uWind,uLaut;uniform vec3 uKabC,uSun,uSunC,uHor,uZen,uPl,uMoon;uniform sampler2D uDet,uDn,uByg,uTan;
 `;
 export const KABUT=`
@@ -30,13 +30,21 @@ vec3 langit(vec3 d){ float h=max(d.y,0.); vec3 c=mix(uHor,uZen,1.-exp(-h*3.6)); 
 vec3 kabut(vec3 c,vec3 w){ vec3 v=w-cameraPosition; float d=length(v); vec3 r=v/max(d,.001); float y=mix(w.y,cameraPosition.y,.4); float f=1.-exp(-d*uFog*(.22+exp(-max(0.,y-uFogH)*.011))); float g=d*uKabD; g=(1.-exp(-g*g))*exp(-max(0.,w.y-cameraPosition.y-6.)*.045/(1.+max(0.,d-400.)*.003)); c=mix(c,langit(normalize(vec3(r.x,max(r.y,0.)*.35+.015,r.z))),clamp(f,0.,1.)); return mix(c,uKabC,g); }
 `;
 // Cahaya senter dan api untuk bahan yang tidak memakai lampu bawaan: air, hujan, riak, daun gugur. Angkanya mengikuti lampu di main.js
-export const SOROT=`uniform vec3 uSnP,uSnA;uniform float uSnK;uniform vec4 uLp[2];
-vec3 snK(vec3 p,out vec3 w){ w=uSnP-p; float l=max(length(w),.01); w/=l; float j=l/48.; j=clamp(1.-j*j*j*j,0.,1.); return vec3(1.,.87,.63)*uSnK*46.7*smoothstep(.868,.973,dot(-w,uSnA))*pow(max(l,3.),-1.5)*j*j; }
+// senter teman (tiga yang terdekat): xyz tempat dan w kuatnya, lalu arahnya. Rumus terangnya sama dengan senter sendiri
+const SENTER=`
+#ifndef SENTER_TEMAN
+#define SENTER_TEMAN
+uniform vec4 uTsP[3]; uniform vec3 uTsA[3];
+vec3 snT(vec3 P,vec3 A,float K,vec3 p,out vec3 w){ w=P-p; float l=max(length(w),.01); w/=l; float j=l/48.; j=clamp(1.-j*j*j*j,0.,1.); return vec3(1.,.87,.63)*K*46.7*smoothstep(.868,.973,dot(-w,A))*pow(max(l,3.),-1.5)*j*j; }
+#endif
+`;
+export const SOROT=SENTER+`uniform vec3 uSnP,uSnA;uniform float uSnK;uniform vec4 uLp[2];
+vec3 snK(vec3 p,out vec3 w){ return snT(uSnP,uSnA,uSnK,p,w); }
 vec3 lpK(vec4 q,vec3 p,out vec3 w){ w=q.xyz-p; float l=max(length(w),.01); w/=l; float j=l/20.; j=clamp(1.-j*j*j*j,0.,1.); return vec3(1.,.255,.042)*14.*q.w*pow(max(l,1.),-1.7)*j*j; }
 // terang yang jatuh di titik p; b: seberapa arah permukaan n ikut dihitung
-vec3 sorot(vec3 p,vec3 n,float b){ vec3 w,E=vec3(0.); if(uSnK>.004){vec3 c=snK(p,w);E+=c*mix(1.,max(dot(n,w),0.),b);} for(int i=0;i<2;i++)if(uLp[i].w>.004){vec3 c=lpK(uLp[i],p,w);E+=c*mix(1.,max(dot(n,w),0.),b);} return E; }
+vec3 sorot(vec3 p,vec3 n,float b){ vec3 w,E=vec3(0.); if(uSnK>.004){vec3 c=snK(p,w);E+=c*mix(1.,max(dot(n,w),0.),b);} for(int i=0;i<2;i++)if(uLp[i].w>.004){vec3 c=lpK(uLp[i],p,w);E+=c*mix(1.,max(dot(n,w),0.),b);} for(int i=0;i<3;i++)if(uTsP[i].w>.004){vec3 c=snT(uTsP[i].xyz,uTsA[i],uTsP[i].w,p,w);E+=c*mix(1.,max(dot(n,w),0.),b);} return E; }
 // kilau di riak air; k: batas mulai mengilap
-vec3 kilau(vec3 p,vec3 n,vec3 v,float k){ vec3 w,E=vec3(0.),h=reflect(v,n); if(uSnK>.004){vec3 c=snK(p,w);E+=c*smoothstep(k,k+.10,dot(h,w));} for(int i=0;i<2;i++)if(uLp[i].w>.004){vec3 c=lpK(uLp[i],p,w);E+=c*smoothstep(k,k+.10,dot(h,w));} return E; }
+vec3 kilau(vec3 p,vec3 n,vec3 v,float k){ vec3 w,E=vec3(0.),h=reflect(v,n); if(uSnK>.004){vec3 c=snK(p,w);E+=c*smoothstep(k,k+.10,dot(h,w));} for(int i=0;i<2;i++)if(uLp[i].w>.004){vec3 c=lpK(uLp[i],p,w);E+=c*smoothstep(k,k+.10,dot(h,w));} for(int i=0;i<3;i++)if(uTsP[i].w>.004){vec3 c=snT(uTsP[i].xyz,uTsA[i],uTsP[i].w,p,w);E+=c*smoothstep(k,k+.10,dot(h,w));} return E; }
 `;
 // Gradasi cel-shading 4 tingkat: gelap, teduh, setengah, terang. Tingkat teduh sengaja lebih hangat.
 const GRADASI=(()=>{ const tk=[[0,0,0],[104,82,74],[176,158,142],[246,240,228]],d=new Uint8Array(64); for(let i=0;i<16;i++)d.set([...tk[i<8?0:i<9?1:i<12?2:3],255],i*4); const t=new THREE.DataTexture(d,16,1,THREE.RGBAFormat); t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t; })();
@@ -44,7 +52,11 @@ const GRADASI_WARNA=THREE.ShaderChunk.gradientmap_pars_fragment.replace('return 
 // tepat di depan senter cahayanya tidak lagi memutih
 const LAMPU=THREE.ShaderChunk.lights_pars_begin.replace('getDistanceAttenuation( lightDistance, spotLight.distance','getDistanceAttenuation( max( lightDistance, 3. ), spotLight.distance');
 // bayangan gunung & awan ikut meredupkan matahari di semua bahan
-const CAHAYA=THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n gLm=0.; directLight.color*=sinar(vWp);').replace('getPointLightInfo( pointLight, geometryPosition, directLight );','getPointLightInfo( pointLight, geometryPosition, directLight ); gLm=1.;').replace('getSpotLightInfo( spotLight, geometryPosition, directLight );','getSpotLightInfo( spotLight, geometryPosition, directLight ); gLm=1.;');
+const CAHAYA=THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n gLm=0.; directLight.color*=sinar(vWp);').replace('getPointLightInfo( pointLight, geometryPosition, directLight );','getPointLightInfo( pointLight, geometryPosition, directLight ); gLm=1.;').replace('getSpotLightInfo( spotLight, geometryPosition, directLight );','getSpotLightInfo( spotLight, geometryPosition, directLight ); gLm=1.;')+`
+#ifdef RE_Direct
+for(int q=0;q<3;q++)if(uTsP[q].w>.004){ vec3 wT; directLight.color=snT(uTsP[q].xyz,uTsA[q],uTsP[q].w,vWp,wT); if(directLight.color.r>.0005){ gLm=1.; directLight.visible=true; directLight.direction=normalize(mat3(viewMatrix)*wT); RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); } }
+#endif
+`;
 const unik={v:0};
 // Semua permukaan memakai MeshToonMaterial. `ubah` boleh menyisipkan shader; penanda /*warna*/ ada tepat sebelum normal dihitung.
 // `tinta` memberi tahu tahap akhir seberapa tegas garis tinta boleh digambar di benda itu.
@@ -52,7 +64,7 @@ const unik={v:0};
 export function jagaTinta(m){ const t=m.blending===THREE.AdditiveBlending; m.blending=THREE.CustomBlending;m.blendSrc=THREE.SrcAlphaFactor;m.blendDst=t?THREE.OneFactor:THREE.OneMinusSrcAlphaFactor;m.blendSrcAlpha=THREE.ZeroFactor;m.blendDstAlpha=t?THREE.OneFactor:THREE.OneMinusSrcAlphaFactor; return m; }
 export function toon(opsi,ubah,uni={},tinta=1){ const m=new THREE.MeshToonMaterial({gradientMap:GRADASI,fog:false,...opsi}),kunci='k'+(unik.v++); m.customProgramCacheKey=()=>kunci; m.onBeforeCompile=s=>{ Object.assign(s.uniforms,U,uni);
   s.vertexShader=UMUM+'varying vec3 vWp;\n'+s.vertexShader.replace('#include <fog_vertex>','vWp=cameraPosition+transpose(mat3(viewMatrix))*mvPosition.xyz;');
-  s.fragmentShader=UMUM+'varying vec3 vWp;\n'+KABUT+s.fragmentShader.replace('#include <gradientmap_pars_fragment>',GRADASI_WARNA).replace('#include <lights_pars_begin>',LAMPU).replace('#include <lights_fragment_begin>',CAHAYA).replace('#include <normal_fragment_begin>','/*warna*/\n#include <normal_fragment_begin>').replace('#include <tonemapping_fragment>',`gl_FragColor=vec4(kabut(gl_FragColor.rgb,vWp),${tinta.toFixed(2)});\n#include <tonemapping_fragment>`);
+  s.fragmentShader=UMUM+SENTER+'varying vec3 vWp;\n'+KABUT+s.fragmentShader.replace('#include <gradientmap_pars_fragment>',GRADASI_WARNA).replace('#include <lights_pars_begin>',LAMPU).replace('#include <lights_fragment_begin>',CAHAYA).replace('#include <normal_fragment_begin>','/*warna*/\n#include <normal_fragment_begin>').replace('#include <tonemapping_fragment>',`gl_FragColor=vec4(kabut(gl_FragColor.rgb,vWp),${tinta.toFixed(2)});\n#include <tonemapping_fragment>`);
   ubah&&ubah(s); }; return m; }
 // serat kain, kulit kayu, dan urat daun halus pada semua benda berwarna
 const serat=(skala,ubah)=>s=>{ s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 vOp;void main() { vOp=position;'); s.fragmentShader=s.fragmentShader.replace('void main() {','varying vec3 vOp;void main() {').replace('/*warna*/',`diffuseColor.rgb*=(.9+.16*smoothstep(.46,.5,texture2D(uDet,vOp.xy*${skala}+vOp.z*${skala}*.7).r))*(1.-uBasah*.12);\n/*warna*/`); ubah&&ubah(s); };
