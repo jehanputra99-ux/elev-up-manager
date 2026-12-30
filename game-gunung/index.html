@@ -9,24 +9,34 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;800&family=Nunito:wght@600;700&display=swap">
+<meta name="theme-color" content="#2a1a12">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="ikon/logo.svg" type="image/svg+xml">
+<link rel="icon" href="ikon/ikon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="ikon/ikon-180.png">
+<meta name="apple-mobile-web-app-title" content="Puncak">
 <link rel="stylesheet" href="gaya.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
-<body class="menu" data-layar="judul">
+<body class="menu buka memuat" data-layar="judul">
 <canvas id="layar" aria-label="Pemandangan gunung"></canvas>
 <div id="kilat"></div><div id="gelap" aria-hidden="true"></div><div id="seram" aria-hidden="true" hidden></div><div id="cakar" aria-hidden="true"></div><div id="luka"></div>
 
 <section id="awal">
-  <header id="kepala"><h1>Puncak Bersama Jehan</h1></header>
+  <header id="kepala"><h1><span class="lg"><b>Puncak</b><i>Bersama Jehan</i></span></h1></header>
   <button id="mundur" class="kayu" hidden>Kembali</button>
   <div id="sudut"></div>
+  <div id="diri" hidden></div>
+  <span id="edisi"></span>
   <nav id="utama" aria-label="Menu utama"></nav>
   <div id="kartu" hidden></div>
   <div id="info" hidden></div>
   <nav id="pilih" aria-label="Pilih gunung" hidden></nav>
 </section>
 
-<div id="muat"><b id="muatT">Menyiapkan alat</b><i><u id="muatB"></u></i><p id="muatG"></p></div>
+<button id="judul" aria-label="Mulai bermain"><span class="lg"><b>Puncak</b><i>Bersama Jehan</i></span><em id="ajak"></em></button>
+<div id="tirai" aria-hidden="true"></div>
+<div id="muat"><img src="ikon/logo.svg" width="112" height="112" alt=""><span class="lg" aria-hidden="true"><b>Puncak</b><i>Bersama Jehan</i></span><b id="muatT">Menyiapkan alat</b><i><u id="muatB"></u></i><p id="muatG"></p></div>
 
 <div id="hud">
   <div id="nama"></div><div id="arah"></div>
