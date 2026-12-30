@@ -1,6 +1,7 @@
 :root{color-scheme:dark;--tua:#2a1a12;--hijau:#7a4526;--kertas:#f7ecd0;--merah:#c9500f}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html.pas{height:var(--tl)}html.pas body{position:fixed;top:0;left:0;width:100%;height:var(--tl);transform:translateZ(0)}
 body{margin:0;overflow:hidden;background:var(--tua);color:var(--kertas);font:600 16px/1.5 Nunito,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
 h1,h2,h3,b,button{font-family:Grandstander,"Trebuchet MS",sans-serif}
@@ -183,3 +184,30 @@ img.foto{display:block;width:auto;max-width:100%;max-height:58vh;margin:0 auto 1
 
 /* tanda kursor sedang bebas (laptop) */
 #kursor{position:absolute;left:50%;top:88px;transform:translateX(-50%);min-height:44px;padding:2px 16px 0;font-size:16px;white-space:nowrap}#kursor[hidden],.sentuh #kursor{display:none}@media(max-width:700px){#kursor{top:210px}}
+/* jendela: jangan masuk ke bawah lubang kamera atau garis bawah HP */
+#tutupi{padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.lis progress,.beban progress{-webkit-appearance:none;appearance:none;border:0;border-radius:6px;overflow:hidden;background:#d9cba4}.lis progress::-webkit-progress-bar,.beban progress::-webkit-progress-bar{background:#d9cba4}.lis progress::-webkit-progress-value{background:var(--hijau);border-radius:6px}.beban progress::-webkit-progress-value{background:var(--merah);border-radius:6px}
+.petaku>div>.tbl{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;justify-content:center}
+/* jendela di HP mendatar: huruf dan jarak lebih rapat, daftar jadi dua kolom */
+@media(max-height:480px) and (orientation:landscape){
+#tutupi{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}#panel{width:min(720px,100%);border-width:4px}
+#panel>header{border-bottom-width:3px;align-items:stretch}#tab>b{padding:6px 14px 4px!important;font-size:18px!important}#tab button{font-size:16px;min-height:40px;padding:3px 13px 0;border-bottom-width:3px}#tutup{font-size:16px;min-height:40px;padding:3px 14px 0}
+#isi{padding:12px 14px;min-height:0;font-size:14px;line-height:1.4}#isi p{margin-bottom:8px;line-height:1.45}#isi h3{font-size:17px}#isi>.tbl{margin-bottom:12px;gap:6px}
+#isi .tmb{min-height:38px;font-size:14.500px;padding:2px 12px 0}#isi input:not([type=range]):not([type=checkbox]){min-height:40px;font-size:16px;padding:4px 12px}
+.lis{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;margin-bottom:12px}.lis>p{grid-column:1/-1}.lis>div{grid-template-columns:28px minmax(0,1fr) auto;gap:9px;padding:7px 0;line-height:1.25}.lis svg{width:28px;height:28px}.lis b{font-size:15px}.lis small{font-size:12.500px}
+.petak{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}.petak button{font-size:12.500px;padding:7px 3px 5px;border-width:2px;min-height:68px}.petak svg{width:28px;height:28px}.dua{grid-template-columns:minmax(0,1fr) 190px;gap:14px}.rinci{position:sticky;top:0}.rinci svg{width:36px;height:36px}
+.jml button{width:38px;font-size:20px}#isi .jml button{padding:0}#isi .jml.pas button{padding:0 9px}.lis .jml b{min-width:22px}
+.beban{bottom:-12px;margin:0 -14px -12px;padding:7px 14px;border-top-width:2px}.beban b{font-size:15px}.beban progress{height:8px}.beban .utama{font-size:17px;min-height:44px;padding:0 28px 0 16px}
+.petaku{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}#isi .petaku canvas{width:auto;height:min(520px,calc(var(--tl,100vh) - 104px));aspect-ratio:1;margin:0}.petaku>div>.tbl{justify-content:flex-start;margin:8px 0;gap:6px}
+#catatan{height:62px;margin-bottom:8px;padding:5px 10px}}
+@media(max-height:480px) and (max-width:620px) and (orientation:landscape){.lis{grid-template-columns:minmax(0,1fr)}.dua{grid-template-columns:minmax(0,1fr) 150px}}
+/* HP tegak */
+@media(max-width:700px) and (orientation:portrait){#tutupi{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}#isi{padding:14px;min-height:0}.lis>div{gap:9px}}
+/* ajakan memasang game */
+#pasang{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:auto;background:#24140cc4;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}#pasang[hidden],#pasang [hidden]{display:none}
+#pasang>section{width:min(520px,100%);display:grid;grid-template-columns:76px minmax(0,1fr);gap:16px;padding:18px;background:var(--kertas);color:#3b1d10;border:5px solid #3b1d10;border-radius:22px 17px 24px 16px/17px 24px 16px 22px;box-shadow:inset 0 0 0 3px #c98148,0 8px 0 #0000004d}#pasang img{border-radius:20px;border:3px solid #3b1d10}
+#pasang h2{margin:0 0 4px;font-size:23px;line-height:1.1}#pasang p{margin:0 0 10px;font-size:15px;line-height:1.4}#pasang ol{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:7px}#pasang li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;font-size:15px;line-height:1.3}#pasang li b{font-family:inherit}#pasang li svg{width:36px;height:36px;padding:6px;background:#fffaf0;border:2px solid #a97b4c;border-radius:10px}#pasangC{font-weight:700;color:#8a3a10}#pasang .tbl{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:480px){#pasang>section{grid-template-columns:minmax(0,1fr);padding:16px}#pasang img{width:60px;height:60px;border-radius:16px}}
+/* menu depan di HP mendatar: isinya di luar lubang kamera, kartu di sebelah tombol Kembali */
+@media(max-height:480px) and (orientation:landscape){#awal{padding:max(12px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}[data-layar=diri] #awal,[data-layar=tim] #awal{padding-left:calc(max(16px,env(safe-area-inset-left)) + 126px)}}
+@media(max-height:480px) and (orientation:landscape){#isi>form{position:sticky;bottom:-12px;margin:0 -14px -12px;padding:7px 14px;background:var(--kertas);border-top:2px solid #cfb98a}[data-layar=diri] #kartu{width:min(424px,100%);gap:5px}#kartu h2{font-size:21px;line-height:1.15}.tokoh{grid-template-columns:repeat(4,minmax(0,1fr))}.tokoh button{font-size:14px;padding-left:7px;padding-right:4px}}
