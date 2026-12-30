@@ -14,6 +14,7 @@ Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (Mes
 - `tembus.js` cahaya yang tembus daun dan kulit (subsurface scattering), hanya mutu HD dan Ultra
 - `genggam.js` letak lengan dan jari saat memegang busur, senter, botol, dan makanan
 - Bayangan celah sempit: lintasan `mCl` di `efek.js`, resolusinya diatur `celah` di `MUTU` (`main.js`)
+- `aus.js` pinggiran aus, gores, noda di bangunan, dan lumpur di sepatu; debu halus ada di `mote` (`partikel.js`)
 - `uap.js` uap bervolume; letaknya diatur di `uapWarung`, `uapGunung`, `uapMasak`, `uapPegang` (`main.js`)
 - `kilap.js` kilau cahaya di logam, kaca, batu, dan benda basah; pembiasan air ada di `air()` (`dunia.js`) dan `salin()` (`efek.js`)
 - `buru.js` berburu: hewan buruan bersama, busur, anak panah. Pemain yang paling lama di gunung menggerakkan hewannya, yang lain mengikuti

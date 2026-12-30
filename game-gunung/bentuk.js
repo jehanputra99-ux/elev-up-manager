@@ -1,4 +1,5 @@
 // Bentuk 3D: pohon, tumbuhan, batu, bangunan, pendaki, hewan. Semuanya dibuat dari kode, tanpa file gambar.
+import { pinggir } from './aus.js';
 import { tandaiKilap } from './kilap.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -79,8 +80,8 @@ export function buatPohon(T){
   return out;
 }
 /* ---------- benda berwarna (warna di tiap titik) ---------- */
-export class Rakit{ constructor(){this.g=[];}
-  t(geo,warna,x=0,y=0,z=0,sx=1,sy=sx,sz=sx,rx=0,ry=0,rz=0,gelap=0){ geo=geo.index?geo.toNonIndexed():geo.clone(); geo.applyMatrix4(new THREE.Matrix4().compose(V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),V(sx,sy,sz))); for(const k of Object.keys(geo.attributes))if(!['position','normal'].includes(k))geo.deleteAttribute(k);
+export class Rakit{ constructor(aus=false){this.g=[];this.aus=aus;}
+  t(geo,warna,x=0,y=0,z=0,sx=1,sy=sx,sz=sx,rx=0,ry=0,rz=0,gelap=0){ const sisi=this.aus&&pinggir(geo,sx,sy,sz),ix=geo.index; geo=geo.index?geo.toNonIndexed():geo.clone(); if(sisi){const u=ix?new Float32Array(ix.count*4):sisi;if(ix)for(let i=0;i<ix.count;i++)for(let c=0;c<4;c++)u[i*4+c]=sisi[ix.getX(i)*4+c];geo.setAttribute('au',new THREE.BufferAttribute(u,4));} geo.applyMatrix4(new THREE.Matrix4().compose(V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),V(sx,sy,sz))); for(const k of Object.keys(geo.attributes))if(!['position','normal','au'].includes(k))geo.deleteAttribute(k);
     const c=C(warna),n=geo.attributes.position.count,a=new Float32Array(n*3); geo.computeBoundingBox(); const b=geo.boundingBox; for(let i=0;i<n;i++){const q=gelap?1-gelap*(1-(geo.attributes.position.getY(i)-b.min.y)/(b.max.y-b.min.y+1e-5)):1;a[i*3]=c.r*q;a[i*3+1]=c.g*q;a[i*3+2]=c.b*q;} geo.setAttribute('color',new THREE.BufferAttribute(a,3)); this.g.push(geo); return this; }
   jadi(){ return mergeGeometries(this.g); } }
 const BOLA=new THREE.SphereGeometry(1,14,10), KOTAK=new THREE.BoxGeometry(1,1,1), TAB=(a,b,h,s=10)=>new THREE.CylinderGeometry(a,b,h,s), KAP=(r,h)=>new THREE.CapsuleGeometry(r,h,6,12);
@@ -116,7 +117,7 @@ export function papan(teks,sub){ const c=document.createElement('canvas');c.widt
 // benda mengilap di bangunan: seng, kaca, plastik, logam
 const KILAU={'#8f938f':.75,'#7b7f7c':.75,'#929994':.75,'#7f8682':.75,'#878c87':.75,'#80472f':.35,'#8c4a30':.35,'#b9bec0':1,'#8f9597':1,'#cfd3d2':.9,'#6fb3d6':.9,'#2f7f9a':.9,'#7fb8d8':.9,'#3f8a4a':.45,'#d8342a':.45,'#2f6fc0':.45,'#e0a326':.35,'#f0d9a0':.6,'#e8b56a':.6,'#f3e6cf':.6,'#3f8ab0':.4,'#dfe3e2':.7};
 export function buatBangunan(jenis){
-  const k=new Rakit(), kayu=['#6e5237','#7c5e41','#5f462f'];
+  const k=new Rakit(true), kayu=['#6e5237','#7c5e41','#5f462f'];
   if(jenis==='pondok'){ for(const x of[-2.6,2.6])for(const z of[-1.9,1.9])k.t(TAB(.09,.1,3,8),kayu[2],x,1.4,z); k.t(KOTAK,'#8a6c4b',0,.32,0,5.4,.12,4); for(let i=0;i<20;i++)k.t(KOTAK,kayu[i%3],-2.57+i*.27,1.42,-1.95,.25,2.1,.05); for(const s of[-1,1])for(let i=0;i<14;i++)k.t(KOTAK,kayu[(i+1)%3],s*2.65,1.42,-1.75+i*.27,.05,2.1,.25); for(let i=0;i<20;i++)k.t(KOTAK,kayu[(i+2)%3],-2.57+i*.27,.8,1.95,.25,.85,.05); k.t(KOTAK,'#94744f',0,1.26,2.05,5.5,.08,.55);
     for(const s of[-1,1])for(let i=0;i<30;i++)k.t(TAB(.11,.11,2.9,7),i%7===2?'#80472f':i%3?'#8f938f':'#7b7f7c',-3.1+i*.213,3.4,s*1.27,1,1,.45,-s*1.12,0,0);
     // bubungan, balok atap, segitiga papan di kedua sisi, dan pondasi yang turun sampai tanah miring

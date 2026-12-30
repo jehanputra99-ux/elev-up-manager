@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { uTimbul, GLSL as GTIMBUL, VERTEKS as VTIMBUL, kisi as kisiTimbul, geserKisi, tonjol } from './timbul.js';
 import { tembus } from './tembus.js';
+import { aus, lumpur } from './aus.js';
 import { kilap } from './kilap.js';
 import { rng, teksturDaun, teksturTanah, buatPohon, batuGeo, buatLiar } from './bentuk.js';
 import { LIAR } from './data.js';
@@ -38,9 +39,9 @@ export function toon(opsi,ubah,uni={},tinta=1){ const m=new THREE.MeshToonMateri
   s.fragmentShader=UMUM+'varying vec3 vWp;\n'+KABUT+s.fragmentShader.replace('#include <gradientmap_pars_fragment>',GRADASI_WARNA).replace('#include <lights_fragment_begin>',CAHAYA).replace('#include <normal_fragment_begin>','/*warna*/\n#include <normal_fragment_begin>').replace('#include <tonemapping_fragment>',`gl_FragColor=vec4(kabut(gl_FragColor.rgb,vWp),${tinta.toFixed(2)});\n#include <tonemapping_fragment>`);
   ubah&&ubah(s); }; return m; }
 // serat kain, kulit kayu, dan urat daun halus pada semua benda berwarna
-const serat=(skala,ubah)=>s=>{ s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 vOp;void main() { vOp=position;'); s.fragmentShader=s.fragmentShader.replace('void main() {','varying vec3 vOp;void main() {').replace('/*warna*/',`diffuseColor.rgb*=(.9+.16*smoothstep(.46,.5,texture2D(uDet,vOp.xy*${skala}+vOp.z*${skala}*.7).r))*(1.-uBasah*.12);`); ubah&&ubah(s); };
-export const matWarna=toon({vertexColors:true,side:THREE.DoubleSide},serat('.5',s=>kilap(s,'vKl+uBasah*.22','40.',true)));
-export const matOrang=toon({vertexColors:true,side:THREE.DoubleSide},serat('.8',s=>{tembus(s,'kulit');kilap(s,'vKl+uBasah*.25','40.',true);}));
+const serat=(skala,ubah)=>s=>{ s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 vOp;void main() { vOp=position;'); s.fragmentShader=s.fragmentShader.replace('void main() {','varying vec3 vOp;void main() {').replace('/*warna*/',`diffuseColor.rgb*=(.9+.16*smoothstep(.46,.5,texture2D(uDet,vOp.xy*${skala}+vOp.z*${skala}*.7).r))*(1.-uBasah*.12);\n/*warna*/`); ubah&&ubah(s); };
+export const matWarna=toon({vertexColors:true,side:THREE.DoubleSide},serat('.5',s=>{aus(s);kilap(s,'(vKl+uBasah*.22)*gNd','40.',true);}));
+export const matOrang=toon({vertexColors:true,side:THREE.DoubleSide},serat('.8',s=>{lumpur(s);tembus(s,'kulit');kilap(s,'vKl+uBasah*.25','40.',true);}));
 // pita penanda jalur: ikatannya diam, ujungnya melambai
 export const matPita=toon({vertexColors:true,side:THREE.DoubleSide},serat('.5',s=>{ s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   #ifdef USE_INSTANCING

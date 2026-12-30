@@ -8,7 +8,7 @@ function buatGulung(){ if(gulung)return gulung; const n=32,d=new Uint8Array(n**3
   const ambil=({k,v},x,y,z)=>{const X=x*k/n,Y=y*k/n,Z=z*k/n,i=X|0,j=Y|0,l=Z|0,a=h(X-i),b=h(Y-j),c=h(Z-l),g=(p,q,r)=>v[(r%k)*k*k+(q%k)*k+p%k],m=(p,q,t)=>p+(q-p)*t;return m(m(m(g(i,j,l),g(i+1,j,l),a),m(g(i,j+1,l),g(i+1,j+1,l),a),b),m(m(g(i,j,l+1),g(i+1,j,l+1),a),m(g(i,j+1,l+1),g(i+1,j+1,l+1),a),b),c);};
   for(let z=0,o=0;z<n;z++)for(let y=0;y<n;y++)for(let x=0;x<n;x++,o++){let s=0;L.forEach((q,i)=>s+=ambil(q,x,y,z)*B[i]);d[o]=Math.min(255,Math.max(0,((s-.5)*1.7+.5)*255));}
   const t=gulung=new THREE.Data3DTexture(d,n,n,n);t.format=THREE.RedFormat;t.type=THREE.UnsignedByteType;t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.unpackAlignment=1;t.needsUpdate=true;return t; }
-const senter={ uSnP:{value:new THREE.Vector3()},uSnA:{value:new THREE.Vector3(0,0,1)},uSnK:{value:0} };
+export const senter={ uSnP:{value:new THREE.Vector3()},uSnA:{value:new THREE.Vector3(0,0,1)},uSnK:{value:0} };
 const VS='varying vec3 vWp;void main(){vec4 w=modelMatrix*vec4(position,1.);vWp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
 // uP: letak dasar dan tinggi; uB: jari-jari bawah, atas, condong angin, setengah lebar kotak; uS: kepekatan, laju naik, rapat gulungan, benih
 const FS=UMUM+KABUT+`precision highp sampler3D; varying vec3 vWp; uniform sampler3D uGl; uniform sampler2D tBz; uniform vec2 uNf; uniform float uBi,uAda,uSnK; uniform vec4 uP,uB,uS; uniform vec3 uHgt,uSnP,uSnA;
