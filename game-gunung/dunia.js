@@ -1,6 +1,7 @@
 // Dunia: bentuk gunung, jalur, hutan, rumput, langit, air, cuaca.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { uTimbul, GLSL as GTIMBUL, VERTEKS as VTIMBUL, kisi as kisiTimbul, geserKisi, tonjol } from './timbul.js';
 import { rng, teksturDaun, teksturTanah, buatPohon, batuGeo, buatLiar } from './bentuk.js';
 import { LIAR } from './data.js';
 export const UK=1800, N=449, SEL=UK/(N-1);
@@ -71,7 +72,7 @@ function teksturDetail(S){ const k0=512/S,n=perlin(99),R=rng(4),d=new Uint8Array
 
 /* ---------- aset sekali buat ---------- */
 let aset=null;
-function siapkanAset(ren,Q){ if(aset&&aset.tx===Q.tx)return aset; U.uDet.value?.dispose();U.uDn.value?.dispose(); aset?.buang(); U.uTan.value?.dispose(); U.uDet.value=teksturDetail(Q.tx); U.uTan.value=teksturTanah(Q.tx); const T=teksturDaun(Q.tx),pohon=buatPohon(T);
+function siapkanAset(ren,Q){ if(aset&&aset.tx===Q.tx&&aset.tb===!!Q.timbul)return aset; U.uDet.value?.dispose();U.uDn.value?.dispose(); aset?.buang(); U.uTan.value?.dispose(); U.uDet.value=teksturDetail(Q.tx); U.uTan.value=teksturTanah(Q.tx); const T=teksturDaun(Q.tx),pohon=buatPohon(T);
   const alir=(kuat)=>s=>{ s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     #ifdef USE_INSTANCING
     { float f=instanceMatrix[3].x*.31+instanceMatrix[3].z*.23, t=max(position.y,0.)*${kuat}; transformed.x+=sin(uT*1.3+f)*t*uWind+sin(uT*4.1+position.x*2.+f)*.02*uWind; transformed.z+=cos(uT*1.1+f)*t*uWind*.6; }
@@ -104,9 +105,9 @@ function siapkanAset(ren,Q){ if(aset&&aset.tx===Q.tx)return aset; U.uDet.value?.
   ren.setRenderTarget(lama); ren.toneMapping=tm;
   const batuMat=toon({color:'#ffffff'},s=>{ s.vertexShader='varying vec3 vNw;'+s.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>').replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\n vNw=transpose(mat3(viewMatrix))*transformedNormal;');
     s.fragmentShader='varying vec3 vNw;'+s.fragmentShader.replace('#include <map_fragment>',`vec3 bw=pow(abs(normalize(vNw)),vec3(4.));bw/=bw.x+bw.y+bw.z; vec4 t1=texture2D(uDet,vWp.zy*.42)*bw.x+texture2D(uDet,vWp.xz*.42)*bw.y+texture2D(uDet,vWp.xy*.42)*bw.z; vec4 t2=texture2D(uDet,vWp.xz*.09+vWp.y*.07); diffuseColor.rgb*=.62+.2*smoothstep(.47,.5,t2.r)+.16*smoothstep(.56,.59,t1.r*.5+t2.a*.5);`).replace('/*warna*/',`diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.145,.035),smoothstep(.55,.58,normalize(vNw).y*.7+t2.a*.45-.1)*.85); diffuseColor.rgb*=1.-uBasah*.14;`); });
-  const batu=[1,2,5].map(i=>batuGeo(i,3)),batuJ=[1,2,5].map(i=>batuGeo(i,1)),batuT=batu.map(geoTepi),liar=buatLiar();
+  const batu=[1,2,5].map(i=>batuGeo(i,Q.timbul?9:3,!!Q.timbul)),batuJ=[1,2,5].map(i=>batuGeo(i,1)),batuT=batu.map(geoTepi),liar=buatLiar();
   const buang=()=>{ Object.values(T).forEach(t=>t.dispose()); for(const p of Object.values(pohon)){p.geo.dispose();p.geoJauh?.dispose();p.gbr?.dispose();p.jauh?.dispose();[p.mat].flat().forEach(m=>m.dispose());} [...batu,...batuJ,...batuT,...Object.values(liar)].forEach(g=>g.dispose()); batuMat.dispose(); };
-  return aset={tx:Q.tx,T,pohon,batu,batuJ,batuT,batuMat,liar,buang}; }
+  return aset={tx:Q.tx,tb:!!Q.timbul,T,pohon,batu,batuJ,batuT,batuMat,liar,buang}; }
 
 // garis tepi batu memakai matriks yang sama dengan batunya, jadi tidak menambah data
 function beriTepiBatu(m,geo,dunia){ const t=new THREE.InstancedMesh(geo,matTepi,m.instanceMatrix.count);t.instanceMatrix=m.instanceMatrix;t.frustumCulled=false;m.userData.tepi=t;dunia.g.add(t);dunia.buang.push(t);return m; }
@@ -167,8 +168,10 @@ export class Dunia{
     this.sp=sp; const t=new THREE.DataTexture(sp,N,N);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;this.splat=t; this.htex=new THREE.DataTexture(h,N,N,THREE.RedFormat,THREE.FloatType);this.htex.needsUpdate=true;
     const c=document.createElement('canvas');c.width=c.height=2048;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,2048,2048);x.lineCap=x.lineJoin='round';const s=q=>(q/UK+.5)*2048; for(const [w,a] of [[6.4,.3],[5.0,.5],[3.6,.95]]){x.strokeStyle=`rgba(255,255,255,${a})`;x.lineWidth=w*2048/UK;for(const P of this.jalan){x.beginPath();P.forEach((p,i)=>i?x.lineTo(s(p.x),s(p.z)):x.moveTo(s(p.x),s(p.z)));x.stroke();}} for(const p of [...this.pos.map(p=>[p,8]),...this.pos.map(p=>[{x:p.x-Math.cos(p.t)*5.5,z:p.z+Math.sin(p.t)*5.5},4.5]),[this.awal,16],[this.puncak,6]]){const g=x.createRadialGradient(s(p[0].x),s(p[0].z),0,s(p[0].x),s(p[0].z),p[1]*1.140);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,2048,2048);} const pt=new THREE.CanvasTexture(c);pt.flipY=false;pt.anisotropy=4;this.ptex=pt; this.buang.push(t,this.htex,pt); }
   permukaan(){ const M=this.M,c=k=>({value:new THREE.Color(k)}),uni={uSp:{value:this.splat},uPt:{value:this.ptex},g1:c(M.rumput[0]),g2:c(M.rumput[1]),bt:c(M.batu),ps:c(M.pasir)}; this.uni=uni;
-    const mat=this.mt=toon({},s=>{ s.vertexShader='varying vec3 vNw;'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vNw=normal;');
+    const tb=this.Q.timbul; if(tb){ Object.assign(uni,uTimbul(),{uH:{value:this.htex},uNr:{value:null}}); const nt=new Float32Array(N*N*4);for(let i=0;i<N*N;i++){nt[i*4]=this.nrm[i*3];nt[i*4+1]=this.nrm[i*3+1];nt[i*4+2]=this.nrm[i*3+2];} uni.uNr.value=new THREE.DataTexture(nt,N,N,THREE.RGBAFormat,THREE.FloatType);uni.uNr.value.needsUpdate=true;this.buang.push(uni.uNr.value); }
+    const bahan=dekat=>toon({},s=>{ s.vertexShader=dekat?`varying vec3 vNw;uniform sampler2D uSp,uPt,uH,uNr;float hh(ivec2 q){return texelFetch(uH,clamp(q,ivec2(0),ivec2(${N-1})),0).r;}vec3 nn(ivec2 q){return texelFetch(uNr,clamp(q,ivec2(0),ivec2(${N-1})),0).rgb;}\n`+s.vertexShader.replace('#include <begin_vertex>',VTIMBUL(tb[1],tb[0])).replace('varying vec3 vWp;',m=>m+GTIMBUL):'varying vec3 vNw;'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vNw=normal;');
       s.fragmentShader=`varying vec3 vNw;uniform sampler2D uSp,uPt;uniform vec3 g1,g2,bt,ps;vec3 gD,gP;float kKs;`+s.fragmentShader.replace('#include <map_fragment>',`
+        ${tb?`{ vec2 kp=abs(vWp.xz-floor(uPl.xz/${tb[1].toFixed(4)}+.5)*${tb[1].toFixed(4)}); bool dk=max(kp.x,kp.y)<${(Math.round(tb[0]*2/tb[1]/10)*5*tb[1]-.12).toFixed(3)}&&texture2D(uPt,vWp.xz/${UK}.+.5).r>.2; if(dk!=${dekat})discard; }`:''} // di sini kisi timbul yang menggambar
         vec2 p=vWp.xz; vec2 uvS=p/${UK}.*${((N-1)/N).toFixed(6)}+.5; vec4 sp=texture2D(uSp,uvS); float jl=texture2D(uPt,p/${UK}.+.5).r; vec3 nw=normalize(vNw); float jarak=length(vWp-cameraPosition), dekat=1.-smoothstep(25.,110.,jarak);
         vec4 a=texture2D(uDet,p*.31),b=texture2D(uDet,p*.047+.3),e=texture2D(uDet,p*.0053); float aa=clamp(jarak*.0016,.012,.16);
         #define TN(x,t) smoothstep((t)-aa,(t)+aa,x)
@@ -182,7 +185,8 @@ export class Dunia{
         float tp=smoothstep(.10,.34,jl+(s1-.5)*.4)*(1.-smoothstep(.5,.8,jl+(s2-.5)*.4)); // bibir jalur gelap dan basah
         vec3 k=mix(rum,ser,TN(sp.r+(b.r-.5)*.5,.5)); k=mix(k,pas,TN(sp.g+(b.a-.5)*.5,.5));
         float cur=TN(1.-nw.y+.40+sp.g*.05+(b.r-.5)*.16+(r2.a-.5)*.2,.75); k=mix(k,bat,cur);
-        float jm=TN(jl+(s1-.5)*.7+(b.r-.5)*.3,.45); k=mix(k,tan,jm); k=mix(k,vec3(.10,.075,.05),sp.b*.8);
+        float jm=TN(jl+(s1-.5)*.7+(b.r-.5)*.3,.45); k=mix(k,tan,jm); k=mix(k,vec3(.10,.075,.05),sp.b*.8); vec3 gT=vec3(0.);
+        ${tb?`if(jarak<32.){ float md=smoothstep(.3,.72,jl)*kering(p)*(1.-smoothstep(18.,32.,jarak)); if(md>.01){ float ub,wb,u1,w1,ee=max(.011,jarak*.0011); float rm=ramai(p),t0=tonjol(p,rm,ub,wb),tx=tonjol(p+vec2(ee,0.),rm,u1,w1),tz=tonjol(p+vec2(0.,ee),rm,u1,w1); vec2 gr=vec2(tx-t0,tz-t0)/ee; gr*=1.25/max(1.,length(gr)*.8); gT=vec3(gr.x,0.,gr.y)*md; float ab=smoothstep(.12,.3,ub)*md; vec3 wt=mix(vec3(.135,.098,.070),vec3(.245,.205,.160),wb)*mix(.86,1.12,smoothstep(.47,.5,a.r)); k=mix(k,mix(wt,bt*.75,.25),ab*.85); k*=mix(1.,mix(.66,1.08,smoothstep(.008,.045,t0-ub*.02)),md*(1.-ab)); } }`:''}
         k*=mix(.7,1.06,sp.a)*(1.-uBasah*.16)*(1.-tp*(.10+.2*uBasah));
         // hamparan daun kuning gugur: gumpalan warna, lalu helai kecil di dekat kamera
         { float hm=smoothstep(.02,.3,jl+(s1-.5)*.4)*(1.-smoothstep(.62,.95,jl+(s2-.5)*.4)),gu=hm*smoothstep(.50,.60,b.a*.6+s2*.4)*(1.-cur)*(1.-sp.g); k=mix(k,vec3(.235,.150,.042),gu*.42); if(jarak<26.){ vec2 q=p*3.6,ic=floor(q),fr=fract(q)-.5; vec3 h=fract(sin(vec3(dot(ic,vec2(12.9,78.2)),dot(ic,vec2(39.3,11.1)),dot(ic,vec2(73.1,52.2))))*vec3(437.5,284.1,641.3)); fr-=(h.xy-.5)*.55; float an=h.z*6.28,c=cos(an),z=sin(an); fr=mat2(c,z,-z,c)*fr; float dn=length(fr*vec2(1.,2.1)); float ada=step(h.x*h.y*1.9+.08,max(gu,hm*.14)+.02*sp.r); k=mix(k,mix(vec3(.42,.27,.055),vec3(.30,.13,.045),step(.62,h.y))*(.8+.4*h.z),ada*smoothstep(.27,.22,dn)*(1.-smoothstep(16.,26.,jarak))); } }
@@ -191,12 +195,15 @@ export class Dunia{
         vec3 vd=normalize(vWp-cameraPosition),rf=vec3(vd.x,-vd.y,vd.z); vec2 lr=p*.035+rf.xz/(rf.y+.22)*.16+vec2(sin(uT*1.3+p.y*2.6),cos(uT*1.1+p.x*2.9))*.0035; float kn=texture2D(uDet,lr).a*.65+texture2D(uDet,lr*3.1).r*.35; float hut=smoothstep(.05,.45,texture2D(uSp,uvS+rf.xz*.006).r);
         vec3 lg=mix(uHor*.36+uZen*.22,langit(rf)*.4,.5), po=mix(vec3(.085,.115,.06)*(uSunC*.22+uHor*.75),uHor*.42+uZen*.16,.42); kKs=gen; gP=mix(lg,mix(po,po*1.3,step(.53,kn)),smoothstep(.505,.52,kn+(1.-rf.y)*.03)*hut); gP=mix(gP,uHor*.6+uSunC*.05,(1.-smoothstep(gt+.002,gt+.007,gg+(jl-.7)*.05))*.35);
         k=mix(k*mix(1.,.62,smoothstep(gt-.045,gt-.01,gg)*jm),vec3(0.),gen); { float kl=texture2D(uDet,vec2(p.x*.05+rf.x*.2,p.y*.4+rf.z*.2+uT*.01)).r; gP+=(uHor*.28+uSunC*.10)*smoothstep(.635,.66,kl)*(1.-smoothstep(10.,34.,jarak)); }
-        diffuseColor.rgb=k; { vec2 bm=(texture2D(uDn,p*.13).xy-.5)*1.5+(texture2D(uDn,p*.041).xy-.5)*1.3; gD=vec3(bm.x,0.,bm.y)*jm*(1.-gen)*dekat*.75; } // relief mikro tanah`).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gP*kKs;')
-       .replace('#include <normal_fragment_maps>',`normal=normalize((viewMatrix*vec4(normalize(normalize(vNw)-gD),0.)).xyz);`); },uni,0);
+        diffuseColor.rgb=k; { vec2 bm=(texture2D(uDn,p*.13).xy-.5)*1.5+(texture2D(uDn,p*.041).xy-.5)*1.3; gD=vec3(bm.x,0.,bm.y)*jm*(1.-gen)*dekat*.75+gT; } // relief mikro tanah`).replace('varying vec3 vWp;',m=>m+(tb?GTIMBUL:'')).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gP*kKs;')
+       .replace('#include <normal_fragment_maps>',`normal=normalize((viewMatrix*vec4(normalize(normalize(vNw)-gD),0.)).xyz);`); },uni,0); const mat=this.mt=bahan(false); this.tim=null; if(tb){const mt=bahan(true),m=this.tim=kisiTimbul(mt,this.Q);this.g.add(m);this.buang.push(mt,...m.children.map(o=>o.geometry));}
     const h=this.h,B=8,K=(N-1)/B; for(let bj=0;bj<B;bj++)for(let bi=0;bi<B;bi++){ const P=[],No=[],I=[],W=K+1; for(let j=0;j<=K;j++)for(let i=0;i<=K;i++){const gi=bi*K+i,gj=bj*K+j,k=gj*N+gi;P.push(gi*SEL-UK/2,h[k],gj*SEL-UK/2);No.push(this.nrm[k*3],this.nrm[k*3+1],this.nrm[k*3+2]);if(i<K&&j<K){const a=j*W+i;I.push(a,a+W,a+1,a+1,a+W,a+W+1);}}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(No,3));g.setIndex(I);const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.matrixAutoUpdate=false;this.g.add(m);this.buang.push(g); }
     // dataran jauh
     const S=150,P=[],I=[],ax=[];for(let i=0;i<=S;i++){const t=i/S*2-1,u=Math.abs(t);ax.push(Math.sign(t)*(u<.4?u/.4*(UK/2-6):UK/2-6+Math.pow((u-.4)/.6,2.1)*9000));} for(let j=0;j<=S;j++)for(let i=0;i<=S;i++){const x=ax[i],z=ax[j],dl=Math.max(Math.abs(x),Math.abs(z))<UK/2-12;P.push(x,dl?this.tinggi(x,z)-45:this.dasar(x,z)-.6,z);if(i<S&&j<S){const a=j*(S+1)+i;I.push(a,a+S+1,a+1,a+1,a+S+1,a+S+2);}} const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.frustumCulled=false;this.g.add(m);this.buang.push(g); }
+  // tambahan tinggi dari batu dan gundukan jalur; hanya untuk telapak kaki, bukan untuk aturan main
+  geserTimbul(){ if(this.tim)geserKisi(this.tim,this); }
+  tonjol(x,z){ return this.tim?tonjol(this,x,z):0; }
   jd(x,z){ const i=Math.round((x+UK/2)/SEL),j=Math.round((z+UK/2)/SEL);return this.dj[j*N+i]??99; }
   s(x,z,c){ const i=Math.round((x+UK/2)/SEL),j=Math.round((z+UK/2)/SEL);return (this.sp[(j*N+i)*4+c]||0)/255; }
   hutan(){ const M=this.M,R=rng(M.seed+7),A=this.aset,maks=this.Q.pohon,L=this.ph={}; for(const k in A.pohon)L[k]=[]; this.kis=new Map(); const nv=new THREE.Vector3(); let jml=0;
