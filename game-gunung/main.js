@@ -28,8 +28,8 @@ const mg=()=>S.m[S.gunung]??={pos:[],ambil:{},bgn:[],puncak:0}; const waktu=()=>
 const MUTU={
   rendah:{nama:'Ringan',pohon:5000,semak:900,dekat:90,jarak:42,rumput:9000,jangkau:20,bayang:1024,hujan:500,px:1,tx:512,partikel:.4,hd:1,msaa:0,ao:0,bloom:2,sinar:0,pantul:0},
   sedang:{nama:'Sedang',pohon:9000,semak:1800,dekat:150,jarak:54,rumput:22000,jangkau:27,bayang:1536,hujan:900,px:1.25,tx:512,partikel:.7,hd:1,msaa:2,ao:6,bloom:4,sinar:1,pantul:0},
-  tinggi:{nama:'HD',pohon:14000,semak:3200,dekat:300,jarak:78,rumput:52000,jangkau:36,bayang:3072,hujan:1500,timbul:[9,.08],tembus:1,px:1.5,tx:1024,partikel:1,hd:1,msaa:4,ao:10,bloom:5,sinar:1,pantul:.4},
-  ultra:{nama:'Ultra',pohon:18000,semak:4500,dekat:460,jarak:105,rumput:95000,jangkau:46,bayang:4096,hujan:2200,timbul:[12,.07],tembus:1,px:2,tx:1024,partikel:1.5,hd:1,msaa:4,ao:16,bloom:6,sinar:1,pantul:.6} };
+  tinggi:{nama:'HD',pohon:14000,semak:3200,dekat:300,jarak:78,rumput:52000,jangkau:36,bayang:3072,hujan:1500,timbul:[9,.08],tembus:1,celah:.75,px:1.5,tx:1024,partikel:1,hd:1,msaa:4,ao:10,bloom:5,sinar:1,pantul:.4},
+  ultra:{nama:'Ultra',pohon:18000,semak:4500,dekat:460,jarak:105,rumput:95000,jangkau:46,bayang:4096,hujan:2200,timbul:[12,.07],tembus:1,celah:1,px:2,tx:1024,partikel:1.5,hd:1,msaa:4,ao:16,bloom:6,sinar:1,pantul:.6} };
 const ren=new THREE.WebGLRenderer({canvas:$('layar'),antialias:sentuh,powerPreference:'high-performance'});
 ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.86;
 if(!MUTU[S.mutu]||S.mv!==2){S.mutu=sentuh?'sedang':'tinggi';S.mv=2;} let Q=MUTU[S.mutu];
