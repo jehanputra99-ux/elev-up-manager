@@ -11,9 +11,14 @@ const angka = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? Math.mi
 const dekat = q => q.cf?.continent === 'AS' && !/^(CGK|SIN|KUL|JHB|BKK|HKG|MNL|SGN|HAN|TPE|NRT|KIX|ICN|BOM|MAA|DEL)$/.test(q.cf.colo) ? { locationHint: 'apac' } : undefined;
 const kodeAcak = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), v => HURUF[v % 32]).join('');
 const tolak = (s, pesan) => Response.json({ pesan }, { status: s });
+// Kegagalan dari sisi Cloudflare: jatah gratis harian habis, atau gangguan sesaat
+const sebab = e => /free tier|exceeded/i.test(e?.message ?? '') ? 'Jatah server gratis hari ini habis. Bisa dipakai lagi mulai jam 07.00 WIB' : 'Server sedang tersendat. Coba lagi sebentar';
 
 export default {
-  async fetch(q, env) {
+  async fetch(q, env) { try { return await layani(q, env); } catch (e) { console.error('gagal', new URL(q.url).pathname.replace(/\/tim\/.*/, '/tim'), e?.message); return tolak(503, sebab(e)); } },
+};
+
+async function layani(q, env) {
     const u = new URL(q.url);
     if (!u.pathname.startsWith('/api/')) return env.ASSETS.fetch(q);
     if (u.pathname === '/api/hidup') return Response.json({ mabar: 1 });
@@ -27,12 +32,11 @@ export default {
     if (u.pathname === '/api/ruang' && q.method === 'GET') return Response.json({ l: await env.LOBI.get(env.LOBI.idFromName('umum')).isi() }, { headers: { 'cache-control': 'no-store' } });
     const kode = u.pathname.match(/^\/api\/tim\/(\w+)$/)?.[1];
     if (kode && KODE.test(kode)) {
-      if (q.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return tolak(426, 'Perlu sambungan langsung');
+      if (q.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return Response.json({ n: await env.TIM.get(env.TIM.idFromName(kode)).jumlah() }, { headers: { 'cache-control': 'no-store' } }); // dipakai halaman untuk mencari tahu kenapa gagal masuk
       return env.TIM.get(env.TIM.idFromName(kode)).fetch(q);
     }
     return tolak(404, 'Tidak ada');
-  },
-};
+}
 
 // Daftar room yang sedang buka. Room melapor saat isinya berubah dan tiap 10 menit; yang lama diam dianggap bubar.
 export class Lobi extends DurableObject {
@@ -47,6 +51,7 @@ export class Lobi extends DurableObject {
 export class Tim extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.jatah = new Map(); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
   async buat(kode, g, nm, b) { if (await this.ctx.storage.get('r')) return false; await this.ctx.storage.put('r', { kode, g, nm, b, w: null }); await this.ctx.storage.setAlarm(Date.now() + SISA); return true; }
+  async jumlah() { return await this.ruang() ? this.semua().length : -1; }
   async ruang() { return this.r ??= await this.ctx.storage.get('r'); }
   semua() { return this.ctx.getWebSockets().filter(w => w.readyState === 1 && w.deserializeAttachment()?.id).sort((a, b) => a.deserializeAttachment().t - b.deserializeAttachment().t); }
   // diterima dulu; saat 'halo' baru ditolak lewat kode penutup supaya halaman bisa menampilkan alasannya
@@ -72,7 +77,9 @@ export class Tim extends DurableObject {
   }
   boleh(ws, biaya) { const t = Date.now(), q = this.jatah.get(ws) ?? { n: 40, t }; q.n = Math.min(40, q.n + (t - q.t) / 1000 * 22) - biaya; q.t = t; this.jatah.set(ws, q); return q.n >= 0; }
 
-  async webSocketMessage(ws, isi) {
+  // satu pesan yang bermasalah tidak boleh menjatuhkan room; yang gagal saat baru masuk diminta mencoba lagi
+  async webSocketMessage(ws, isi) { try { await this.olah(ws, isi); } catch (e) { console.error('pesan', e?.message); if (!ws.deserializeAttachment()?.id) try { ws.close(4001, ''); } catch {} } }
+  async olah(ws, isi) {
     if (typeof isi !== 'string') { // suara mik: diteruskan ke anggota lain, tidak disimpan. 4 byte kepala + 480 byte suara (60 ms)
       const a = ws.deserializeAttachment(), t = Date.now(), q = (this.jatahS ??= new Map()).get(ws) ?? { n: 40, t }; q.n = Math.min(40, q.n + (t - q.t) / 1000 * 20) - 1; q.t = t; this.jatahS.set(ws, q);
       if (q.n < -300) return ws.close(4429, 'Terlalu sering mengirim'); if (!a?.id || !a.s || isi.byteLength !== 484 || q.n < 0) return; if (!await this.ruang()) return;
@@ -85,7 +92,7 @@ export class Tim extends DurableObject {
     const a = ws.deserializeAttachment() ?? {}; if (!await this.ruang()) return ws.close(4404, 'Room tidak ditemukan. Cek lagi kodenya');
     if (d.j === 'halo') {
       if (a.id) return; const kunci = teks(d.kunci, 40); if (kunci.length < 16) return ws.close(4400, 'Pesan tidak sah');
-      let t = Date.now(); for (const w of this.semua()) { const b = w.deserializeAttachment(); if (b.kunci === kunci) { t = b.t; w.serializeAttachment({}); w.close(4409, 'Tersambung dari tempat lain'); } }
+      let t = Date.now(); for (const w of this.semua()) { const b = w.deserializeAttachment(); if (b.kunci === kunci) { t = b.t; w.serializeAttachment({}); try { w.close(4409, 'Tersambung dari tempat lain'); } catch {} } }
       const hp = teks(d.hp, 40); if (this.r.x?.some(k => k === kunci || k === hp)) return ws.close(4410, 'Kamu dikeluarkan oleh ketua room');
       if (this.semua().length >= MAKS) return ws.close(4403, 'Room sudah penuh');
       const b = { id: crypto.randomUUID().slice(0, 8), kunci, hp, t, t0: Date.now(), n: teks(d.n, 16) || 'Pendaki', k: TOKOH.includes(d.k) ? d.k : 'jaka', w: WARNA.test(d.w) ? d.w : '000', m: 0, s: 0, v: d.v ? 1 : 0, c: [] };

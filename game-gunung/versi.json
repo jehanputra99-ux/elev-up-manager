@@ -1,6 +1,10 @@
 {
-  "v": 11,
+  "v": 12,
   "riwayat": [
+    { "v": 12, "tgl": "30 Desember 2026", "isi": [
+      "Masuk room lebih tahan sinyal jelek: kalau gagal, game mencoba lagi sendiri sampai lima kali.",
+      "Kalau tetap tidak bisa masuk, sekarang tertulis penyebabnya."
+    ] },
     { "v": 11, "tgl": "30 Desember 2026", "isi": [
       "Semua jendela di HP lebih rapi: tidak tertutup lubang kamera, dan lebih banyak isi yang terlihat sekaligus.",
       "Game bisa dipasang ke layar utama. Caranya muncul begitu tautannya dibuka."

@@ -20,6 +20,7 @@ Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (Mes
 - `kilap.js` kilau cahaya di logam, kaca, batu, dan benda basah; pembiasan air ada di `air()` (`dunia.js`) dan `salin()` (`efek.js`)
 - `buru.js` berburu: hewan buruan bersama, busur, anak panah. Pemain yang paling lama di gunung menggerakkan hewannya, yang lain mengikuti
 - `penunjuk.js` panah arah teman dan tanda lokasi
+- Masuk room dicoba sampai lima kali (`gabung` di `mabar.js`); kalau tetap gagal, `kenapa` menanyakan sebabnya ke server
 - `pasang.js` ajakan memasang game ke layar utama. Muncul tiap game dibuka dari tautan, tidak muncul di pratinjau atau kalau sudah dibuka dari ikonnya
 - `kabar.js` dan `versi.json` pemberitahuan update. **Setiap kali ada perubahan yang tayang, naikkan `v` di `versi.json` dan tulis isinya di paling atas `riwayat`.** Pemain yang sedang main diberi tahu paling lama 5 menit, dan daftar perubahannya muncul saat mereka membuka versi baru
 - `mik.js` dan `mik-olah.js` ngobrol pakai suara, lewat server room dan tidak direkam

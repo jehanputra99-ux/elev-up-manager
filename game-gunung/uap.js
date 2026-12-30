@@ -26,7 +26,7 @@ void main(){ vec3 rd=normalize(vWp-cameraPosition),o=cameraPosition-uP.xyz; vec3
   for(int i=0;i<LK;i++){ vec3 p=o+rd*t; float d=isi(p,true); if(d>.01){ float y=p.y/uP.w; float te=exp(-isi(p+L*mix(uB.x,uB.y,y)*.55,false)*1.7-d*.35); vec3 c=LC*fase*(te*.95+.05)+A*(.72+.28*y)+uHgt*(1.-y)*(1.-y);
       if(uSnK>.01){ vec3 w=p+uP.xyz-uSnP; float l=length(w); c+=vec3(1.,.93,.78)*uSnK*smoothstep(.84,.95,dot(w/l,uSnA))/(1.+l*l*.05)*(.5+.5*te); }
       float k=1.-exp(-d*uS.x*pj*st); C+=T*k*c; T*=1.-k; if(T<.02)break; } t+=st; }
-  float al=(1.-T); if(al<.004)discard; C/=al; C=kabut(C,cameraPosition+rd*max(t0,.3)); al*=uAda; gl_FragColor=vec4(C,al);
+  float al=(1.-T); if(al<.012)discard; C/=al; C=kabut(C,cameraPosition+rd*max(t0,.3)); al*=uAda; gl_FragColor=vec4(C,al);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 gl_FragColor.rgb*=al; }`;
@@ -38,8 +38,8 @@ export class Uap{
   // o: tinggi, bawah, atas, condong, pekat, laju, gulung, jauh (jarak terlihat), hangat (cahaya api atau lampu), lama (detik; kosong = terus)
   pasang(x,y,z,o){ if(this.mati)return null; const e={tinggi:1,bawah:.08,atas:.25,condong:.2,pekat:3,laju:.4,gulung:.6,jauh:30,hangat:null,lama:0,ada:0,...o}; const B=e.atas*1.05+e.condong+e.bawah*.4;
     const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:!this.Q.tembus,side:THREE.BackSide,defines:this.Q.tembus?{LK:this.lk}:{LK:this.lk,TENGAH:1},uniforms:{...U,...senter,uGl:{value:buatGulung()},uAda:{value:0},uP:{value:new THREE.Vector4(x,y,z,e.tinggi)},uB:{value:new THREE.Vector4(e.bawah,e.atas,e.condong,B)},uS:{value:new THREE.Vector4(e.pekat,e.laju,e.gulung,(x*7.3+z*3.1)%50)},uHgt:{value:new THREE.Vector3()}},vertexShader:VS,fragmentShader:FS,
-      // garis tinta di belakang uap ikut memudar: kadar alfa layar dikurangi dua kali setebal uapnya
-      blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendEquationAlpha:THREE.ReverseSubtractEquation,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneMinusSrcAlphaFactor});
+      // kadar alfa layar diganti minus tebal uapnya: garis tinta tidak digambar di dalam uap, dan bayangan celah memudar mengikuti tebalnya
+      blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendEquationAlpha:THREE.ReverseSubtractEquation,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.ZeroFactor});
     e.o=new THREE.Mesh(kotak,m);e.o.position.set(x,y,z);e.o.scale.set(B,e.tinggi,B);e.o.renderOrder=6;e.o.visible=false;e.o.onBeforeRender=()=>KAIT.salin?.();this.g.add(e.o);this.a.push(e);e.x=x;e.y=y;e.z=z;return e; }
   pindah(e,x,y,z){ if(!e)return;e.x=x;e.y=y;e.z=z;e.o.position.set(x,y,z);e.o.material.uniforms.uP.value.set(x,y,z,e.tinggi); }
   maju(dt,p,sn){ senter.uSnK.value=sn&&sn.intensity>0?sn.intensity/70*1.5:0; if(senter.uSnK.value){senter.uSnP.value.copy(sn.position);senter.uSnA.value.copy(sn.target.position).sub(sn.position).normalize();}

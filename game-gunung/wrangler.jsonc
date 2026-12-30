@@ -7,5 +7,7 @@
   // Hanya berkas game yang diunggah; yang dikecualikan tertulis di .assetsignore
   "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "durable_objects": { "bindings": [{ "name": "TIM", "class_name": "Tim" }, { "name": "LOBI", "class_name": "Lobi" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tim", "Lobi"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tim", "Lobi"] }],
+  // Catatan gangguan di Cloudflare. Hanya pesan kesalahan, bukan kunjungan pemain
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
 }
