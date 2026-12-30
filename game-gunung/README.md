@@ -7,7 +7,7 @@ Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (Mes
 - `data.js` gunung, barang, resep, tanaman, misi, bekal awal, dan tautan dukungan (ubah angka di sini)
 - `orang.js` enam tokoh, pilihan warna, dan cara jalannya, `bentuk.js` model 3D lain
 - `pratinjau.js` pengganti server mabar khusus di halaman pratinjau (artifact), tidak ikut dipasang online
-- `suasana.js` suara hutan malam (rekaman di `suara/`, sisanya dibentuk dari kode)
+- `suasana.js` suara hutan siang dan malam (rekaman di `suara/`, sisanya dibentuk dari kode)
 - `seram.js` macan, ular, penampakan, dan jump scare (aktif untuk semua pemain begitu hari gelap; api unggun menahannya)
 - `ikon/`, `app.webmanifest` logo (`ikon/logo.svg`) dan ikon untuk dipasang di layar utama. Berkas PNG dibuat dari `logo.svg`
 - `timbul.js` batu dan lekuk jalur (displacement map) di dekat pemain, hanya mutu HD dan Ultra
