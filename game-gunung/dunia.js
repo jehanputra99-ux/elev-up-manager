@@ -4,6 +4,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { uTimbul, GLSL as GTIMBUL, VERTEKS as VTIMBUL, kisi as kisiTimbul, geserKisi, tonjol } from './timbul.js';
 import { tembus } from './tembus.js';
 import { aus, lumpur } from './aus.js';
+import { buatLautan } from './awan.js';
 import { kilap } from './kilap.js';
 import { rng, teksturDaun, teksturTanah, buatPohon, batuGeo, buatLiar } from './bentuk.js';
 import { LIAR } from './data.js';
@@ -26,7 +27,7 @@ export const UMUM=`uniform float uTbs,uBasah,uKabD,uT,uFog,uFogH,uCov,uNight,uWi
 export const KABUT=`
 float sinar(vec3 w){ vec2 q=w.xz/1800.; float s=1.; if(max(abs(q.x),abs(q.y))<.49){float h=texture2D(uByg,q+.5).r; s=smoothstep(h-1.2,h+2.6,w.y);} float a=texture2D(uDet,(w.xz+uSun.xz*180.)*.00085+uT*.0011).a; return s*(1.-.55*smoothstep(.5,.66,a+uCov*.1)*smoothstep(.1,.5,uCov)); }
 vec3 langit(vec3 d){ float h=max(d.y,0.); vec3 c=mix(uHor,uZen,1.-exp(-h*3.6)); float s=max(dot(d,uSun),0.); return c+uSunC*(pow(s,5.)*.075+pow(s,48.)*.16); }
-vec3 kabut(vec3 c,vec3 w){ vec3 v=w-cameraPosition; float d=length(v); vec3 r=v/max(d,.001); float y=mix(w.y,cameraPosition.y,.4); float f=1.-exp(-d*uFog*(.22+exp(-max(0.,y-uFogH)*.011))); float g=d*uKabD; g=(1.-exp(-g*g))*exp(-max(0.,w.y-cameraPosition.y-6.)*.045); c=mix(c,langit(normalize(vec3(r.x,max(r.y,0.)*.35+.015,r.z))),clamp(f,0.,1.)); return mix(c,uKabC,g); }
+vec3 kabut(vec3 c,vec3 w){ vec3 v=w-cameraPosition; float d=length(v); vec3 r=v/max(d,.001); float y=mix(w.y,cameraPosition.y,.4); float f=1.-exp(-d*uFog*(.22+exp(-max(0.,y-uFogH)*.011))); float g=d*uKabD; g=(1.-exp(-g*g))*exp(-max(0.,w.y-cameraPosition.y-6.)*.045/(1.+max(0.,d-400.)*.003)); c=mix(c,langit(normalize(vec3(r.x,max(r.y,0.)*.35+.015,r.z))),clamp(f,0.,1.)); return mix(c,uKabC,g); }
 `;
 // Gradasi cel-shading 4 tingkat: gelap, teduh, setengah, terang. Tingkat teduh sengaja lebih hangat.
 const GRADASI=(()=>{ const tk=[[0,0,0],[104,82,74],[176,158,142],[246,240,228]],d=new Uint8Array(64); for(let i=0;i<16;i++)d.set([...tk[i<8?0:i<9?1:i<12?2:3],255],i*4); const t=new THREE.DataTexture(d,16,1,THREE.RGBAFormat); t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t; })();
@@ -264,7 +265,7 @@ export class Dunia{
         if(uKl>.001){ vec2 h=normalize(d.xz+1e-5); float ca=dot(h,uKd.xy),x=h.x*uKd.y-h.y*uKd.x,y=d.y,s=uKd.z; float aa=texture2D(uDet,d.xz/(abs(y)+.3)*.22+s).a; c+=vec3(.55,.66,1.)*uKl*(.05+pow(max(ca,0.),5.)*(.12+.5*smoothstep(.35,.7,aa))*exp(-abs(y-.38)*2.4));
           if(ca>.5&&y<.62){ float jk=mix(1.5,.6,smoothstep(500.,3200.,uKd.w)),g=0.,n=0.,e=abs(x-liku(y,s)); n=smoothstep(.0052*jk,.0014*jk,e); g=exp(-e*46.)*.35; for(int i=0;i<3;i++){ float f=float(i),yb=.42-f*.11-s*.05,q=yb-y; if(q>0.&&q<.17){ float a=abs(x-liku(yb,s)-q*(mod(f,2.)<.5?.75:-.62)-(texture2D(uDet,vec2(q*2.1+f*.37+s,s+f*.2)).r-.5)*.16*smoothstep(0.,.05,q)); n=max(n,smoothstep(.0032*jk,.0006*jk,a)*(1.-q/.17)); } } c+=(vec3(1.5,1.6,1.9)*n*4.+vec3(.5,.6,1.)*g)*pow(uKl,.6)*(1.-smoothstep(.4,.62,y)); } }
         gl_FragColor=vec4(c,1.);${AKHIR}}`}); this.kubah=new THREE.Mesh(new THREE.SphereGeometry(9500,48,32),m);this.kubah.frustumCulled=false;this.kubah.renderOrder=-5;this.g.add(this.kubah);
-    this.yAwan=this.y0+(this.y1-this.y0)*.2; const g=new THREE.RingGeometry(500,9000,90,24).rotateX(-1.5708);this.lautan=[];for(let i=0;i<4;i++){const w=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{...U,lp:{value:i/3}},vertexShader:'varying vec3 vWp;void main(){vec4 w=modelMatrix*vec4(position,1.);vWp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:UMUM+KABUT+`varying vec3 vWp;uniform float lp;void main(){ vec2 p=vWp.xz+vec2(uT*3.,uT*1.2); float n=texture2D(uDet,p*.00034).a*.6+texture2D(uDet,p*.0013).r*.28+texture2D(uDet,p*.0061).r*.12, n2=texture2D(uDet,(p+uSun.xz*90.)*.0013).r*.28+texture2D(uDet,(p+uSun.xz*90.)*.00034).a*.6; float t=mix(.62,.34,uLaut)+lp*.13; float a=smoothstep(t,t+.13,n); a*=smoothstep(560.,1500.,length(vWp.xz)+(n-.5)*500.)*(1.-smoothstep(6500.,8800.,length(vWp.xz)))*smoothstep(-6.,60.,cameraPosition.y-vWp.y)*uLaut; float li=clamp(.62+lp*.3-(n2-n*.88)*2.2,0.,1.); vec3 c=mix(uHor*.5+uZen*.35,uSunC*.62+uHor*.42,li); gl_FragColor=vec4(kabut(c,vWp),a*.85);${AKHIR}}`});const o=new THREE.Mesh(g,w);o.position.y=this.yAwan+i*11;o.renderOrder=3+i;o.frustumCulled=false;this.g.add(o);this.lautan.push(o);} }
+    this.yAwan=this.y0+(this.y1-this.y0)*.2; {const o=buatLautan({U,UMUM,KABUT,AKHIR,y:this.yAwan,rinci:!!this.Q.hd});this.g.add(o);this.lautan=[o];this.buang.push(o.geometry,o.material);} }
   air(){ const BIAS=`uniform sampler2D tBg,tBz;uniform vec2 uNf;uniform float uBi;
       float zB(vec2 q){float d=texture2D(tBz,q).r;return uNf.x*uNf.y/(uNf.y-d*(uNf.y-uNf.x));}
       // dasar air yang dibengkokkan riak; makin tebal airnya makin hijau dan gelap. a = tebal air sepanjang pandangan
