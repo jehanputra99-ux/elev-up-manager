@@ -343,8 +343,8 @@ addEventListener('wheel',e=>{if(main&&!panel)jarak=clamp(jarak+Math.sign(e.delta
 
 /* ---------- jalannya waktu ---------- */
 const ATAS=new THREE.Vector3(0,1,0),nv=new THREE.Vector3(),tuju=new THREE.Vector3(),pv=new THREE.Vector3();
-// permukaan yang diinjak menentukan bunyinya; jalur tanah yang basah kena hujan ikut berkecipak sedikit
-function bunyiLangkah(v,k=1){ const x=P.x,z=P.z,w=D.basah(x,z),jl=D.jd(x,z),air=(w&&w.y-D.tinggi(x,z)>.03)||D.genang(x,z),a=air?'air':D.s(x,z,1)>.45?'batu':jl<1.9?'tanah':'rumput'; suara.langkah(a,v,k); if(!air&&a!=='rumput'&&U.uBasah.value>.45)suara.langkah('air',v,k*.32); }
+// permukaan yang diinjak menentukan bunyinya; bunyi air hanya di danau dan di tengah genangan, supaya malam hujan tidak terdengar seperti menyeberang sungai
+function bunyiLangkah(v,k=1){ const x=P.x,z=P.z,w=D.basah(x,z),jl=D.jd(x,z),air=(w&&w.y-D.tinggi(x,z)>.03)||D.genang(x,z,U.uBasah.value*.25),a=air?'air':D.s(x,z,1)>.45?'batu':jl<1.9?'tanah':'rumput'; suara.langkah(a,v,k); }
 function gerakkan(dt){ let x=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+arah.x,z=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0)+arah.y;let l=Math.hypot(x,z);if(l>1){x/=l;z/=l;l=1;} const s=S.stat,mau=(K.ShiftLeft||K.ShiftRight||lariKunci||arah.lari)&&l>.3,lari=mau&&s.tenaga>4&&!tBeku;if(s.tenaga<=1)tBeku=2.5;tBeku=Math.max(0,tBeku-dt);if(tidur||proses||potret)l=0;
   if(buru.menarik)laju.multiplyScalar(1-dt*2); let v=(buru.menarik?1.5:lari?5.9:2.85)*(S.alat.sepatu?1.14:1)*(berat()>kapasitas()*.85?.82:1)*(s.tenaga<8?.7:1);const c=Math.cos(yaw),n=Math.sin(yaw),dx=(x*c+z*n),dz=(-x*n+z*c),ll=Math.hypot(dx,dz)||1,naik=l?(D.tinggi(P.x+dx/ll*1.2,P.z+dz/ll*1.2)-D.tinggi(P.x,P.z))/1.2:0;v*=clamp(1.04-Math.max(0,naik)*.62-Math.max(0,-naik-.5)*.4,.16,1.06);if(naik>1.7)v=0; const w=D.basah(P.x,P.z),dl=w?w.y-D.tinggi(P.x,P.z):0;if(dl>.25)v*=.5;
   // laju punya bobot: menambah, mengerem, dan berbelok bertahap, jadi badan tidak berhenti mendadak
