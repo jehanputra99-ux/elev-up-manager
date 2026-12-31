@@ -8,6 +8,7 @@
   const path = (belt) => { let n = 0; return EU.BELTS.slice(0, EU.BELTS.indexOf(belt) + 1).map((b) => ({ belt: b, skills: ((jobOf(b) || {}).skills || []).map((x) => ({ ...x, no: ++n })) })); };
   const need = (belt) => path(belt).flatMap((g) => g.skills);
   const progress = (s, all = need(beltOf(s))) => ({ ok: all.filter((x) => (s.skills || {})[x.id]).length, of: all.length });
+  EU.skillGap = (s) => { const all = need(beltOf(s)); return { ...progress(s, all), left: all.filter((x) => !(s.skills || {})[x.id]), up: nextOf(beltOf(s)) }; };
   EU.skillLine = (s) => { const p = progress(s); return p.of ? `<div class="text-[11px] text-slate-500 mt-2">${p.ok} dari ${p.of} skill lolos</div>` : ''; };
   EU.skillButton = (s) => { const p = progress(s); return p.of ? `<button type="button" onclick="EU.openSkill('${esc(s.id)}')" class="w-full flex items-center justify-between gap-3 p-3 mb-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-left text-xs"><span><strong>Skill sabuk</strong><br><span class="text-slate-500">${p.ok} dari ${p.of} lolos</span></span><span class="font-semibold text-bkBlue">Lihat</span></button>` : ''; };
 

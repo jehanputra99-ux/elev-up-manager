@@ -4,7 +4,8 @@ import { getDocs, queryDocs, save } from './db.js';
 import { drop } from './photo.js';
 
 const CATS = ['Mandatory', 'Generic & External', 'Outlet Technical', 'Certification'], BELTS = ['Putih', 'Kuning', 'Merah', 'Hitam'];
-const COLLS = ['sessions', 'staff', 'certs', 'tna', 'att', 'outlets', 'inbox', 'audit', 'materi', 'quiz', 'profiles', 'jobs'];
+const COLLS = ['sessions', 'staff', 'certs', 'tna', 'att', 'outlets', 'inbox', 'audit', 'materi', 'quiz', 'profiles', 'jobs', 'rapot'];
+const LEVEL = [1, 2, 3, 4], semester = () => today().slice(0, 4) + (today().slice(5, 7) > '06' ? '-2' : '-1');
 const S_STATUS = ['Terjadwal', 'Pending', 'Terverifikasi', 'Ditolak'], A_STATUS = ['Hadir', 'Izin', 'Tidak Hadir'];
 export const isId = (v) => typeof v === 'string' && /^[\w.-]{1,80}$/.test(v);
 const str = (v, max = 300) => typeof v === 'string' && v.length <= max;
@@ -38,9 +39,12 @@ const SHAPE = {
   jobs: (d) => str(d.name, 100) && d.name.trim() && typeof d.published === 'boolean' && (d.kind === 'belt'
     ? BELTS.includes(d.name) && d.id === 'BELT-' + d.name && opt(d.span, 200) && opt(d.goal, 500) && list(d.skills, 60, (x) => isId(x.id) && str(x.name) && x.name.trim() && opt(x.need)) && (d.heroId == null || isId(d.heroId)) && opt(d.heroAt, 40)
     : d.kind === 'role' && list(d.sections, 20, (x) => str(x.h, 100) && list(x.rows, 60, (r) => str(r.t) && opt(r.d, 1000)))),
+  // rapot: penilaian perilaku satu orang untuk satu semester. Tiap butir membawa kalimat dan level wajibnya, jadi rapot lama tidak berubah saat profil jabatan diganti
+  rapot: (d) => isId(d.staffId) && typeof d.period === 'string' && /^20\d{2}-[12]$/.test(d.period) && d.id === d.staffId + '__' + d.period && opt(d.job, 100) && opt(d.note, 1000)
+    && list(d.items, 60, (x) => isId(x.c) && str(x.t) && x.t && str(x.g, 60) && x.g && LEVEL.includes(x.n) && (x.v == null || LEVEL.includes(x.v))) && d.items.length > 0 && new Set(d.items.map((x) => x.c)).size === d.items.length,
   quiz: (d) => CATS.includes(d.kategori) && str(d.pertanyaan, 3000) && str(d.jawaban, 20) && opt(d.materiId, 80) && opt(d.sumber, 600) && (d.draf == null || typeof d.draf === 'boolean') && (d.ragu == null || typeof d.ragu === 'boolean') && opt(d.alasan, 200),
 };
-const LABEL = { sessions: 'Sesi', att: 'Presensi', staff: 'Crew', certs: 'Sertifikat', tna: 'TNA', outlets: 'Outlet', inbox: 'Pesan', audit: 'Audit', materi: 'Materi', quiz: 'Soal', profiles: 'Profil trainer', jobs: 'Profil sabuk' };
+const LABEL = { sessions: 'Sesi', att: 'Presensi', staff: 'Crew', certs: 'Sertifikat', tna: 'TNA', outlets: 'Outlet', inbox: 'Pesan', audit: 'Audit', materi: 'Materi', quiz: 'Soal', profiles: 'Profil trainer', jobs: 'Profil sabuk', rapot: 'Rapot' };
 const trainers = (o) => (Array.isArray(o.storeTrainerIds) ? o.storeTrainerIds : o.storeTrainerId ? [o.storeTrainerId] : []);
 export const isTrainerOf = (o, id) => !!o && trainers(o).includes(id);
 
@@ -54,7 +58,7 @@ export const write = async (db, me, ops) => {
     need(o && COLLS.includes(o.coll) && isId(o.id) && o.data && typeof o.data === 'object' && !Array.isArray(o.data), 'Permintaan tidak valid.');
     want(o.coll, o.id);
     if (o.coll === 'att') want('sessions', o.id.split('__')[0]);
-    if (o.coll === 'certs') want('staff', o.data.staffId);
+    if (o.coll === 'certs' || o.coll === 'rapot') want('staff', o.data.staffId);
     if (o.data.outletId) want('outlets', o.data.outletId);
   });
   const cur = await getDocs(db, keys);
@@ -116,6 +120,11 @@ export const write = async (db, me, ops) => {
       // nama penerbit di sertifikat dari akun yang membuatnya, tidak bisa diisi dari HP
       if (!restore) { delete d.by; delete d.byRole; const w = prev || { by: me.name, byRole: me.manager ? 'Pengelola Training' : 'Master Trainer' }; if (w.by) { d.by = w.by; d.byRole = w.byRole; } }
       put(coll, id, d, { outlet: s.outletId, staff: d.staffId });
+    } else if (coll === 'rapot') {
+      need(at('staff', d.staffId), 'Crew tidak ditemukan.'); need(restore || d.period <= semester(), 'Semester ini belum berjalan.');
+      if (!restore) { d.by = me.name; d.at = today(); }
+      // crew baru menerima rapotnya setelah semua butir dinilai (sync.js hanya mengirim yang Published)
+      put(coll, id, d, { staff: d.staffId, ref: d.items.every((x) => x.v != null) ? 'Published' : 'Draft' });
     } else if (coll === 'tna') { need(at('outlets', d.outletId), 'Outlet tidak ditemukan.'); put(coll, id, d, { outlet: d.outletId }); }
     else if (coll === 'outlets') {
       // yang sudah bertugas (termasuk pindah atau penggabungan outlet) tidak dicek ulang; penunjukan baru wajib memenuhi syarat

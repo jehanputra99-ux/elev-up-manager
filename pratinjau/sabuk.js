@@ -5,7 +5,7 @@ const CONTOH = [
   { id: 'BELT-Kuning', kind: 'belt', name: 'Kuning', span: 'Contoh', goal: 'Contoh: membuat produk', skills: skill(['S03', 'Contoh: resep sesuai standar', 'Tes resep 100%']) },
   { id: 'BELT-Merah', kind: 'belt', name: 'Merah', span: 'Contoh', goal: 'Contoh: cepat dan konsisten', skills: skill(['S04', 'Contoh: kalibrasi espresso', 'Selesai 15 menit']) },
   { id: 'BELT-Hitam', kind: 'belt', name: 'Hitam', span: 'Contoh', goal: 'Contoh: mengajarkan', skills: skill(['S05', 'Contoh: melatih rekan', 'Rekan lolos tes']) },
-  { id: 'JOB-CONTOH', kind: 'role', name: 'Barista', sections: [{ h: 'Tujuan', rows: [{ t: 'Contoh: menyajikan minuman sesuai resep.', d: '' }] }] },
+  { id: 'JOB-CONTOH', kind: 'role', name: 'Barista', sections: [{ h: 'Tujuan', rows: [{ t: 'Contoh: menyajikan minuman sesuai resep.', d: '' }] }, { h: 'Perilaku kerja', rows: [{ t: 'B1 Contoh: bekerja sesuai standar.', d: 'Bermutu • Level wajib 2' }, { t: 'A1 Contoh: menepati janji.', d: 'Andal • Level wajib 2' }, { t: 'G1 Contoh: membantu rekan baru.', d: 'Gandeng • Level wajib 2' }, { t: 'I1 Contoh: melapor apa adanya.', d: 'Integritas • Level wajib 3' }] }] },
 ];
 /* global ISI_SABUK */
 export const SABUK = (ISI_SABUK || CONTOH).map((j) => ({ ...j, published: true }));

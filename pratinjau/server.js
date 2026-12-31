@@ -91,8 +91,14 @@ const seed = async (db) => {
   put('tna', { id: 'TNA-1', topic: 'Latte art untuk crew baru', outletId: O, requesterId: 'CTH-01', requesterName: 'Raka Contoh', priority: 'High', status: 'Pending', date: day(-1) });
   put('tna', { id: 'TNA-2', topic: 'Menangani komplain ojol', outletId: 'OUT-MARGONDA', requesterId: 'CTH-06', requesterName: 'Tari Contoh', priority: 'Medium', status: 'Pending', date: day(-3) });
   [['CTH-02', 'Putih', 300], ['CTH-03', 'Kuning', 200], ['CTH-05', 'Kuning', 25], ['CTH-08', 'Kuning', -10]].forEach(([p, belt, left], i) => put('certs', { id: 'CRT-' + i, staffId: p, certType: 'Verified Staff Belt', belt, issued: day(left - 365), expires: day(left), by: 'Master Trainer Contoh', byRole: 'Master Trainer' }));
+  // rapot contoh: semester lalu untuk outlet Kranggan, semester ini baru Sinta (selesai) dan Bagas (sebagian). Nilainya karangan
+  const smt = today().slice(0, 4) + (today().slice(5, 7) > '06' ? '-2' : '-1'), lalu = smt.endsWith('2') ? smt.slice(0, 5) + '1' : +smt.slice(0, 4) - 1 + '-2';
+  const sikap = (SABUK.find((j) => j.name === 'Barista').sections.find((x) => x.h === 'Perilaku kerja') || { rows: [] }).rows.map((r) => ({ c: r.t.split(' ')[0], t: r.t.slice(r.t.indexOf(' ') + 1), g: r.d.split(' • ')[0], n: +r.d.slice(-1) }));
+  const rapot = (p, period, seed, isi = 99, note = '') => put('rapot', { id: p + '__' + period, staffId: p, period, job: 'Barista', note, items: sikap.map((x, i) => ({ ...x, v: i < isi ? Math.max(1, Math.min(4, x.n + [0, -1, 0, 1, 0, -1][(i * seed + seed) % 6])) : null })) });
+  if (sikap.length) { crew[O].forEach((p, i) => rapot(p, lalu, i + 1)); rapot('CTH-02', smt, 5, 99, 'Contoh catatan: area bar sudah rapi. Berikutnya latih kecepatan saat ramai.'); rapot('CTH-03', smt, 3, 6); }
   put('inbox', { id: 'INB-1', to: 'role:master_trainer', subject: 'Usulan training: Latte art untuk crew baru', body: 'Raka Contoh (Kranggan) mengusulkan training ini.', ts: new Date().toISOString(), link: 'tna/TNA-1' }, true);
   put('inbox', { id: 'INB-2', to: 'outlet:' + O, subject: 'Sesi baru: Layanan Pelanggan', body: 'Training baru dari Master Trainer untuk outletmu.', ts: new Date().toISOString(), link: 'sessions/N1' }, true);
+  if (sikap.length) put('inbox', { id: 'INB-4', to: 'staff:CTH-02', subject: 'Rapotmu sudah siap', body: 'Lihat perkembangan dan yang masih perlu dilatih di halaman Rapot Saya.', ts: new Date().toISOString(), link: 'rapot' }, true);
   put('inbox', { id: 'INB-3', to: 'staff:CTH-02', subject: 'Training untukmu: Layanan Pelanggan', body: 'Training baru dari Master Trainer.', ts: new Date().toISOString(), link: 'sessions/N1' }, true);
   await flush(); await tidy(db); // selfie yang lebih dari 3 bulan sudah dihapus otomatis
   await checkin(db, { ...PEOPLE.crew, id: 'CTH-03', name: 'Bagas Contoh' }, { sid: 'H1', photo: jpg(1) });

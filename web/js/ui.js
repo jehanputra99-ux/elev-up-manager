@@ -71,7 +71,7 @@
     b.textContent = n; b.classList.toggle('hidden', n === 0);
   };
   // Tujuan notifikasi: [jenis, id]. Notifikasi lama belum menyimpan tautan, jadi dicari dari judul dan tanggalnya.
-  const LINK = { sessions: 'Lihat training', tna: 'Lihat usulan', materi: 'Buka materi', accounts: 'Buka akun login' };
+  const LINK = { sessions: 'Lihat training', tna: 'Lihat usulan', materi: 'Buka materi', accounts: 'Buka akun login', rapot: 'Lihat rapot', belts: 'Lihat sabuk' };
   const target = (m) => {
     if (m.link) { const [k, id] = m.link.split('/'); return LINK[k] ? [k, id] : null; }
     const x = /^(Verifikasi|Terverifikasi|Ditolak|Sesi baru|TNA baru|TNA disetujui|TNA ditolak|Materi baru|Materi diperbarui): (.+)$/.exec(m.subject || ''), S = EU.Store;
@@ -88,6 +88,8 @@
     if (tid && !d) EU.toast('Data ini sudah dihapus.', 'warning');
     if (k === 'accounts' && master) { EU.ui.masterTab = 'access'; EU.go('master_editor'); }
     else if (k === 'materi') EU.go('materi');
+    else if (k === 'belts') EU.go('belts');
+    else if (k === 'rapot') { EU.ui.myPeriod = null; EU.go(master ? 'rapot' : 'my_rapot'); }
     else if (k === 'tna') { EU.go(master ? 'tna' : plan); const r = d && document.querySelector(`[data-row="${CSS.escape(tid)}"]`); if (r) { r.classList.add('bg-amber-50'); r.scrollIntoView({ block: 'center' }); } }
     else if (k === 'sessions') {
       // saringan yang menyembunyikan sesi ini dilonggarkan, supaya barisnya ada di halaman di belakang jendelanya

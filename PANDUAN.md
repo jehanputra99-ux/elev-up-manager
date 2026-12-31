@@ -97,6 +97,17 @@ Ada di halaman *Sabuk Crew*. Isinya di-upload Master Trainer lewat Excel, bukan 
 3. **Uji skill:** pilih sabuk → **Uji skill** pada nama crew → centang yang lolos → **Simpan**. Skill sabuk sebelumnya ikut dihitung. Kalau semua lolos, muncul **Naikkan ke …**, sekaligus membuat sertifikat sabuk 12 bulan. Hanya Master Trainer yang bisa menilai; crew melihat hasilnya sendiri, Store Trainer melihat hasil crew outletnya.
 4. **Pemeran utama:** calon diurutkan dari skill yang lolos, lalu nilai post-test, lalu kehadiran. Urutan ini hanya dilihat Master Trainer. Satu orang per sabuk; tempatnya kosong lagi kalau orangnya naik sabuk atau nonaktif.
 
+## Rapot crew
+
+Menu *Rapot Crew*. Isinya per semester (Januari–Juni, Juli–Desember): skill sabuk yang lolos, rata-rata post-test, kehadiran training, perilaku kerja, dan daftar yang masih kurang.
+
+1. **Menilai:** tekan **Nilai** pada nama crew, pilih level 1–4 untuk tiap perilaku, lalu **Simpan**. Boleh disimpan sebagian. Yang bisa dinilai hanya semester ini dan semester sebelumnya.
+2. **Yang menilai:** Master Trainer dan pengelola. Nama penilai dicatat server.
+3. **Yang melihat:** crew dan Store Trainer hanya melihat rapotnya sendiri di *Rapot Saya*, setelah semua perilaku dinilai. Store Trainer tidak menerima rapot crew outletnya. Ini diputuskan server.
+4. **Daftar perilaku dan level wajib** diambil dari Excel profil jabatan, lembar *Jabatan*, bagian *Perilaku kerja*. Judulnya diawali kode (B1, A1, …), isinya seperti "Bermutu • Level wajib 2". Jabatan *Waiters* memakai profil *Waitress*; crew baru memakai profil jabatan yang bukan senior. Jabatan tanpa profil belum bisa dinilai perilakunya.
+
+Rapot belum menjadi syarat naik sabuk.
+
 **Sertifikat:** *Absensi Training → Sertifikasi Sabuk → Lihat & cetak*. Hanya Master Trainer dan pengelola yang bisa menerbitkan, mengunduh, dan mencetak; crew hanya melihat sertifikatnya di menu *Sertifikat*. Ukurannya A4 mendatar; cetak dengan skala 100%. Penanda tangannya adalah akun yang menerbitkan (dicatat server). Desainnya di `web/js/cert.js`.
 
 ## Melihat dulu sebelum tayang

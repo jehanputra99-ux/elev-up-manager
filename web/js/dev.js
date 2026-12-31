@@ -9,13 +9,14 @@
   // Koleksi yang bisa dikelola langsung, dengan label & awalan ID record baru
   const DEV_COLLS = [
     ['sessions', 'Sesi training', 'SES'], ['att', 'Presensi & skor', 'ATT'], ['staff', 'Karyawan', 'BK'], ['certs', 'Sertifikat & belt', 'CRT'],
-    ['tna', 'Usulan training', 'TNA'], ['outlets', 'Outlet', 'OUT'], ['materi', 'Materi', 'MAT'], ['quiz', 'Bank soal', 'Q'], ['profiles', 'Profil trainer', 'TRN'], ['jobs', 'Profil sabuk & jabatan', 'JOB'],
+    ['tna', 'Usulan training', 'TNA'], ['outlets', 'Outlet', 'OUT'], ['materi', 'Materi', 'MAT'], ['quiz', 'Bank soal', 'Q'], ['profiles', 'Profil trainer', 'TRN'], ['jobs', 'Profil sabuk & jabatan', 'JOB'], ['rapot', 'Rapot crew', 'RPT'],
     ['inbox', 'Inbox', 'MSG'], ['audit', 'Jejak audit', 'AUD'],
   ];
   const label = (c) => (DEV_COLLS.find((x) => x[0] === c) || [c, c])[1];
   const summary = (c, r) => {
     if (c === 'att') { const s = EU.staffById(r.staffId); return `${s ? s.name : r.staffId} • ${r.status || '-'}${r.score != null ? ' • skor ' + r.score : ''}`; }
     if (c === 'certs') { const s = EU.staffById(r.staffId); return `${s ? s.name : r.staffId} • ${r.certType || ''} • ${r.belt || ''}`; }
+    if (c === 'rapot') { const s = EU.staffById(r.staffId); return `${s ? s.name : r.staffId} • Semester ${String(r.period).slice(5)} ${String(r.period).slice(0, 4)}`; }
     if (c === 'quiz') return `${r.kategori || ''} • ${r.topik || ''} • ${(r.pertanyaan || '').slice(0, 70)}`;
     return [r.name, r.title, r.topic, r.subject, r.action, r.date, r.status, r.outletId && EU.outletName(r.outletId)].filter(Boolean).slice(0, 3).join(' • ');
   };

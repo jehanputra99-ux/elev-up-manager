@@ -1,7 +1,7 @@
 /* Elev-Up Manager — penyimpanan online: sinkron dengan server, simpan salinan di HP, kirim perubahan */
 (function () {
   const EU = window.EU;
-  const COLLS = ['sessions', 'staff', 'certs', 'tna', 'att', 'outlets', 'inbox', 'audit', 'materi', 'quiz', 'profiles', 'jobs', 'belts'];
+  const COLLS = ['sessions', 'staff', 'certs', 'tna', 'att', 'outlets', 'inbox', 'audit', 'materi', 'quiz', 'profiles', 'jobs', 'rapot', 'belts'];
   const POLL_MS = 45000;
 
   // ---- panggilan server
@@ -106,7 +106,7 @@
       try {
         // data yang banyak datang per bagian; dipasang sekaligus setelah lengkap supaya tampilan tidak setengah jadi
         const get = async (seq, scope, more) => {
-          const go = () => EU.api(`sync?since=${seq}&scope=${encodeURIComponent(scope)}&v=3&p=1${more ? '&more=' + more : ''}`);
+          const go = () => EU.api(`sync?since=${seq}&scope=${encodeURIComponent(scope)}&v=4&p=1${more ? '&more=' + more : ''}`);
           try { return await go(); } catch (e) { if (!more || !e.offline || this.me !== me) throw e; await new Promise((ok) => setTimeout(ok, 1500)); return go(); }
         };
         r = await get(this.seq, this.scope);
