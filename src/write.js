@@ -35,9 +35,10 @@ const SHAPE = {
   audit: (d) => str(d.action) && opt(d.target) && opt(d.detail, 2000),
   materi: (d) => str(d.title) && CATS.includes(d.category) && ['slide', 'pdf', 'link'].includes(d.type) && ['Published', 'Draft', 'Archived'].includes(d.status) && (d.slides == null || (list(d.slides, 1000, (x) => art(x.art)))) && (!d.linkUrl || /^https:\/\//.test(d.linkUrl)),
   profiles: (d) => str(d.name) && d.name.trim() && opt(d.department, 100) && opt(d.position, 100) && opt(d.joined, 40) && opt(d.photoId, 80),
-  // jobs: profil & skill tiap sabuk (kind belt) dan profil jabatan (kind role)
+  // jobs: profil & skill tiap sabuk (kind belt), profil jabatan (kind role), dan struktur organisasi (kind org)
   jobs: (d) => str(d.name, 100) && d.name.trim() && typeof d.published === 'boolean' && (d.kind === 'belt'
     ? BELTS.includes(d.name) && d.id === 'BELT-' + d.name && opt(d.span, 200) && opt(d.goal, 500) && list(d.skills, 60, (x) => isId(x.id) && str(x.name) && x.name.trim() && opt(x.need)) && (d.heroId == null || isId(d.heroId)) && opt(d.heroAt, 40)
+    : d.kind === 'org' ? d.id === 'ORG' && list(d.nodes, 200, (x) => str(x.b, 100) && str(x.t, 100) && x.t.trim() && opt(x.up, 100) && opt(x.s, 200))
     : d.kind === 'role' && list(d.sections, 20, (x) => str(x.h, 100) && list(x.rows, 60, (r) => str(r.t) && opt(r.d, 1000)))),
   // rapot: penilaian perilaku satu orang untuk satu semester. Tiap butir membawa kalimat dan level wajibnya, jadi rapot lama tidak berubah saat profil jabatan diganti
   rapot: (d) => isId(d.staffId) && typeof d.period === 'string' && /^20\d{2}-[12]$/.test(d.period) && d.id === d.staffId + '__' + d.period && opt(d.job, 100) && opt(d.note, 1000)

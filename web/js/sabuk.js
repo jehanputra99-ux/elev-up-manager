@@ -120,6 +120,7 @@
     add('Sabuk', [['Sabuk', 'Masa Kerja', 'Fokus'], ...js.map((j) => [j.name, j.span || '', j.goal || ''])], [12, 34, 60]);
     add('Skill', [['Kode', 'Sabuk', 'Skill', 'Lulus Kalau'], ...(sk.length ? sk : [['', 'Putih', 'Contoh: menyapa tamu sesuai SOP', '10 dari 10 tamu']])], [8, 12, 60, 36]);
     add('Jabatan', [['Jabatan', 'Bagian', 'Judul', 'Isi'], ...(ro.length ? ro : [['Barista', 'Tujuan', 'Contoh: menyajikan minuman sesuai resep', '']])], [20, 24, 50, 70]);
+    const org = (Store.get('jobs', 'ORG') || {}).nodes || []; add('Struktur', [['Bagan', 'Jabatan', 'Atasan', 'Keterangan'], ...(org.length ? org.map((x) => [x.b, x.t, x.up || '', x.s || '']) : [['Contoh toko', 'Head Store', '', 'Pimpinan toko'], ['Contoh toko', 'Barista', 'Head Store', '']])], [24, 32, 32, 60]);
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })])); a.download = 'Profil dan Skill Sabuk.xlsx'; a.click();
   };
   const T = (v, n = 300) => String(v == null ? '' : v).trim().slice(0, n);
@@ -137,13 +138,15 @@
       if (code && !/^[\w.-]+$/.test(code)) return bad.push(at + 'kode hanya boleh huruf dan angka'); if (seen.has(code) && code) return bad.push(at + `kode ${code} dipakai dua kali`);
       const id = code || fresh(); seen.add(id); skills[b].push({ id, name, need: T(r['lulus kalau']) });
     });
+    const org = EU.readOrg(rows('struktur'), T); bad.push(...org.bad);
     if (bad.length) return EU.toast(bad[0] + (bad.length > 1 ? ` (dan ${bad.length - 1} masalah lain)` : '') + '. Belum ada yang diubah.', 'error');
     if (!seen.size) return EU.toast('Lembar "Skill" kosong atau tidak ada. Pakai format dari tombol Unduh Excel.', 'error');
     const info = Object.fromEntries(rows('sabuk').map((r) => [belt(r.sabuk), r])), pub = Store.all('jobs').some((j) => j.published), docs = EU.BELTS.map((b) => { const o = jobOf(b) || {}, r = info[b]; return { published: pub, ...o, id: 'BELT-' + b, kind: 'belt', name: b, span: r ? T(r['masa kerja'], 200) : o.span || '', goal: r ? T(r.fokus, 500) : o.goal || '', skills: skills[b] }; });
     const jobs = new Map(); rows('jabatan').forEach((r) => { const n = T(r.jabatan, 100), h = T(r.bagian, 100) || 'Umum', t = T(r.judul); if (!n || !t) return; const j = jobs.get(n) || jobs.set(n, new Map()).get(n); (j.get(h) || j.set(h, []).get(h)).push({ t, d: T(r.isi, 1000) }); });
     jobs.forEach((m, n) => { const o = roles().find((r) => r.name.toLowerCase() === n.toLowerCase()); docs.push({ published: pub, ...(o || {}), id: o ? o.id : EU.uid('JOB'), kind: 'role', name: n, sections: [...m].map(([h, r]) => ({ h, rows: r })) }); });
+    if (org.nodes.length) docs.push({ published: pub, ...(Store.get('jobs', 'ORG') || {}), id: 'ORG', kind: 'org', name: 'Struktur Organisasi', nodes: org.nodes });
     const gone = old.filter((c) => !seen.has(c)).length;
-    if (!confirm(`Simpan ${seen.size} skill (${EU.BELTS.map((b) => `${b} ${skills[b].length}`).join(', ')}) dan ${jobs.size} profil jabatan?${gone ? `\n${gone} skill lama tidak ada di file dan akan dihapus dari daftar.` : ''}${pub ? '\nIsinya sudah terbit, jadi crew langsung melihat perubahannya.' : '\nDisimpan sebagai draf, crew belum bisa melihat.'}`)) return;
-    docs.forEach((d) => Store.put('jobs', d)); EU.audit('Profil sabuk diunggah', file.name, `${seen.size} skill, ${jobs.size} jabatan`); EU.toast(`${seen.size} skill dan ${jobs.size} profil jabatan tersimpan.`); EU.render();
+    if (!confirm(`Simpan ${seen.size} skill (${EU.BELTS.map((b) => `${b} ${skills[b].length}`).join(', ')}) dan ${jobs.size} profil jabatan${org.nodes.length ? `, plus struktur organisasi (${org.nodes.length} jabatan)` : ''}?${gone ? `\n${gone} skill lama tidak ada di file dan akan dihapus dari daftar.` : ''}${pub ? '\nIsinya sudah terbit, jadi crew langsung melihat perubahannya.' : '\nDisimpan sebagai draf, crew belum bisa melihat.'}`)) return;
+    docs.forEach((d) => Store.put('jobs', d)); EU.audit('Profil sabuk diunggah', file.name, `${seen.size} skill, ${jobs.size} jabatan`); EU.toast(`${seen.size} skill dan ${jobs.size} profil jabatan${org.nodes.length ? ', plus struktur organisasi,' : ''} tersimpan.`); EU.render();
   };
 })();

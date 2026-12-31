@@ -1,0 +1,30 @@
+/* Elev-Up Manager — bagan struktur organisasi. HP: bertingkat ke bawah. Laptop: melebar, yang tidak punya bawahan ditumpuk. */
+.org{--l:#AEB4BA}
+.org ul{list-style:none;margin:0;padding:0}
+.org li{position:relative}
+.org-n{display:block;width:100%;text-align:left;background:#fff;border:1px solid #D3D5D7;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;line-height:1.3;color:#191919}
+.org-n small{display:block;font-size:11px;font-weight:400;color:#5B5F63;margin-top:2px}
+.org-n.top{background:#003A8D;border-color:#003A8D;color:#fff}.org-n.top small{color:#DCE6F5}
+.org-n.me{border:2px solid #F47920;background:#FFF3EA}.org-n.me b{display:block;font-size:11px;color:#A8480B}
+button.org-n{cursor:pointer}button.org-n:hover{border-color:#0076F9}button.org-n:focus-visible{outline:3px solid #0076F9;outline-offset:2px}
+button.org-n i{display:block;font-style:normal;font-size:11px;font-weight:600;color:#0059BA;margin-top:2px}
+.org li ul>li{margin-left:12px;padding:8px 0 0 16px}
+.org li ul>li::before{content:"";position:absolute;left:0;top:0;height:28px;width:16px;border-left:2px solid var(--l);border-bottom:2px solid var(--l);border-radius:0 0 0 6px}
+.org li ul>li:not(:last-child)::after{content:"";position:absolute;left:0;top:0;bottom:0;border-left:2px solid var(--l)}
+@media (min-width:1280px){
+  .org{overflow-x:auto;padding-bottom:4px}
+  .org>ul,.org ul.row{display:flex;justify-content:center}
+  .org ul.row{position:relative;padding-top:18px}
+  .org>ul>li,.org ul.row>li{display:flex;flex-direction:column;align-items:center;margin:0;padding:0 5px;flex:0 1 auto;min-width:0}
+  .org li ul.row>li{margin:0;padding:18px 5px 0}
+  .org>ul>li>.org-n,.org ul.row>li>.org-n{width:auto;min-width:96px;max-width:190px;text-align:center}
+  .org li.wide{max-width:152px}
+  .org li.wide>.org-n{align-self:stretch}
+  .org ul.row::before{content:"";position:absolute;top:0;left:calc(50% - 1px);height:18px;border-left:2px solid var(--l)}
+  .org li ul.row>li::before,.org li ul.row>li:not(:last-child)::after{content:"";position:absolute;top:0;bottom:auto;height:18px;width:calc(50% + 1px);border:0;border-top:2px solid var(--l);border-radius:0}
+  .org li ul.row>li::before{left:0;border-right:2px solid var(--l)}
+  .org li ul.row>li:not(:last-child)::after{left:calc(50% - 1px);border-left:0}
+  .org li ul.row>li:first-child::before{border-top:0}
+  .org li ul.stack{align-self:stretch}
+  .org li ul.stack>li{margin-left:10px}
+}

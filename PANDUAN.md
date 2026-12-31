@@ -92,10 +92,14 @@ Selfie crew sekitar 45 KB. Foto dikecilkan otomatis menjadi sekitar 100–140 KB
 
 Ada di halaman *Sabuk Crew*. Isinya di-upload Master Trainer lewat Excel, bukan ditulis di kode, karena repo ini bisa dibaca publik.
 
-1. **Isi:** tekan **Upload Excel**. File punya tiga lembar: *Sabuk* (Sabuk, Masa Kerja, Fokus), *Skill* (Kode, Sabuk, Skill, Lulus Kalau), dan *Jabatan* (Jabatan, Bagian, Judul, Isi). Untuk mengubah isi: **Unduh Excel**, ubah, lalu upload lagi. Kolom *Kode* jangan diubah, karena hasil uji crew menempel ke kode itu. Skill baru: kosongkan kodenya. Lembar *Skill* mengganti seluruh daftar skill; jabatan yang tidak ada di file dibiarkan.
+1. **Isi:** tekan **Upload Excel**. File punya empat lembar: *Sabuk* (Sabuk, Masa Kerja, Fokus), *Skill* (Kode, Sabuk, Skill, Lulus Kalau), *Jabatan* (Jabatan, Bagian, Judul, Isi), dan *Struktur* (Bagan, Jabatan, Atasan, Keterangan). Untuk mengubah isi: **Unduh Excel**, ubah, lalu upload lagi. Kolom *Kode* jangan diubah, karena hasil uji crew menempel ke kode itu. Skill baru: kosongkan kodenya. Lembar *Skill* mengganti seluruh daftar skill; jabatan yang tidak ada di file dibiarkan.
 2. **Terbitkan:** upload pertama tersimpan sebagai draf yang hanya dilihat Master Trainer. Setelah **Terbitkan**, semua crew dan Store Trainer bisa membacanya. **Tarik dari crew** menyembunyikannya lagi.
 3. **Uji skill:** pilih sabuk → **Uji skill** pada nama crew → centang yang lolos → **Simpan**. Skill sabuk sebelumnya ikut dihitung. Kalau semua lolos, muncul **Naikkan ke …**, sekaligus membuat sertifikat sabuk 12 bulan. Hanya Master Trainer yang bisa menilai; crew melihat hasilnya sendiri, Store Trainer melihat hasil crew outletnya.
 4. **Pemeran utama:** calon diurutkan dari skill yang lolos, lalu nilai post-test, lalu kehadiran. Urutan ini hanya dilihat Master Trainer. Satu orang per sabuk; tempatnya kosong lagi kalau orangnya naik sabuk atau nonaktif.
+
+## Struktur organisasi
+
+Menu *Struktur Organisasi*, terlihat oleh semua yang login setelah diterbitkan. Isinya dari lembar *Struktur*: satu baris per jabatan, kolom *Atasan* berisi nama jabatan di atasnya (kosong untuk yang paling atas), kolom *Bagan* memisahkan misalnya kantor pusat dan toko. Kalau lembarnya kosong atau tidak ada, struktur yang tersimpan tidak berubah. Jabatan yang punya profil bisa ditekan, dan posisi orang yang membuka diberi tanda.
 
 ## Rapot crew
 
