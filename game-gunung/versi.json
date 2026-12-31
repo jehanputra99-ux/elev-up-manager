@@ -1,6 +1,14 @@
 {
-  "v": 14,
+  "v": 15,
   "riwayat": [
+    { "v": 15, "tgl": "31 Desember 2026", "isi": [
+      "Ada perahu kecil di setiap danau. Dekati, tekan Naik perahu, dayung ke tengah, lalu memancing di sana.",
+      "Ada kursi kayu di tepi danau untuk memancing sambil duduk.",
+      "Memancing sekarang memegang joran sungguhan, lengkap dengan senar dan pelampung. Geser stik untuk membatalkan.",
+      "Air yang dalam tidak bisa lagi diinjak: kamu berenang di permukaan. Airnya dingin, jadi jangan lama-lama.",
+      "Penunjuk Sumber air ke danau sekarang mengarah ke airnya, bukan ke tanah kering di dekatnya.",
+      "Botol kosong di tepi danau atau mata air: cukup tekan Minum, botol terisi dan langsung diminum."
+    ] },
     { "v": 14, "tgl": "30 Desember 2026", "isi": [
       "Suara langkah kaki diganti rekaman asli, dan berbeda di tanah, batu, rumput, dan air.",
       "Siang hari hutannya hidup: burung asli bersahutan, desir daun, dan gemericik di dekat mata air. Paling ramai pagi hari.",

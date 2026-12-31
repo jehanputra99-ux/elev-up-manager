@@ -6,7 +6,7 @@ const a=V(),b=V(),c=V(),d=V(),e=V(),f=V(),g=V(),m=new THREE.Matrix4(),q1=Q(),q2=
 const jepit=(x,u,v)=>Math.min(v,Math.max(u,x)), campur=(p,r,t)=>p+(r-p)*t, halus=(u,v,x)=>{x=jepit((x-u)/(v-u),0,1);return x*x*(3-2*x);};
 // arah tangan dari dua sumbu: fz sisi jempol, fy kebalikan arah jari
 const arahTangan=(o,fy,fz)=>{ c.copy(fz).normalize(); b.copy(fy).addScaledVector(c,-fy.dot(c)).normalize(); a.crossVectors(b,c); return o.setFromRotationMatrix(m.makeBasis(a,b,c)); };
-export const PEGANG={ L:V(.038,-.031,0), R:V(-.057,-.035,0), roti:V(-.032,-.088,.014) };
+export const PEGANG={ L:V(.038,-.031,0), R:V(-.057,-.035,0), joran:V(-.036,-.031,0), roti:V(-.032,-.088,.014) };
 export class Genggam{
   constructor(t){ this.t=t; this.qD=Q();this.pD=V();this.pK=V();this.qK=Q(); this.w={L:V(),R:V()};this.q={L:Q(),R:Q()}; this.jari={L:.3,R:.3};this.lepas=0;this.tr0=0;this.trT=0;this.lp=0;this.goy=V();this.goyV=V(); }
   // letak dada dan kepala sesudah badan bergerak
@@ -24,6 +24,9 @@ export class Genggam{
     const D=V(Math.sin(ar[0])*Math.cos(ar[1]),Math.sin(ar[1]),Math.cos(ar[0])*Math.cos(ar[1]));
     if(sn>.001){ const g1=Math.sin(o.f1)*o.w,g2=Math.cos(o.f2-.6)*o.w, tg=jepit(ar[1],-.7,.8); const W=V(-.262-o.gd*.075+this.goy.x,-.185+tg*.17+g2*.011+o.napas*.004+this.goy.y,.225+g1*.022+Math.max(0,tg)*.06); W.applyAxisAngle(SY,ar[0]*.35).add(V(this.pD.x*.6,this.pD.y,this.pD.z));
       const F=D.clone(); F.x+=this.goy.x*.8+g1*.018; F.y+=this.goy.y*.6+g2*.014-.03; F.normalize(); this.lengan('L',W,KU.senter,null,sn,F); cL=campur(cL,.86,sn); }
+    // dayung: kepalan mengikuti gagang yang dihitung perahunya; joran: tangan kanan, ujungnya terangkat ke depan
+    if(A.dayung>.001&&o.kepal){ for(const S of['L','R']){const s=S==='L'?-1:1,W=o.kepal.clone();W.x*=s;W.y+=.03;W.z-=.05;this.lengan(S,W,KU[S],null,A.dayung*(S==='L'?1-sn:1),V(s*-.35,.2,1));}cR=campur(cR,.9,A.dayung);cL=campur(cL,.9,A.dayung); }
+    if(A.pancing>.001){ const u=o.ayun||0, W=V(.215+o.gd*.06,-.03+u*.27+o.napas*.004,.27-Math.max(0,u)*.2).add(V(this.pD.x*.6,this.pD.y,this.pD.z)); this.lengan('R',W,KU.R,null,A.pancing,V(-.06,.42+u*1.5,1-Math.max(0,u)*1.1)); cR=campur(cR,.92,A.pancing); }
     if(A.busur>.001)cL=campur(cL,1,A.busur);
     this.tali=null; if(bd>.001){ const tr=o.tarik||0; if(this.tr0-tr>.2)this.lepas=.62; this.tr0=tr; this.lepas=Math.max(0,this.lepas-dt); if(this.lepas<.3)this.trT+=(tr-this.trT)*(this.lepas>0?1-Math.exp(-dt*12):1-Math.exp(-dt*40)); const gemetar=tr*.0016; const U=V(.13,1,0).applyAxisAngle(SY,ar[0]); U.addScaledVector(D,-U.dot(D)).normalize();
       // jangkar: ujung tarikan di rahang, segaris dengan mata
@@ -39,6 +42,6 @@ export class Genggam{
     if(A.lambai>.001)cR=campur(cR,.04,A.lambai); if(A.ambil>.001){const q=.25+.6*halus(.5,1,A.ambil);cR=campur(cR,q,A.ambil);if(sn<.1)cL=campur(cL,q,A.ambil);}
     this.jemari('L',cL,k); this.jemari('R',cR,k); }
 }
-const SY=V(0,1,0), a_inv=Q(), KU={ senter:V(-.75,-.35,-.65), busur:V(-.75,-.65,-.1), tarik:V(.8,.3,-.5), minum:V(.6,-.85,.1) };
+const SY=V(0,1,0), a_inv=Q(), KU={ L:V(-.8,-.5,-.3), R:V(.8,-.55,-.35), senter:V(-.75,-.35,-.65), busur:V(-.75,-.65,-.1), tarik:V(.8,.3,-.5), minum:V(.6,-.85,.1) };
 // letak busur di tangan kiri (diputar supaya batangnya searah genggaman) dan tinggi anak panah di atas genggaman
 export const BUSUR=V(.036,-.022,0), PANAH=.052;
