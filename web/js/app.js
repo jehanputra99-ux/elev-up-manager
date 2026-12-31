@@ -42,7 +42,7 @@
     quiz_bank: { t: 'BANK SOAL POST-TEST', s: () => 'Kerangka soal per kategori, topik & level', r: () => V.quizBank(), roles: ['master_trainer'] },
     quiz_results: { t: 'HASIL POST-TEST', s: () => 'Nilai & peringkat crew dari semua outlet', r: () => V.quizResults(), roles: ['master_trainer'] },
     belts: { t: 'SABUK CREW', s: () => 'Sabuk seluruh crew • terbuka untuk semua', r: () => V.belts(), roles: ['master_trainer', 'store_trainer', 'staff'] },
-    rapot: { t: 'RAPOT CREW', s: () => 'Skill, post-test, kehadiran & perilaku tiap semester', r: () => V.rapotList(), roles: ['master_trainer'] },
+    rapot: { t: 'RAPOT CREW', s: () => 'Skill, post-test, kehadiran, kompetensi & perilaku tiap semester', r: () => V.rapotList(), roles: ['master_trainer'] },
     my_rapot: { t: 'RAPOT SAYA', s: () => 'Perkembanganmu tiap semester', r: () => V.myRapot(), roles: ['store_trainer', 'staff'] },
     outlet_schedule: { t: 'JADWAL TRAINING', s: () => 'Training dari Master Trainer untuk outletmu', r: () => V.outletSchedule(), roles: ['store_trainer'] },
     outlet_crew: { t: 'ABSENSI CREW', s: () => 'Kehadiran dan perkembangan crew outletmu', r: () => V.outletCrew(), roles: ['store_trainer'] },

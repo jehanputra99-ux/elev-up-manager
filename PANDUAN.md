@@ -99,16 +99,16 @@ Ada di halaman *Sabuk Crew*. Isinya di-upload Master Trainer lewat Excel, bukan 
 
 ## Rapot crew
 
-Menu *Rapot Crew*. Isinya per semester (Januari–Juni, Juli–Desember): skill sabuk yang lolos, rata-rata post-test, kehadiran training, perilaku kerja, dan daftar yang masih kurang.
+Menu *Rapot Crew*. Isinya per semester (Januari–Juni, Juli–Desember): skill sabuk yang lolos, rata-rata post-test, kehadiran training, kompetensi, perilaku kerja, dan daftar yang masih kurang.
 
-1. **Menilai:** tekan **Nilai** pada nama crew, pilih level 1–4 untuk tiap perilaku, lalu **Simpan**. Boleh disimpan sebagian. Yang bisa dinilai hanya semester ini dan semester sebelumnya.
+1. **Menilai:** tekan **Nilai** pada nama crew, pilih level 1–4 untuk tiap kompetensi dan perilaku, lalu **Simpan**. Boleh disimpan sebagian. Yang bisa dinilai hanya semester ini dan semester sebelumnya.
 2. **Yang menilai:** Master Trainer dan pengelola. Nama penilai dicatat server.
-3. **Yang melihat:** crew dan Store Trainer hanya melihat rapotnya sendiri di *Rapot Saya*, setelah semua perilaku dinilai. Store Trainer tidak menerima rapot crew outletnya. Ini diputuskan server.
-4. **Daftar perilaku dan level wajib** diambil dari Excel profil jabatan, lembar *Jabatan*, bagian *Perilaku kerja*. Judulnya diawali kode (B1, A1, …), isinya seperti "Bermutu • Level wajib 2". Jabatan *Waiters* memakai profil *Waitress*; crew baru memakai profil jabatan yang bukan senior. Jabatan tanpa profil belum bisa dinilai perilakunya.
+3. **Yang melihat:** crew dan Store Trainer hanya melihat rapotnya sendiri di *Rapot Saya*, setelah semua butirnya dinilai. Store Trainer tidak menerima rapot crew outletnya. Ini diputuskan server.
+4. **Yang dinilai dan level wajibnya** diambil dari Excel profil jabatan, lembar *Jabatan*, bagian *Kompetensi* (isinya diawali "Level 2 dari 4") dan *Perilaku kerja* (judulnya diawali kode B1, A1, …, isinya seperti "Bermutu • Level wajib 2"). Mengganti nama kompetensi berarti kompetensi itu dinilai ulang. Jabatan *Waiters* memakai profil *Waitress*; crew baru memakai profil jabatan yang bukan senior. Jabatan tanpa profil belum bisa dinilai.
 
 Rapot belum menjadi syarat naik sabuk.
 
-**Statistik Saya** ada di beranda crew dan Store Trainer. Crew: nilai post-test, jam training dan kehadiran, skill menuju sabuk berikutnya, dan perilaku dari rapot terakhir. Store Trainer: rata-rata nilai crew di training yang ia bawakan, jam mengajar, skill, dan perilakunya sendiri.
+**Statistik Saya** ada di beranda crew dan Store Trainer: dua grafik jaring, Kompetensi dan Perilaku BAGI, dari rapot terakhir yang selesai dinilai. Garis putus-putus = level wajib, bidang biru = level sekarang. Sebelum ada rapot, hanya level wajib jabatannya yang tampil.
 
 **Sertifikat:** *Absensi Training → Sertifikasi Sabuk → Lihat & cetak*. Hanya Master Trainer dan pengelola yang bisa menerbitkan, mengunduh, dan mencetak; crew hanya melihat sertifikatnya di menu *Sertifikat*. Ukurannya A4 mendatar; cetak dengan skala 100%. Penanda tangannya adalah akun yang menerbitkan (dicatat server). Desainnya di `web/js/cert.js`.
 
