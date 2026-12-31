@@ -38,11 +38,17 @@ async function layani(q, env) {
     return tolak(404, 'Tidak ada');
 }
 
-// Daftar room yang sedang buka. Room melapor saat isinya berubah dan tiap 10 menit; yang lama diam dianggap bubar.
+// Daftar room yang sedang buka. Room melapor saat isinya berubah dan tiap 10 menit selama ada yang bermain.
+// Room yang cuma menunggu tidak mengirim apa-apa, jadi yang lama diam ditanya dulu isinya; hanya yang kosong dihapus.
 export class Lobi extends DurableObject {
-  async catat(kode, d) { if (d) await this.ctx.storage.put('r:' + kode, { ...d, t: Date.now() }); else await this.ctx.storage.delete('r:' + kode); }
+  async catat(kode, d) { if (d) await this.ctx.storage.put('r:' + kode, { ...d, nama: d.nama || (await this.ctx.storage.get('r:' + kode))?.nama || '', t: Date.now() }); else await this.ctx.storage.delete('r:' + kode); }
   async isi() {
-    const l = [], basi = []; for (const [k, v] of await this.ctx.storage.list({ prefix: 'r:', limit: 500 })) if (Date.now() - v.t > 25 * 60e3) basi.push(k); else l.push({ kode: k.slice(2), g: v.g, n: v.n, nm: v.nm, nama: v.nama, m: v.m, t: v.t });
+    const l = [], basi = [], semua = await this.ctx.storage.list({ prefix: 'r:', limit: 500 });
+    await Promise.all([...semua].filter(([, v]) => Date.now() - v.t > 12 * 60e3).slice(0, 20).map(async ([k, v]) => {
+      const n = await this.env.TIM.get(this.env.TIM.idFromName(k.slice(2))).jumlah().catch(() => null); if (n === null) return; // sedang tersendat: ditanya lagi nanti
+      if (n > 0) { v.n = n; v.t = Date.now(); await this.ctx.storage.put(k, v); } else { semua.delete(k); basi.push(k); }
+    }));
+    for (const [k, v] of semua) l.push({ kode: k.slice(2), g: v.g, n: v.n, nm: v.nm, nama: v.nama, m: v.m, t: v.t });
     if (basi.length) await this.ctx.storage.delete(basi.slice(0, 128));
     return l.sort((a, b) => (a.n >= MAKS) - (b.n >= MAKS) || b.t - a.t).slice(0, 30).map(({ t, ...a }) => a);
   }
@@ -51,7 +57,7 @@ export class Lobi extends DurableObject {
 export class Tim extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.jatah = new Map(); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
   async buat(kode, g, nm, b) { if (await this.ctx.storage.get('r')) return false; await this.ctx.storage.put('r', { kode, g, nm, b, w: null }); await this.ctx.storage.setAlarm(Date.now() + SISA); return true; }
-  async jumlah() { return await this.ruang() ? this.semua().length : -1; }
+  async jumlah() { if (!await this.ruang()) return -1; this.sapu(); return this.semua().length; }
   async ruang() { return this.r ??= await this.ctx.storage.get('r'); }
   semua() { return this.ctx.getWebSockets().filter(w => w.readyState === 1 && w.deserializeAttachment()?.id).sort((a, b) => a.deserializeAttachment().t - b.deserializeAttachment().t); }
   // diterima dulu; saat 'halo' baru ditolak lewat kode penutup supaya halaman bisa menampilkan alasannya
@@ -61,11 +67,13 @@ export class Tim extends DurableObject {
   }
   kirim(ws, d) { try { ws.send(typeof d === 'string' ? d : JSON.stringify(d)); } catch {} }
   sebar(d, kecuali) { const s = JSON.stringify(d); for (const w of this.semua()) if (w !== kecuali) this.kirim(w, s); }
-  daftar(kecuali) { const l = this.semua().filter(w => w !== kecuali); this.sebar({ j: 'tim', g: this.r.g, nm: this.r.nm, b: this.r.b, l: l.map((w, i) => { const a = w.deserializeAttachment(); return { id: a.id, n: a.n, k: a.k, w: a.w, m: a.m, s: a.s ? 1 : 0, p: i === 0 ? 1 : 0 }; }) }, kecuali); this.lapor(kecuali); }
-  // isi room untuk daftar umum; hanya dikirim kalau berubah atau sudah 10 menit
-  lapor(kecuali) {
-    const l = this.semua().filter(w => w !== kecuali), n = l.length, nama = l[0]?.deserializeAttachment().n ?? '', m = l.some(w => w.deserializeAttachment().m) ? 1 : 0, s = `${n} ${m} ${nama}`; if (!this.r || this.r.b || this.lap?.s === s && Date.now() - this.lap.t < 6e5) return;
-    this.lap = { s, t: Date.now() }; this.ctx.waitUntil(this.env.LOBI.get(this.env.LOBI.idFromName('umum')).catat(this.r.kode, n ? { g: this.r.g, n, nm: this.r.nm, nama, m } : null).catch(() => { this.lap = null; }));
+  daftar(kecuali, pamit) { const l = this.semua().filter(w => w !== kecuali); this.sebar({ j: 'tim', g: this.r.g, nm: this.r.nm, b: this.r.b, l: l.map((w, i) => { const a = w.deserializeAttachment(); return { id: a.id, n: a.n, k: a.k, w: a.w, m: a.m, s: a.s ? 1 : 0, p: i === 0 ? 1 : 0 }; }) }, kecuali); this.lapor(kecuali, pamit); }
+  // isi room untuk daftar umum; hanya dikirim kalau berubah atau sudah 10 menit. Room yang kosong karena sambungannya putus
+  // (pembuatnya pindah ke WhatsApp, layar HP mati) tetap tampil sebentar; yang kosong karena semua pamit langsung dicoret
+  lapor(kecuali, pamit) {
+    const l = this.semua().filter(w => w !== kecuali), n = l.length, nama = l[0]?.deserializeAttachment().n ?? '', m = l.some(w => w.deserializeAttachment().m) ? 1 : 0, s = `${n} ${m} ${nama} ${n ? '' : !!pamit}`; if (!this.r || this.r.b || this.lap?.s === s && Date.now() - this.lap.t < 6e5) return;
+    this.lap = { s, t: Date.now() }; const kode = this.r.kode, d = n || !pamit ? { g: this.r.g, n, nm: this.r.nm, nama, m } : null, tulis = () => this.env.LOBI.get(this.env.LOBI.idFromName('umum')).catat(kode, d);
+    this.antre = (this.antre ?? Promise.resolve()).then(() => tulis().catch(tulis)).catch(() => { this.lap = null; }); this.ctx.waitUntil(this.antre); // berurutan, dan dicoba sekali lagi kalau gagal
   }
   // jam room jalan terus sejak kabar terakhir ketua (0,024 jam per detik, sama dengan LAJU_JAM di main.js)
   jam() { const w = this.r.w; return w && { h: (w.h + (Date.now() - (w.t ?? Date.now())) / 1000 * .024) % 24, c: w.c }; }
@@ -73,7 +81,7 @@ export class Tim extends DurableObject {
   sapu() {
     const t = Date.now(); if (t - (this.tSapu ?? 0) < 15e3) return; this.tSapu = t; let ada = false;
     for (const w of this.semua()) { const a = w.deserializeAttachment(), akhir = Math.max(a.t0 ?? a.t, this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() ?? 0, this.kabar?.get(w) ?? 0); if (t - akhir > 95e3) { w.serializeAttachment({}); try { w.close(4000, ''); } catch {} ada = true; } }
-    if (ada) this.daftar();
+    if (ada) { this.daftar(); if (!this.semua().length) this.ctx.waitUntil(this.ctx.storage.put('r', this.r).then(() => this.ctx.storage.setAlarm(Date.now() + SISA))); }
   }
   boleh(ws, biaya) { const t = Date.now(), q = this.jatah.get(ws) ?? { n: 40, t }; q.n = Math.min(40, q.n + (t - q.t) / 1000 * 22) - biaya; q.t = t; this.jatah.set(ws, q); return q.n >= 0; }
 
@@ -138,8 +146,8 @@ export class Tim extends DurableObject {
       ws.serializeAttachment({ ...a, c }); this.sebar({ j: 'c', id: a.id, c }, ws);
     }
   }
-  async pergi(ws) { this.jatah.delete(ws); this.jatahS?.delete(ws); this.kabar?.delete(ws); const a = ws.deserializeAttachment(); if (!await this.ruang()) return; if (a?.id) { ws.serializeAttachment({}); this.daftar(ws); } if (!this.semua().some(w => w !== ws)) { await this.ctx.storage.put('r', this.r); await this.ctx.storage.setAlarm(Date.now() + SISA); } }
-  async webSocketClose(ws, kode) { try { ws.close(kode === 1005 || kode === 1006 ? 1000 : kode); } catch {} await this.pergi(ws); }
+  async pergi(ws, pamit) { this.jatah.delete(ws); this.jatahS?.delete(ws); this.kabar?.delete(ws); const a = ws.deserializeAttachment(); if (!await this.ruang()) return; if (a?.id) { ws.serializeAttachment({}); this.daftar(ws, pamit); } if (!this.semua().some(w => w !== ws)) { await this.ctx.storage.put('r', this.r); await this.ctx.storage.setAlarm(Date.now() + SISA); } }
+  async webSocketClose(ws, kode) { try { ws.close(kode === 1005 || kode === 1006 ? 1000 : kode); } catch {} await this.pergi(ws, kode === 1000 || kode === 1001); }
   async webSocketError(ws) { await this.pergi(ws); }
   async alarm() { if (this.semua().length) return; this.r = null; await this.ctx.storage.deleteAll(); }
 }

@@ -1,6 +1,10 @@
 {
-  "v": 17,
+  "v": 18,
   "riwayat": [
+    { "v": 18, "tgl": "31 Desember 2026", "isi": [
+      "Room bebas tidak lagi hilang dari daftar saat lama menunggu, atau saat pembuatnya pindah ke aplikasi lain sebentar.",
+      "Kalau room teman tidak kelihatan, daftar sekarang memberi tahu cara masuknya lewat kode."
+    ] },
     { "v": 17, "tgl": "31 Desember 2026", "isi": [
       "Badan tidak lagi amblas ke bangku saat mengambil air sambil duduk, dan tangan tetap di dayung saat naik perahu.",
       "Tombol tindakan di HP lebih kecil, dan tombol Minum besar hanya muncul kalau benar-benar haus.",
