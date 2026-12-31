@@ -48,7 +48,7 @@ Dipasang sebagai Worker kedua di Cloudflare, terpisah dari aplikasi training.
 4. Tekan Deploy. Percobaan pertama gagal kalau game belum ada di `main`: buka Settings, bagian Builds, ganti Production branch ke cabang yang berisi game ini. Setelah itu setiap push ke cabang tersebut langsung tayang ke pemain.
 5. Buka alamat `puncak-bersama-jehan.<akunmu>.workers.dev`, pilih Muncak bareng, pilih gunung, buat room, lalu bagikan kode atau tautannya. Room bebas tampil di daftar dan bisa dimasuki siapa saja; room berkode hanya bisa dimasuki lewat kodenya.
 
-Server tidak menyimpan akun, obrolan, atau nama. Kalau ketua mengeluarkan orang, tanda acak perangkatnya diingat sampai room terhapus. Room terhapus sendiri 15 menit setelah semua orang keluar.
+Server tidak menyimpan akun, obrolan, atau nama. Kalau ketua mengeluarkan orang, tanda acak perangkatnya diingat sampai room terhapus. Pemain yang meninggalkan game lebih dari 5 menit keluar dari room, dan room terhapus sendiri 5 menit setelah kosong.
 
 ## Di HP
 

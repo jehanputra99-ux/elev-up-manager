@@ -4,7 +4,7 @@ import { DurableObject } from 'cloudflare:workers';
 
 const MAKS = 10, HURUF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const GUNUNG = ['artapela','gede','merbabu','semeru','rinjani','kerinci'], TOKOH = ['jaka','melati','bayu','intan','rangga','laras','kakek'], CUACA = ['cerah','berawan','kabut','hujan','badai'], WARNA = /^[0-8]{3}$/, BARANG = /^[a-z_]{2,14}$/, TANDA = ['sini','air','tolong'], SALAM = ['halo','ayo','tunggu','istirahat','mantap'];
-const KODE = new RegExp(`^[${HURUF}]{5}$`), SISA = 15 * 60e3;
+const KODE = new RegExp(`^[${HURUF}]{5}$`), SISA = 5 * 60e3; // room kosong bertahan segini, sama dengan LAMA_PERGI di main.js
 const teks = (v, n) => typeof v === 'string' ? v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
 const angka = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null;
 // Room berada dekat pembuatnya. Kalau internet pembuatnya diputar lewat luar Asia, room tetap ditaruh di Asia
@@ -44,7 +44,7 @@ export class Lobi extends DurableObject {
   async catat(kode, d) { if (d) await this.ctx.storage.put('r:' + kode, { ...d, nama: d.nama || (await this.ctx.storage.get('r:' + kode))?.nama || '', t: Date.now() }); else await this.ctx.storage.delete('r:' + kode); }
   async isi() {
     const l = [], basi = [], semua = await this.ctx.storage.list({ prefix: 'r:', limit: 500 });
-    await Promise.all([...semua].filter(([, v]) => Date.now() - v.t > 12 * 60e3).slice(0, 20).map(async ([k, v]) => {
+    await Promise.all([...semua].filter(([, v]) => Date.now() - v.t > SISA).slice(0, 20).map(async ([k, v]) => {
       const n = await this.env.TIM.get(this.env.TIM.idFromName(k.slice(2))).jumlah().catch(() => null); if (n === null) return; // sedang tersendat: ditanya lagi nanti
       if (n > 0) { v.n = n; v.t = Date.now(); await this.ctx.storage.put(k, v); } else { semua.delete(k); basi.push(k); }
     }));
@@ -81,7 +81,7 @@ export class Tim extends DurableObject {
   sapu() {
     const t = Date.now(); if (t - (this.tSapu ?? 0) < 15e3) return; this.tSapu = t; let ada = false;
     for (const w of this.semua()) { const a = w.deserializeAttachment(), akhir = Math.max(a.t0 ?? a.t, this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() ?? 0, this.kabar?.get(w) ?? 0); if (t - akhir > 95e3) { w.serializeAttachment({}); try { w.close(4000, ''); } catch {} ada = true; } }
-    if (ada) { this.daftar(); if (!this.semua().length) this.ctx.waitUntil(this.ctx.storage.put('r', this.r).then(() => this.ctx.storage.setAlarm(Date.now() + SISA))); }
+    if (ada) { this.daftar(undefined, true); if (!this.semua().length) this.ctx.waitUntil(this.ctx.storage.put('r', this.r).then(() => this.ctx.storage.setAlarm(Date.now() + SISA))); }
   }
   boleh(ws, biaya) { const t = Date.now(), q = this.jatah.get(ws) ?? { n: 40, t }; q.n = Math.min(40, q.n + (t - q.t) / 1000 * 22) - biaya; q.t = t; this.jatah.set(ws, q); return q.n >= 0; }
 
