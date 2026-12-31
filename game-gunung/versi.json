@@ -1,6 +1,12 @@
 {
-  "v": 15,
+  "v": 16,
   "riwayat": [
+    { "v": 16, "tgl": "31 Desember 2026", "isi": [
+      "Danau sekarang berombak: tenang saat cerah, tinggi saat hujan dan badai. Perahu, perenang, dan pelampung ikut naik turun.",
+      "Ada buih di puncak ombak, jejak di belakang perahu, dan cipratan dari dayung dan haluan.",
+      "Perahu punya lampu yang menyala waktu malam.",
+      "Perahu tidak bisa lagi menembus batu besar dan gunung kecil di tengah danau Rinjani."
+    ] },
     { "v": 15, "tgl": "31 Desember 2026", "isi": [
       "Ada perahu kecil di setiap danau. Dekati, tekan Naik perahu, dayung ke tengah, lalu memancing di sana.",
       "Ada kursi kayu di tepi danau untuk memancing sambil duduk.",

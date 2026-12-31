@@ -2,8 +2,9 @@
 // Tidak ada kabar baru ke server: teman yang duduk di atas air digambar naik perahu, yang di air dalam tanpa duduk digambar berenang.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { matWarna, beriTepi } from './dunia.js';
+import { matWarna, beriTepi, halus } from './dunia.js';
 import { Rakit } from './bentuk.js';
+import { pendar } from './alam.js';
 export const APUNG=1.32; // air sedalam ini membuat badan terangkat: bahu tepat di permukaan
 const GELADAK=.07, BANGKU=.27, KERUK=.32, TINGGI_KURSI=.36; // lantai perahu di atas permukaan air, bangku di atas lantai, air terdangkal untuk perahu
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z), KOTAK=new THREE.BoxGeometry(1,1,1), TAB=(a,b,h,s=9)=>new THREE.CylinderGeometry(a,b,h,s);
@@ -20,6 +21,8 @@ function geo(){ if(G)return G; const k=new Rakit(), T=(p,r)=>new THREE.TubeGeome
   for(let i=-2;i<=2;i++)k.t(KOTAK,'#8f5b30',i*.165,GELADAK+.004,0,.012,.012,2.3);
   for(const [z,l] of[[-.06,1.16],[-1.02,.86],[.98,.88]])k.t(KOTAK,'#b9793f',0,GELADAK+BANGKU-.025,z,l,.05,z===-.06?.36:.26);
   k.t(TAB(.09,.075,.17,12),'#5b7f8c',.2,GELADAK+.09,-.66);k.t(new THREE.TorusGeometry(.09,.02,6,14),'#d9c48a',-.17,GELADAK+.03,.72,1,1,1,1.57);k.t(new THREE.TorusGeometry(.06,.02,6,12),'#cbb375',-.17,GELADAK+.06,.72,1,1,1,1.57);
+  // lampu di haluan
+  k.t(TAB(.018,.022,.8,7),'#4a2c1a',0,.83,1.42).t(TAB(.05,.062,.02,10),'#3b3f45',0,1.23,1.42).t(TAB(.045,.045,.13,10),'#f6d28a',0,1.305,1.42).t(new THREE.ConeGeometry(.075,.07,10),'#3b3f45',0,1.4,1.42);
   const d=new Rakit().t(TAB(.017,.02,1.6,8),'#c79a5e',0,0,.32,1,1,1,1.57).t(new THREE.CapsuleGeometry(.075,.26,4,10),'#c0492f',0,0,1.23,1,1,.2,1.57,0,0);
   // kursi: batang kayu dibelah di atas dua tunggul, dengan cagak joran di samping
   const u=new Rakit().t(new THREE.CylinderGeometry(.21,.21,1.15,14,1,false,0,Math.PI),'#7a5233',0,TINGGI_KURSI-.012,0,1,1,.9,0,0,-Math.PI/2).t(KOTAK,'#d3a066',0,TINGGI_KURSI-.02,0,1.14,.03,.4).t(TAB(.13,.16,.46,10),'#64432b',-.36,.02,0).t(TAB(.13,.16,.46,10),'#64432b',.36,.02,0).t(TAB(.02,.026,.7,7),'#6e4c30',-.78,.25,.5,1,1,1,.12).t(TAB(.013,.017,.17,6),'#6e4c30',-.815,.65,.55,1,1,1,0,0,.5).t(TAB(.013,.017,.17,6),'#6e4c30',-.745,.65,.55,1,1,1,0,0,-.5).t(TAB(.12,.1,.22,12),'#4f7f94',.82,.1,.22).t(new THREE.TorusGeometry(.12,.012,6,14),'#dfe6e8',.82,.21,.22,1,1,1,1.57);
@@ -31,16 +34,27 @@ const mesh=g=>{const o=new THREE.Mesh(g,matWarna);o.castShadow=o.receiveShadow=t
 export const kayuh=(f,k,o)=>o.set(.27,GELADAK+BANGKU+.27+.075*Math.cos(f)*k-(1-k)*.05,.33+.15*Math.sin(f)*k);
 const H=V(),TL=V(.6,.45,.42),AR=V(),ZP=V(0,0,1);
 class Perahu{
-  constructor(){ const g=geo();this.g=new THREE.Group();this.b=beriTepi(mesh(g.perahu));this.g.add(this.b);this.dy=[-1,1].map(s=>{const o=beriTepi(mesh(g.dayung));this.g.add(o);o.userData.s=s;return o;});this.f=0;this.k=0;this.y=0; }
+  constructor(){ const g=geo();this.g=new THREE.Group();this.b=beriTepi(mesh(g.perahu));this.g.add(this.b);this.dy=[-1,1].map(s=>{const o=beriTepi(mesh(g.dayung));this.g.add(o);o.userData.s=s;return o;});this.f=0;this.k=0;this.y=0;this.ox=0;this.oz=0;this.sela=0;this.g.rotation.order='YXZ'; }
   // laju: kecepatan maju, belok: kecepatan putar
-  maju(dt,t,air,laju=0,belok=0){ const mau=Math.min(1,Math.abs(laju)/1.1+Math.abs(belok)*.7);this.k+=(mau-this.k)*(1-Math.exp(-dt*5));this.f+=dt*(1.5+Math.abs(laju)*1.25)*Math.min(1,this.k*4)*(laju<-.1?-1:1); this.y=air+Math.sin(t*1.3+this.x*.7)*.014;
-    this.g.position.set(this.x,this.y,this.z);this.g.rotation.set(Math.sin(t*1.1+this.z)*.008,this.a,Math.sin(t*.9+this.x)*.014-belok*.035);
+  // ikut ombak: tinggi rata-rata di bawah lambung, mengangguk dan oleng menurut kemiringan airnya. D: dunia, p: partikel
+  ombak(dt,D,p,laju){ const s=Math.sin(this.a),c=Math.cos(this.a),h=(m,n)=>D.ombak(this.x+s*m+c*n,this.z+c*m-s*n),a=h(1.25,0),b=h(-1.25,0),e=h(0,.55),f=h(0,-.55),k=1-Math.exp(-dt*9),jp=x=>Math.max(-.26,Math.min(.26,x)),x0=this.ox; this.ox+=(jp(-Math.atan((a-b)/2.5))-this.ox)*k;this.oz+=(jp(Math.atan((e-f)/1.1)*.8)-this.oz)*k; this.naik=(a+b+e+f+h(0,0))/5+.02;
+    if(!p)return; const cs=Math.floor(this.f/6.2832-.02);if(cs!==this.cs){this.cs=cs;if(this.k>.35)for(const o of this.dy){const n=o.userData.s*1.72;p.ciprat(this.x+c*n+s*.52,this.y+.02,this.z-s*n+c*.52,-s*.5,-c*.5,.55,5);}}
+    // haluan menghantam air sesudah terangkat
+    this.sela-=dt;if(this.sela<0&&this.ox>.03&&this.ox-x0>.0012&&Math.abs(this.ox)+Math.abs(laju)*.05>.1){this.sela=.9;for(const n of[-1,1])p.ciprat(this.x+s*1.45+c*n*.3,this.y+.05,this.z+c*1.45-s*n*.3,s*(.5+laju*.4)+c*n*.9,c*(.5+laju*.4)-s*n*.9,1.15,9);} }
+  maju(dt,t,air,laju=0,belok=0,D=null,p=null){ this.lj=laju; if(D)this.ombak(dt,D,p,laju); const mau=Math.min(1,Math.abs(laju)/1.1+Math.abs(belok)*.7);this.k+=(mau-this.k)*(1-Math.exp(-dt*5));this.f+=dt*(1.5+Math.abs(laju)*1.25)*Math.min(1,this.k*4)*(laju<-.1?-1:1); this.y=air+(this.naik||0)+Math.sin(t*1.3+this.x*.7)*.01;
+    this.g.position.set(this.x,this.y,this.z);this.g.rotation.set(this.ox+Math.sin(t*1.1+this.z)*.008,this.a,this.oz+Math.sin(t*.9+this.x)*.014-belok*.035);
     for(const o of this.dy){ const s=o.userData.s; kayuh(this.f,this.k,H);H.x*=s;AR.set(TL.x*s,TL.y,TL.z).sub(H);o.quaternion.setFromUnitVectors(ZP,AR.normalize());o.position.copy(H).addScaledVector(AR,.42); } }
 }
 /* ---------- semua danau di satu gunung ---------- */
 export class Danau{
-  constructor(D,gugus){ this.D=D;this.gugus=gugus;this.p=[];this.kursi=[];this.kawan=new Map();this.t=0; for(const d of D.danau)this.isi(d); }
+  constructor(D,gugus){ this.D=D;this.gugus=gugus;this.p=[];this.kursi=[];this.kawan=new Map();this.t=0;this.besar=.07; for(const d of D.danau)this.isi(d); if(this.p.length){this.sinar=pendar(Array.from({length:12},()=>({x:0,y:-999,z:0,r:.95,a:.9,w:[2.4,1.35,.5]})));gugus.add(this.sinar);} }
+  muka(x,z){ const w=this.D.basah(x,z);return w?w.y+this.D.ombak(x,z):null; }
+  semua(){ return[...this.p.filter(o=>o.g.visible),...this.kawan.values()]; }
+  // tempat lampu perahu, untuk cahaya di sekitarnya
+  lampu(){ return this.semua().map(o=>({x:o.x+Math.sin(o.a)*1.42,y:o.y+1.3-o.ox*1.4,z:o.z+Math.cos(o.a)*1.42})); }
   dalam(x,z){ const w=this.D.basah(x,z);return w?w.y-this.D.tinggi(x,z):0; }
+  // gunung kecil di tengah danau tidak bisa ditembus; geser titik P ke luar tepinya
+  luarPulau(P,lebih=0){ for(const {pulau:q} of this.D.danau)if(q){const a=P.x-q.x,b=P.z-q.z,l=Math.hypot(a,b),r=q.r+lebih;if(l<r){P.x=q.x+(l?a/l:1)*r;P.z=q.z+(l?b/l:0)*r;return true;}} return false; }
   // yang diinjak kaki: dasar danau, atau permukaan air dikurangi badan yang terendam
   lantai(x,z){ const w=this.D.basah(x,z),h=this.D.tinggi(x,z);return w?Math.max(h,w.y-APUNG):h; }
   // titik air pertama dari (x,z) ke tengah danau, sedalam n
@@ -69,16 +83,17 @@ export class Danau{
   alasKursi(k){ return Danau.alas(k,k.y,k.y+TINGGI_KURSI,.25,this.D.tinggi.bind(this.D)); }
   // satu langkah mendayung. mx,mz: arah yang diinginkan (dunia), l: kuatnya
   dayung(o,dt,mx,mz,l){ const mau=l>.05?Math.atan2(mx,mz):o.a,b=Math.atan2(Math.sin(mau-o.a),Math.cos(mau-o.a)),bl=l>.05?Math.max(-1.25,Math.min(1.25,b*2)):0; o.w=(o.w||0)+(bl-(o.w||0))*(1-Math.exp(-dt*3)); o.a+=o.w*dt; o.v=(o.v||0)+(l*Math.max(0,Math.cos(b))*2.9-(o.v||0))*(1-Math.exp(-dt*(l>.05?1.3:.7)));
-    const s=Math.sin(o.a),c=Math.cos(o.a),x=o.x+s*o.v*dt,z=o.z+c*o.v*dt,d0=this.dalam(o.x,o.z),d1=this.dalam(x,z),h0=this.dalam(o.x+s*1.5,o.z+c*1.5),h1=this.dalam(x+s*1.5,z+c*1.5); let kandas=false; if((d1<KERUK&&d1<=d0)||(h1<.12&&h1<=h0)){kandas=o.v>.6;o.v=0;}else{o.x=x;o.z=z;} return kandas; }
+    const s=Math.sin(o.a),c=Math.cos(o.a),x=o.x+s*o.v*dt,z=o.z+c*o.v*dt,d0=this.dalam(o.x,o.z),d1=this.dalam(x,z),h0=this.dalam(o.x+s*1.5,o.z+c*1.5),h1=this.dalam(x+s*1.5,z+c*1.5); let kandas=false; const batu=(a,b)=>!this.lapang(a,b,.62)||!this.lapang(a+s*1.15,b+c*1.15,.42); if((d1<KERUK&&d1<=d0)||(h1<.12&&h1<=h0)||(o.v>.02&&batu(x,z)&&!batu(o.x,o.z))){kandas=o.v>.6;o.v=0;}else{o.x=x;o.z=z;if(this.luarPulau(o,5))o.v*=Math.max(0,1-dt*3);} return kandas; }
   // teman di danau; dipanggil dari mabar.js. sk: sikapnya
   teman(t,sk,dt){ const D=this.D,w=D.basah(t.x,t.z),dl=w?w.y-D.tinggi(t.x,t.z):0,o={}; if(sk&16&&!(sk&4))return o; let a=t.yaw;
-    if(w&&dl>.3&&sk&4){ let q=this.kawan.get(t.id);if(!q){q=new Perahu();q.a=a;q.x=t.x;q.z=t.z;this.kawan.set(t.id,q);this.gugus.add(q.g);} const v=Math.hypot(t.x-q.x,t.z-q.z)/Math.max(dt,.001);q.a=sudut(q.a,a,1);q.x=t.x;q.z=t.z;q.d=w;q.saat=this.t;q.g.visible=t.p.g.visible;q.maju(dt,this.t,w.y,Math.min(3,v)); Object.assign(o,{y:q.y+GELADAK,v:0,darat:true,duduk:true,tinggi:this.alasPerahu(q),dayung:sk&8?null:q,ambil:false}); }
-    else if(dl>APUNG&&!(sk&2)){ Object.assign(o,{y:w.y-APUNG,tinggi:null,renang:true,darat:true,busur:0}); }
+    if(w&&dl>.3&&sk&4){ let q=this.kawan.get(t.id);if(!q){q=new Perahu();q.a=a;q.x=t.x;q.z=t.z;this.kawan.set(t.id,q);this.gugus.add(q.g);} const v=Math.hypot(t.x-q.x,t.z-q.z)/Math.max(dt,.001);q.a=sudut(q.a,a,1);q.x=t.x;q.z=t.z;q.d=w;q.saat=this.t;q.g.visible=t.p.g.visible;q.v=(q.v||0)+(Math.min(3,v)-(q.v||0))*(1-Math.exp(-dt*4));q.maju(dt,this.t,w.y,q.v,0,D,t.jarak<45?this.ptk:null); Object.assign(o,{y:q.y+GELADAK,v:0,darat:true,duduk:true,tinggi:this.alasPerahu(q),oleng:q.g.rotation,dayung:sk&8?null:q,ambil:false}); }
+    else if(dl>APUNG&&!(sk&2)){ Object.assign(o,{y:w.y-APUNG+D.ombak(t.x,t.z),tinggi:null,renang:true,darat:true,busur:0}); }
     else if(sk&4){ const k=this.kursi.find(k=>Math.hypot(k.x-t.x,k.z-t.z)<.35);if(k)o.tinggi=this.alasKursi(k); }
     // memancing: sedang sibuk dan menghadap air
-    if(sk&8&&(o.dayung===null||(!w||dl<1)&&this.dekatAir(t))){ const r=this.umpan(t.x,t.z,a);if(r){t.pc=(t.pc||0)+dt;o.pancing={t:t.pc,lama:1e9,jauh:r,air:this.dekatAir(t)?.y??w?.y};o.ambil=false;} } if(!o.pancing)t.pc=0; return o; }
-  // pakai: perahu yang sedang kunaiki
-  maju(dt,t,pakai){ this.t=t; for(const [id,q] of this.kawan)if(q.saat===undefined||t-q.saat>.5){q.g.removeFromParent();this.kawan.delete(id);}
+    if(sk&8&&(o.dayung===null||(!w||dl<1)&&this.dekatAir(t))){ const r=this.umpan(t.x,t.z,a);if(r){t.pc=(t.pc||0)+dt;o.pancing={t:t.pc,lama:1e9,jauh:r,air:this.muka(t.x+Math.sin(a)*r,t.z+Math.cos(a)*r)};o.ambil=false;} } if(!o.pancing)t.pc=0; return o; }
+  // pakai: perahu yang sedang kunaiki; cuaca: menentukan besar ombaknya
+  maju(dt,t,pakai,cam,cuaca,ptk){ this.t=t;this.ptk=ptk; if(cuaca){const b=.06+.13*Math.min(1,cuaca.hujan*1.4)+.24*halus(.55,1,cuaca.hujan)+.05*cuaca.angin;this.besar+=(b-this.besar)*(1-Math.exp(-dt*.35));}
+    if(cam){this.D.aturAir(cam,this.besar,this.semua().map(o=>({x:o.x,z:o.z,a:o.a,v:o.lj}))); if(this.sinar){const l=this.lampu(),a=this.sinar.geometry.attributes.a;for(let i=0;i<12;i++){const q=l[i];if(q)a.setXYZ(i,q.x,q.y,q.z);else a.setY(i,-999);}a.needsUpdate=true;}} for(const [id,q] of this.kawan)if(q.saat===undefined||t-q.saat>.5){q.g.removeFromParent();this.kawan.delete(id);}
     for(const d of this.D.danau){ let n=0;for(const q of this.kawan.values())if(q.d===d)n++; const L=this.p.filter(o=>o.d===d);for(let i=L.length-1;i>=0;i--){const o=L[i];if(o===pakai){o.g.visible=true;continue;}o.g.visible=n<=0;n--;} }
-    for(const o of this.p)if(o!==pakai&&o.g.visible){ if(o.v){this.dayung(o,dt,0,0,0);if(Math.abs(o.v)<.02)o.v=0;} o.maju(dt,t,o.d.y,0,0); } }
+    for(const o of this.p)if(o!==pakai&&o.g.visible){ if(o.v){this.dayung(o,dt,0,0,0);if(Math.abs(o.v)<.02)o.v=0;} const j=cam?Math.hypot(o.x-cam.position.x,o.z-cam.position.z):0;o.maju(dt,t,o.d.y,o.v||0,0,j<80?this.D:null,null); } }
 }

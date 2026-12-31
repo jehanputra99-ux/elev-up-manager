@@ -22,7 +22,7 @@ Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (Mes
 - `penunjuk.js` panah arah teman dan tanda lokasi
 - Masuk room dicoba sampai lima kali (`gabung` di `mabar.js`); kalau tetap gagal, `kenapa` menanyakan sebabnya ke server
 - `pasang.js` ajakan memasang game ke layar utama. Muncul tiap game dibuka dari tautan, tidak muncul di pratinjau atau kalau sudah dibuka dari ikonnya
-- `danau.js` perahu, kursi pancing, letak air yang sebenarnya, dan gambar teman yang naik perahu atau berenang. Pesan ke server tidak berubah: teman yang duduk di atas air digambar naik perahu
+- `danau.js` perahu, kursi pancing, letak air yang sebenarnya, dan gambar teman yang naik perahu atau berenang. Pesan ke server tidak berubah: teman yang duduk di atas air digambar naik perahu. Ombaknya dihitung di `dunia.js` (`GEL`, `ombak`): kalau rumusnya diubah, perahu dan gambarnya ikut berubah bersama
 - `kabar.js` dan `versi.json` pemberitahuan update. **Setiap kali ada perubahan yang tayang, naikkan `v` di `versi.json` dan tulis isinya di paling atas `riwayat`.** Pemain yang sedang main diberi tahu paling lama 5 menit, dan daftar perubahannya muncul saat mereka membuka versi baru
 - `mik.js` dan `mik-olah.js` ngobrol pakai suara, lewat server room dan tidak direkam
 - `jejak.js` menebak posisi teman di antara kabar yang datang, supaya gerak bareng tidak terasa telat
