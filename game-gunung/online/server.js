@@ -102,6 +102,7 @@ export class Tim extends DurableObject {
       if (a.id) return; const kunci = teks(d.kunci, 40); if (kunci.length < 16) return ws.close(4400, 'Pesan tidak sah');
       let t = Date.now(); for (const w of this.semua()) { const b = w.deserializeAttachment(); if (b.kunci === kunci) { t = b.t; w.serializeAttachment({}); try { w.close(4409, 'Tersambung dari tempat lain'); } catch {} } }
       const hp = teks(d.hp, 40); if (this.r.x?.some(k => k === kunci || k === hp)) return ws.close(4410, 'Kamu dikeluarkan oleh ketua room');
+      if (this.semua().length >= MAKS) { this.tSapu = 0; this.sapu(); } // yang sudah hilang tidak boleh memakan tempat
       if (this.semua().length >= MAKS) return ws.close(4403, 'Room sudah penuh');
       const b = { id: crypto.randomUUID().slice(0, 8), kunci, hp, t, t0: Date.now(), n: teks(d.n, 16) || 'Pendaki', k: TOKOH.includes(d.k) ? d.k : 'jaka', w: WARNA.test(d.w) ? d.w : '000', m: 0, s: 0, v: d.v ? 1 : 0, c: [] };
       ws.serializeAttachment(b); this.kirim(ws, { j: 'masuk', id: b.id, kode: this.r.kode, g: this.r.g, w: this.jam(), kemah: this.semua().filter(w => w !== ws).map(w => { const x = w.deserializeAttachment(); return [x.id, x.c]; }) }); this.daftar(); return;
