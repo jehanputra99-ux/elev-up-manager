@@ -63,7 +63,7 @@ input{font:700 18px Nunito,sans-serif;color:#3b1d10;background:#fffaf0;border:2.
 .sentuh #qMakan,.sentuh #qSenter{display:none!important}
 #fps{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;bottom:max(6px,env(safe-area-inset-bottom));font-size:14px}
 #tumbang{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,86vw);display:grid;gap:8px;justify-items:center;text-align:center;padding:18px;background:#f7ecd0;color:#3b1d10;text-shadow:none;border:4px solid #3b1d10;border-radius:18px 14px 20px 13px;font:600 16px/1.4 Nunito,sans-serif}#tumbang b{font-size:26px;line-height:1}#tumbang i{font-style:normal;font-weight:800}
-#hitung{position:absolute;inset:0;display:grid;place-items:center;font-size:150px;line-height:1;padding-bottom:40vh}.memotret #hud>:not(#hitung),.lemas #aksi,.lemas #cepat,.lemas #stik{display:none!important}
+#hitung{position:absolute;inset:0;display:grid;place-items:center;font-size:150px;line-height:1;padding-bottom:40vh}.memotret #hud>:not(#hitung,#bingkai,#aturFoto),.lemas #aksi,.lemas #cepat,.lemas #stik{display:none!important}
 .bagian{display:flex;gap:4px;border-bottom:2px solid #a97b4c}.bagian button{flex:1;min-height:40px;padding:2px 4px 0;border-radius:10px 8px 0 0}.bagian [aria-pressed=true]{background:#a97b4c;color:#fff}
 .palet{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}.palet button{padding:0;min-height:0;aspect-ratio:1;border:2.500px solid #3b1d10;border-radius:10px 8px 11px 7px;display:grid;place-items:center;overflow:hidden}.palet small{font:700 11px Nunito,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}.palet [aria-pressed=true]{outline:3px solid #ea6a1c;outline-offset:1px}
 .atur{display:grid;gap:4px;margin-bottom:18px}.atur label{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,220px);gap:12px;align-items:center;min-height:44px}.atur input{color-scheme:light;min-height:0;padding:0;border:0;background:none;accent-color:var(--merah);height:28px}.atur input[type=checkbox]{width:28px;justify-self:end}.atur input[type=range]{touch-action:pan-x}
@@ -231,3 +231,14 @@ body:not(.sentuh) #cepat small{left:20px;top:-10px}
 [data-layar=diri] #kartu>.utama{position:sticky;bottom:0}
 /* HP mendatar: tombol tindakan lebih kecil supaya tidak menutupi pemain */
 @media(max-height:480px){.sentuh #aksi{font-size:16px;min-height:44px;padding:1px 30px 0 17px;bottom:14px}.sentuh #aksi u{height:4px;bottom:5px;left:11px}}
+
+/* mode atur foto: bingkai, stik geser, tombol gaya, dan tombol jepret */
+#bingkai{position:absolute;border:3px solid #fff8e6;border-radius:10px;box-shadow:0 0 0 4000px #1b110a80;pointer-events:none}#bingkai[hidden],#aturFoto[hidden]{display:none!important}
+#aturFoto{position:absolute;inset:0;pointer-events:none}#aturFoto button{pointer-events:auto}
+#aturFoto p{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);margin:0;padding:5px 14px;border-radius:14px;background:#22382ae0;color:#fff;font:700 14px/1.3 Nunito,sans-serif;text-align:center;width:max-content;max-width:80vw;text-shadow:none}
+#aturFoto>div{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;justify-content:center}#aturFoto>div button{min-height:44px;min-width:44px;font-size:15px;padding:2px 12px 0;white-space:nowrap}
+#stikFoto,#fJepret{position:absolute;border-radius:50%;padding:0;display:grid;place-items:center;touch-action:none}
+#stikFoto{left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:96px;height:96px;background:#24140c80;border:3px solid #fff8e680}#stikFoto i{width:42px;height:42px;border-radius:50%;background:#cf8f4e;border:3px solid #3b1d10}
+#fJepret{right:max(22px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:78px;height:78px;background:#fff8e640;border:5px solid #fff8e6}#fJepret i{width:54px;height:54px;border-radius:50%;background:#ea6a1c;border:3px solid #3b1d10}#fJepret:active i{transform:scale(.88)}
+@media(orientation:portrait) and (max-width:700px){#aturFoto>div{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 118px);flex-wrap:wrap;width:94vw}#fJepret{top:auto;transform:none;bottom:max(24px,env(safe-area-inset-bottom));right:calc(50% - 39px)}}
+#aturFoto p{transition:opacity .5s 1.5s}#aturFoto.paham p{opacity:0}

@@ -31,7 +31,7 @@ export class Genggam{
     this.tali=null; if(bd>.001){ const tr=o.tarik||0; if(this.tr0-tr>.2)this.lepas=.62; this.tr0=tr; this.lepas=Math.max(0,this.lepas-dt); if(this.lepas<.3)this.trT+=(tr-this.trT)*(this.lepas>0?1-Math.exp(-dt*12):1-Math.exp(-dt*40)); const gemetar=tr*.0016; const U=V(.13,1,0).applyAxisAngle(SY,ar[0]); U.addScaledVector(D,-U.dot(D)).normalize();
       // jangkar: ujung tarikan di rahang, segaris dengan mata
       const J=V(.052,.035,.128).applyAxisAngle(SY,ar[0]).add(this.pK); J.y+=Math.sin(o.umur*2.1)*.002+Math.sin(o.umur*31)*gemetar;
-      const qL=arahTangan(Q(),D.clone().negate(),U), PJ=.39, W=J.clone().sub(V(BUSUR.x,BUSUR.y+PJ,BUSUR.z+PANAH).applyQuaternion(qL)); W.y+=(1-halus(0,.5,bd))*-.15; this.lengan('L',W,KU.busur,qL,bd);
+      const qL=arahTangan(Q(),D.clone().negate(),U), PJ=.39, W=J.clone().sub(V(BUSUR.x,BUSUR.y+PJ,BUSUR.z+PANAH).applyQuaternion(qL)); W.y+=(1-halus(0,.75,bd))*-.22; W.addScaledVector(D,.045*halus(.3,.62,this.lepas)); this.lengan('L',W,KU.busur,qL,bd);
       const o0=V(BUSUR.x,BUSUR.y,BUSUR.z+PANAH).applyQuaternion(this.q.L).add(this.w.L), Dn=V(0,-1,0).applyQuaternion(this.q.L), pj=jepit(J.clone().sub(o0).dot(Dn)*-1-.17,.06,.26); this.tali=pj*tr;
       const T=o0.addScaledVector(Dn,-.17-pj*this.trT); // titik panah di tali
       // sesudah lepas, tangan terdorong ke belakang, lalu kembali mengait tali
