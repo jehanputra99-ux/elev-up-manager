@@ -193,6 +193,18 @@
     res.avgScore = EU.avg(res.scores);
     return res;
   };
+  // Training selesai yang seharusnya diikuti tiap orang: Map id -> [{ s, a }]. Yang terdaftar tapi tidak absen tetap ikut (a = {}), kalau tidak persentase hadirnya terlalu bagus.
+  // Trainer yang membawakan, atau trainer outlet yang tidak absen, tidak dianggap bolos.
+  EU.trainingMap = (only) => {
+    const out = new Map(), att = new Map(); Store.all('att').forEach((a) => { if (!only || a.staffId === only) att.set(a.sid + '__' + a.staffId, a); });
+    const byS = new Map(); att.forEach((a) => { const l = byS.get(a.sid); if (l) l.push(a.staffId); else byS.set(a.sid, [a.staffId]); });
+    Store.all('sessions').filter(EU.isCounted).forEach((s) => new Set([...s.expected, ...(byS.get(s.id) || [])]).forEach((id) => {
+      if ((only && id !== only) || s.trainerId === id) return; const a = att.get(s.id + '__' + id); if (!a && EU.trainerIds(EU.outlet(s.outletId)).includes(id)) return;
+      const l = out.get(id), x = { s, a: a || {} }; if (l) l.push(x); else out.set(id, [x]);
+    }));
+    return out;
+  };
+  EU.trainingsOf = (id) => EU.trainingMap(id).get(id) || [];
   EU.attAll = () => Store.all('att');
 
   // ------------------------------------------------------------------ CERTS / BELT

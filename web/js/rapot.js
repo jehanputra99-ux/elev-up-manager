@@ -26,7 +26,7 @@
   // ---- angka training selama semester itu, hanya dari training yang sudah selesai
   const training = (id, p) => {
     const y = p.slice(0, 4), a = y + (p.endsWith('1') ? '-01' : '-07'), b = y + (p.endsWith('1') ? '-06' : '-12'); let n = 0, here = 0; const sc = [];
-    Store.all('att').forEach((x) => { if (x.staffId !== id) return; const s = Store.get('sessions', x.sid), m = s && s.date.slice(0, 7); if (!s || !EU.isCounted(s) || m < a || m > b) return; n++; if (x.status === 'Hadir') { here++; if (x.score != null) sc.push(x.score); } });
+    EU.trainingsOf(id).forEach(({ s, a: x }) => { const m = s.date.slice(0, 7); if (m < a || m > b) return; n++; if (x.status === 'Hadir') { here++; if (x.score != null) sc.push(x.score); } });
     return { n, here, test: sc.length ? Math.round(EU.avg(sc)) : null, tests: sc.length };
   };
 

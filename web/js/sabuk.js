@@ -28,8 +28,8 @@
 
   // Urutan calon: uji praktik dulu, lalu nilai post-test, lalu kehadiran
   const ranking = (belt) => {
-    const ses = new Map(Store.all('sessions').filter(EU.isCounted).map((s) => [s.id, s])), sum = new Map(), all = need(belt);
-    Store.all('att').forEach((a) => { if (!ses.has(a.sid)) return; const r = sum.get(a.staffId) || { n: 0, here: 0, sc: [] }; r.n++; if (a.status === 'Hadir') { r.here++; if (a.score != null) r.sc.push(a.score); } sum.set(a.staffId, r); });
+    const sum = new Map(), all = need(belt);
+    EU.trainingMap().forEach((l, id) => { const r = { n: l.length, here: 0, sc: [] }; l.forEach(({ a }) => { if (a.status === 'Hadir') { r.here++; if (a.score != null) r.sc.push(a.score); } }); sum.set(id, r); });
     return Store.all('staff').filter((s) => s.active !== false && beltOf(s) === belt).map((s) => { const r = sum.get(s.id) || { n: 0, here: 0, sc: [] }; return { s, ...progress(s, all), test: r.sc.length ? EU.avg(r.sc) : null, here: r.n ? (r.here / r.n) * 100 : null }; })
       .sort((a, b) => b.ok - a.ok || (b.test ?? -1) - (a.test ?? -1) || (b.here ?? -1) - (a.here ?? -1) || a.s.name.localeCompare(b.s.name));
   };

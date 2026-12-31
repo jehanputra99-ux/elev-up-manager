@@ -108,6 +108,8 @@ Menu *Rapot Crew*. Isinya per semester (Januari–Juni, Juli–Desember): skill 
 
 Rapot belum menjadi syarat naik sabuk.
 
+**Statistik Saya** ada di beranda crew dan Store Trainer. Crew: nilai post-test, jam training dan kehadiran, skill menuju sabuk berikutnya, dan perilaku dari rapot terakhir. Store Trainer: rata-rata nilai crew di training yang ia bawakan, jam mengajar, skill, dan perilakunya sendiri.
+
 **Sertifikat:** *Absensi Training → Sertifikasi Sabuk → Lihat & cetak*. Hanya Master Trainer dan pengelola yang bisa menerbitkan, mengunduh, dan mencetak; crew hanya melihat sertifikatnya di menu *Sertifikat*. Ukurannya A4 mendatar; cetak dengan skala 100%. Penanda tangannya adalah akun yang menerbitkan (dicatat server). Desainnya di `web/js/cert.js`.
 
 ## Melihat dulu sebelum tayang
