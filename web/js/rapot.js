@@ -1,5 +1,5 @@
 /* Elev-Up Manager — rapot crew per semester: skill, post-test, kehadiran, penilaian kompetensi dan perilaku, plus grafiknya di beranda.
-   Isi kompetensi, perilaku, dan level wajibnya dari lembar Jabatan di Excel (bagian "Kompetensi" dan "Perilaku kerja"), bukan dari kode ini. */
+   Isi kompetensi, perilaku, dan level wajibnya dari lembar Jabatan di Excel (bagian "Kompetensi" dan "Perilaku kerja", plus "Cara mengajar" untuk Store Trainer), bukan dari kode ini. */
 (function () {
   const EU = window.EU, { esc, Store } = EU, V = EU.views, isMaster = () => EU.state.role === 'master_trainer';
   const card = 'bk-card bg-white rounded-2xl border border-slate-200/80 shadow-sm';
@@ -15,14 +15,16 @@
 
   // ---- yang dinilai, dari profil jabatan orangnya. Crew baru memakai profil jabatan crew mana pun yang bukan senior.
   // Kode kompetensi dibuat dari namanya, jadi nilai tidak tertukar kalau urutannya di Excel diubah.
-  const K = 'Kompetensi', sec = (j, re) => ((j.sections.find((x) => re.test(x.h.trim())) || {}).rows || []);
-  const rowsOf = (j) => [...sec(j, /^kompetensi$/i).map((r) => { const n = /level(?: wajib)?\s*([1-4])/i.exec(r.d || ''), c = 'K-' + r.t.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 70); return n && { c, t: r.t.trim(), g: K, n: +n[1], how: (/dinilai .+/i.exec(r.d) || [''])[0] }; }),
-    ...sec(j, /^perilaku kerja$/i).map((r) => { const t = /^([A-Za-z]\d{1,2})\s+(.+)$/.exec(r.t.trim()), n = /level wajib\s*([1-4])/i.exec(r.d || ''); return t && n && { c: t[1].toUpperCase(), t: t[2], g: r.d.split('•')[0].trim().slice(0, 60) || 'Perilaku', n: +n[1] }; })].filter(Boolean);
+  const K = 'Kompetensi', C = 'Cara Mengajar', named = (x) => x.g === K || x.g === C, sec = (j, re) => ((j.sections.find((x) => re.test(x.h.trim())) || {}).rows || []);
+  const levels = (l, pre, g) => l.map((r) => { const n = /level(?: wajib)?\s*([1-4])/i.exec(r.d || ''), c = pre + r.t.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 70); return n && { c, t: r.t.trim(), g, n: +n[1], how: (/dinilai .+/i.exec(r.d) || [''])[0] }; }).filter(Boolean);
+  const rowsOf = (j) => [...levels(sec(j, /^kompetensi$/i), 'K-', K), ...sec(j, /^perilaku kerja$/i).map((r) => { const t = /^([A-Za-z]\d{1,2})\s+(.+)$/.exec(r.t.trim()), n = /level wajib\s*([1-4])/i.exec(r.d || ''); return t && n && { c: t[1].toUpperCase(), t: t[2], g: r.d.split('•')[0].trim().slice(0, 60) || 'Perilaku', n: +n[1] }; })].filter(Boolean);
   const profileOf = (s) => {
     const all = Store.all('jobs').filter((j) => j.kind === 'role' && rowsOf(j).length), low = (v) => String(v || '').trim().toLowerCase(), job = low(s.workType) === 'waiters' ? 'waitress' : low(s.workType);
     return all.find((j) => low(j.name) === job) || (/^new hire/.test(job) ? all.filter((j) => !/^senior/i.test(j.name)).sort((a, b) => a.name.localeCompare(b.name))[0] : null);
   };
-  const itemsFor = (s, r) => { const j = profileOf(s), old = Object.fromEntries(((r && r.items) || []).map((x) => [x.c, x.v])); return j ? rowsOf(j).map((x) => ({ ...x, v: old[x.c] || null })) : r ? r.items : []; };
+  // Store Trainer dinilai juga cara mengajarnya, dari profil jabatan bernama "Store Trainer"
+  const teach = (s) => { const j = EU.isTr(s) && Store.all('jobs').find((x) => x.kind === 'role' && /^store trainer$/i.test(x.name.trim())); return j ? levels(sec(j, /^cara mengajar$/i), 'T-', C) : []; };
+  const itemsFor = (s, r) => { const j = profileOf(s), old = Object.fromEntries(((r && r.items) || []).map((x) => [x.c, x.v])); return j ? [...rowsOf(j), ...teach(s)].map((x) => ({ ...x, v: old[x.c] || null })) : r ? r.items : []; };
 
   // ---- angka training selama semester itu, hanya dari training yang sudah selesai
   const training = (id, p) => {
@@ -34,24 +36,24 @@
   const small = (t, act, cls = 'border border-slate-300 bg-white hover:bg-slate-50') => `<button type="button" onclick="${act}" class="px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap ${cls}">${t}</button>`;
   const stat = (l, v, n) => `<div class="p-3 rounded-xl bg-slate-50"><div class="text-[11px] text-slate-500">${l}</div><div class="text-xl font-extrabold mt-0.5">${v}</div><div class="text-[11px] text-slate-500">${n}</div></div>`;
   const groups = (items) => [...new Set(items.map((x) => x.g))].map((g) => ({ g, l: items.filter((x) => x.g === g) }));
-  const comp = (l) => l.filter((x) => x.g === K), beh = (l) => l.filter((x) => x.g !== K), rated = (l) => l.length > 0 && l.every((x) => x.v != null);
+  const comp = (l) => l.filter((x) => x.g === K), beh = (l) => l.filter((x) => !named(x)), rated = (l) => l.length > 0 && l.every((x) => x.v != null);
 
   // ---- grafik jaring: garis putus-putus = level wajib, bidang biru = level sekarang. Tanpa nilai, hanya level wajibnya yang tampil.
   const wrap = (t, max) => t.split(' ').reduce((a, w) => { const z = a.length - 1; if (z >= 0 && (a[z] + ' ' + w).length <= max) a[z] += ' ' + w; else a.push(w); return a; }, []);
   const radar = (items, name) => {
-    const W = 380, H = 312, cx = W / 2, cy = H / 2, R = items[0].g === K ? 100 : 118, n = items.length, at = (i, r) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)].map((v) => +v.toFixed(1)); };
+    const W = 380, H = 312, cx = W / 2, cy = H / 2, R = items[0].g === C ? 90 : items[0].g === K ? 100 : 118, n = items.length, at = (i, r) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)].map((v) => +v.toFixed(1)); };
     const poly = (f) => items.map((x, i) => at(i, (R * f(x)) / 4).join(',')).join(' '), on = rated(items);
     return `<svg viewBox="0 0 ${W} ${H}" class="block w-full mx-auto" style="max-width:460px" role="img" aria-label="Grafik ${name}: level ${on ? 'sekarang dan level ' : ''}wajib, skala 0 sampai 4">
       <g fill="none" stroke="#D3D5D7">${[1, 2, 3, 4].map((k) => `<polygon points="${poly(() => k)}"/>`).join('')}${items.map((x, i) => { const e = at(i, R); return `<line x1="${cx}" y1="${cy}" x2="${e[0]}" y2="${e[1]}"/>`; }).join('')}</g>
       ${on ? `<polygon points="${poly((x) => x.v)}" fill="#0076F9" fill-opacity=".2" stroke="#0076F9" stroke-width="2" stroke-linejoin="round"/>` : ''}<polygon points="${poly((x) => x.n)}" fill="none" stroke="#191919" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
       ${on ? items.map((x, i) => { const e = at(i, (R * x.v) / 4); return `<circle cx="${e[0]}" cy="${e[1]}" r="3.5" fill="#0076F9" stroke="#fff" stroke-width="2"><title>${esc(x.t)}: level ${x.v}, wajib ${x.n}</title></circle>`; }).join('') : ''}
       <g font-size="10" fill="#5B5F63">${[1, 2, 3, 4].map((k) => `<text x="${cx + 4}" y="${cy - (R * k) / 4 + 11}">${k}</text>`).join('')}</g>
-      <g font-size="12" font-weight="600" fill="#191919">${items.map((x, i) => { const [lx, ly] = at(i, R + 11), dx = lx - cx, l = x.g === K ? wrap(x.t, Math.abs(dx) < 12 ? 16 : 11) : [x.c], up = ly < cy - R * 0.9 ? -(l.length - 1) * 13 : ly > cy + R * 0.9 ? 8 : 4 - (l.length - 1) * 6.5; return `<text text-anchor="${Math.abs(dx) < 12 ? 'middle' : dx > 0 ? 'start' : 'end'}">${l.map((t, k) => `<tspan x="${lx}" y="${(ly + up + k * 13).toFixed(1)}">${esc(t)}</tspan>`).join('')}<title>${esc(x.t)}</title></text>`; }).join('')}</g></svg>`;
+      <g font-size="12" font-weight="600" fill="#191919">${items.map((x, i) => { const [lx, ly] = at(i, R + 11), dx = lx - cx, l = named(x) ? wrap(x.t, Math.abs(dx) < 12 ? 16 : 11) : [x.c], up = ly < cy - R * 0.9 ? -(l.length - 1) * 13 : ly > cy + R * 0.9 ? 8 : 4 - (l.length - 1) * 6.5; return `<text text-anchor="${Math.abs(dx) < 12 ? 'middle' : dx > 0 ? 'start' : 'end'}">${l.map((t, k) => `<tspan x="${lx}" y="${(ly + up + k * 13).toFixed(1)}">${esc(t)}</tspan>`).join('')}<title>${esc(x.t)}</title></text>`; }).join('')}</g></svg>`;
   };
   const legend = (on) => `<div class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-slate-600 mt-1"><span class="inline-flex items-center gap-2"><i class="inline-block" style="width:20px;border-top:2px dashed #191919"></i>Level wajib</span>${on ? '<span class="inline-flex items-center gap-2"><i class="inline-block" style="width:20px;border-top:3px solid #0076F9"></i>Level sekarang</span>' : ''}</div>`;
-  const detail = (items) => `<details class="mt-3 text-xs"><summary class="cursor-pointer font-semibold text-bkBlue py-1">Lihat rinciannya</summary>${groups(items).map(({ g, l }) => `${g === K ? '' : `<div class="font-bold mt-3">${esc(g)}</div>`}${l.map((x) => `<div class="flex items-start justify-between gap-3 py-2 border-b border-slate-100 last:border-0"><span class="min-w-0">${x.g === K ? '' : `<strong>${esc(x.c)}</strong> `}${esc(x.t)}</span><span class="text-right shrink-0">${x.v ? `<strong>${x.v} ${LEVEL[x.v - 1]}</strong><span class="block text-[11px] ${x.v < x.n ? 'font-semibold text-bkRed' : 'text-slate-500'}">${x.v < x.n ? 'Kurang' : 'Memenuhi'}, wajib ${x.n}</span>` : `<span class="text-slate-500">Wajib ${x.n} ${LEVEL[x.n - 1]}</span>`}</span></div>`).join('')}`).join('')}</details>`;
-  const charts = (items, cls = 'p-4 rounded-xl border border-slate-200') => [['Kompetensi', 'kompetensi', comp(items)], ['Perilaku BAGI', 'perilaku', beh(items)]].filter(([, , l]) => l.length > 2)
-    .map(([t, k, l]) => `<section class="${cls}" data-radar="${k}"><h3 class="text-sm font-bold">${t}</h3><p class="text-[11px] text-slate-500 mb-1">${l.length} ${k}, skala 0–4${rated(l) ? ` • ${l.filter((x) => x.v >= x.n).length} memenuhi level wajib` : ''}</p>${radar(l, t)}${legend(rated(l))}${detail(l)}</section>`).join('');
+  const detail = (items) => `<details class="mt-3 text-xs"><summary class="cursor-pointer font-semibold text-bkBlue py-1">Lihat rinciannya</summary>${groups(items).map(({ g, l }) => `${named(l[0]) ? '' : `<div class="font-bold mt-3">${esc(g)}</div>`}${l.map((x) => `<div class="flex items-start justify-between gap-3 py-2 border-b border-slate-100 last:border-0"><span class="min-w-0">${named(x) ? '' : `<strong>${esc(x.c)}</strong> `}${esc(x.t)}</span><span class="text-right shrink-0">${x.v ? `<strong>${x.v} ${LEVEL[x.v - 1]}</strong><span class="block text-[11px] ${x.v < x.n ? 'font-semibold text-bkRed' : 'text-slate-500'}">${x.v < x.n ? 'Kurang' : 'Memenuhi'}, wajib ${x.n}</span>` : `<span class="text-slate-500">Wajib ${x.n} ${LEVEL[x.n - 1]}</span>`}</span></div>`).join('')}`).join('')}</details>`;
+  const charts = (items, cls = 'p-4 rounded-xl border border-slate-200') => [['Kompetensi', 'kompetensi', comp(items)], ['Perilaku BAGI', 'perilaku', beh(items)], [C, 'cara mengajar', items.filter((x) => x.g === C)]].filter(([, , l]) => l.length > 2)
+    .map(([t, k, l]) => `<section class="${cls} ${t === C ? 'lg:col-span-2' : ''}" data-radar="${k}"><h3 class="text-sm font-bold">${t}</h3><p class="text-[11px] text-slate-500 mb-1">${l.length} ${t === C ? 'butir' : k}, skala 0–4${rated(l) ? ` • ${l.filter((x) => x.v >= x.n).length} memenuhi level wajib` : ''}</p>${radar(l, t)}${legend(rated(l))}${detail(l)}</section>`).join('');
 
   // ---- "Statistik Saya" di beranda crew dan Store Trainer: rapot terakhir yang selesai; sebelum ada, level wajib jabatannya saja
   EU.myStats = (s) => {
