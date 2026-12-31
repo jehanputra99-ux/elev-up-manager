@@ -65,7 +65,7 @@ export class Danau{
     // tiga perahu tertambat dekat ujung jalur
     cari([-6,-12,-18,-24,-30,24,30,36,-38,-46],3,5.2,q=>this.bibirAir(d,q.x,q.z,.55)?.jarak<9,q=>{ const w=this.bibirAir(d,q.x,q.z,.55),o=new Perahu();o.x=w.x+w.ux*.9;o.z=w.z+w.uz*.9;o.a=Math.atan2(w.ux,w.uz)+.5*(this.p.length%2?1:-1);o.d=d;o.rumah={x:o.x,z:o.z,a:o.a};this.gugus.add(o.g);this.p.push(o); });
     // tiga kursi menghadap air
-    const kursi=q=>{ const b=1.25,x=q.x-q.ux*b,z=q.z-q.uz*b,y=D.tinggi(x,z);return y-d.y<1.1&&y>d.y-.02&&D.normal(x,z).y>.9&&this.lapang(x,z,.6)?{x,y,z}:null; };
+    const kursi=q=>{ const b=1.25,x=q.x-q.ux*b,z=q.z-q.uz*b,y=D.tinggi(x,z);return y-d.y<1.1&&y>d.y-.02&&D.normal(x,z).y>.9&&this.lapang(x,z,.6)&&!D.liar.some(o=>Math.hypot(o.x-x,o.z-z)<1.35)?{x,y,z}:null; };
     cari([5,9,13,17,-3,-34,33,38,-42,48,-50,60,-62],3,3.4,q=>kursi(q)&&this.bibirAir(d,q.x,q.z,.35)?.jarak<5,q=>{ const k={...kursi(q),a:Math.atan2(q.ux,q.uz),d},o=beriTepi(mesh(geo().kursi)),n=D.normal(k.x,k.z);o.position.set(k.x,k.y,k.z);o.rotation.y=k.a;o.rotation.order='YXZ';o.rotation.z=Math.max(-.12,Math.min(.12,-(n.x*Math.cos(k.a)-n.z*Math.sin(k.a))));this.gugus.add(o);this.kursi.push(k); }); }
   // sumber air danau terdekat: garis air yang sungguhan, bukan ujung jalurnya
   sumber(P){ return this.D.danau.map(d=>{ if(!d.air)return null; if(Math.hypot(d.air.x-P.x,d.air.z-P.z)>45)return d.air; return this.dalam(P.x,P.z)>.08?{x:P.x,z:P.z}:this.bibirAir(d,P.x,P.z)||d.air; }).filter(Boolean); }

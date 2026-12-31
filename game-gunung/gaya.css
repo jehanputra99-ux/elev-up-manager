@@ -229,3 +229,5 @@ body:not(.sentuh) #cepat small{left:20px;top:-10px}
 #kartu.lebar .anggota:not(.ruang):has(.aksiT>:nth-child(2)){grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))}
 @media(min-height:481px) and (min-width:701px),(min-height:481px) and (orientation:landscape){[data-layar=diri] #awal,[data-layar=tim] #awal{padding-top:calc(max(14px,env(safe-area-inset-top)) + 84px)}}
 [data-layar=diri] #kartu>.utama{position:sticky;bottom:0}
+/* HP mendatar: tombol tindakan lebih kecil supaya tidak menutupi pemain */
+@media(max-height:480px){.sentuh #aksi{font-size:16px;min-height:44px;padding:1px 30px 0 17px;bottom:14px}.sentuh #aksi u{height:4px;bottom:5px;left:11px}}

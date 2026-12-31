@@ -1,6 +1,11 @@
 {
-  "v": 16,
+  "v": 17,
   "riwayat": [
+    { "v": 17, "tgl": "31 Desember 2026", "isi": [
+      "Badan tidak lagi amblas ke bangku saat mengambil air sambil duduk, dan tangan tetap di dayung saat naik perahu.",
+      "Tombol tindakan di HP lebih kecil, dan tombol Minum besar hanya muncul kalau benar-benar haus.",
+      "Bangku pancing tidak lagi bertumpuk dengan semak, dan pantulan perahu di air lebih rapi."
+    ] },
     { "v": 16, "tgl": "31 Desember 2026", "isi": [
       "Danau sekarang berombak: tenang saat cerah, tinggi saat hujan dan badai. Perahu, perenang, dan pelampung ikut naik turun.",
       "Ada buih di puncak ombak, jejak di belakang perahu, dan cipratan dari dayung dan haluan.",

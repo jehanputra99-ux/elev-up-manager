@@ -25,7 +25,7 @@ export class Genggam{
     if(sn>.001){ const g1=Math.sin(o.f1)*o.w,g2=Math.cos(o.f2-.6)*o.w, tg=jepit(ar[1],-.7,.8); const W=V(-.262-o.gd*.075+this.goy.x,-.185+tg*.17+g2*.011+o.napas*.004+this.goy.y,.225+g1*.022+Math.max(0,tg)*.06); W.applyAxisAngle(SY,ar[0]*.35).add(V(this.pD.x*.6,this.pD.y,this.pD.z));
       const F=D.clone(); F.x+=this.goy.x*.8+g1*.018; F.y+=this.goy.y*.6+g2*.014-.03; F.normalize(); this.lengan('L',W,KU.senter,null,sn,F); cL=campur(cL,.86,sn); }
     // dayung: kepalan mengikuti gagang yang dihitung perahunya; joran: tangan kanan, ujungnya terangkat ke depan
-    if(A.dayung>.001&&o.kepal){ for(const S of['L','R']){const s=S==='L'?-1:1,W=o.kepal.clone();W.x*=s;W.y+=.03;W.z-=.05;this.lengan(S,W,KU[S],null,A.dayung*(S==='L'?1-sn:1),V(s*-.35,.2,1));}cR=campur(cR,.9,A.dayung);cL=campur(cL,.9,A.dayung); }
+    if(A.dayung>.001&&o.kepal){ for(const S of['L','R']){const s=S==='L'?-1:1,W=o.kepal.clone();W.x*=s;W.y+=.03;W.z-=.05;this.lengan(S,W,KU[S],null,A.dayung*(S==='L'?(1-sn)*(1-A.gaya):(1-A.lambai)*(1-A.gaya)),V(s*-.35,.2,1));}cR=campur(cR,.9,A.dayung);cL=campur(cL,.9,A.dayung); }
     if(A.pancing>.001){ const u=o.ayun||0, W=V(.215+o.gd*.06,-.03+u*.27+o.napas*.004,.27-Math.max(0,u)*.2).add(V(this.pD.x*.6,this.pD.y,this.pD.z)); this.lengan('R',W,KU.R,null,A.pancing,V(-.06,.42+u*1.5,1-Math.max(0,u)*1.1)); cR=campur(cR,.92,A.pancing); }
     if(A.busur>.001)cL=campur(cL,1,A.busur);
     this.tali=null; if(bd>.001){ const tr=o.tarik||0; if(this.tr0-tr>.2)this.lepas=.62; this.tr0=tr; this.lepas=Math.max(0,this.lepas-dt); if(this.lepas<.3)this.trT+=(tr-this.trT)*(this.lepas>0?1-Math.exp(-dt*12):1-Math.exp(-dt*40)); const gemetar=tr*.0016; const U=V(.13,1,0).applyAxisAngle(SY,ar[0]); U.addScaledVector(D,-U.dot(D)).normalize();
