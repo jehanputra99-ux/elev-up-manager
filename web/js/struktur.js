@@ -5,7 +5,7 @@
   // nama jabatan di data crew boleh beda dengan di bagan: "Waitress / Cashier" cocok dengan Waitress maupun Cashier
   const ALIAS = { waiters: 'waitress', 'head store (hs)': 'head store', ahs: 'assistant head store' };
   const names = (t) => t.split('/').map(low), same = (t, job) => !!job && names(t).includes(ALIAS[low(job)] || low(job));
-  const mine = () => { if (isMaster()) return ''; const s = EU.staffById(EU.state.staffId); return EU.state.role === 'store_trainer' ? 'Store Trainer' : s ? s.workType : ''; };
+  const mine = () => { if (isMaster()) return EU.isOwner() ? 'Master Trainer' : ''; const s = EU.staffById(EU.state.staffId); return EU.state.role === 'store_trainer' ? 'Store Trainer' : s ? s.workType : ''; };
 
   // Periksa isi lembar Struktur. Mengembalikan { nodes } atau { bad }.
   EU.readOrg = (rows, T) => {
