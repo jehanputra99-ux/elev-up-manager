@@ -11,7 +11,7 @@ const LIN=(titik,n=12)=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(titik)
 // kainnya sedikit terang sendiri supaya terlihat samar di gelap
 const matHantu=toon({vertexColors:true,side:THREE.DoubleSide},s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vColor*vec3(.1,.13,.16);');});
 
-export const BUAS={ gede:'Macan tutul', artapela:'Macan tutul', merbabu:'Macan tutul', semeru:'Macan tutul', kerinci:'Harimau' }; // di Lombok (Rinjani) tidak ada kucing besar
+export const BUAS={ gede:'Macan tutul', artapela:'Macan tutul', merbabu:'Macan tutul', merapi:'Macan tutul', semeru:'Macan tutul', kerinci:'Harimau' }; // di Lombok (Rinjani) tidak ada kucing besar
 function buatBuas(harimau){ const G=new THREE.Group(),b=new Rakit(),R=rng(9),w=harimau?'#c8651f':'#c4903f',p='#ead9b4',g='#1d1512',h=.62;
   b.t(KAP(.2,.72),w,0,h,0,1,1,1.12,1.57).t(BOLA,p,0,h-.13,0,.14,.1,.46).t(BOLA,w,0,h+.05,.4,.2,.22,.24).t(BOLA,w,0,h+.14,.68,.15,.14,.17).t(BOLA,p,0,h+.08,.81,.085,.065,.08).t(BOLA,'#4a2a22',0,h+.12,.885,.028,.02,.015);
   for(const s of[-1,1]){b.t(BOLA,w,s*.1,h+.28,.63,.045,.055,.025).t(BOLA,g,s*.1,h+.28,.65,.025,.03,.02).t(BOLA,'#ffe27a',s*.062,h+.18,.815,.022,.02,.014).t(BOLA,g,s*.064,h+.18,.828,.008,.016,.006);

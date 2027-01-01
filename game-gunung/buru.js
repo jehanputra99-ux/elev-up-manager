@@ -1,5 +1,6 @@
 // Berburu: hewan buruan yang sama untuk semua anggota room, busur, dan anak panah.
 // Satu pemain (yang paling lama di gunung) menjalankan gerak hewan dan mengabarkannya; kalau ia diam, pemain berikutnya mengambil alih.
+import { jarakLava } from './lava.js';
 import * as THREE from 'three';
 import { matWarna, UK } from './dunia.js';
 import { Rakit } from './bentuk.js';
@@ -21,7 +22,7 @@ export class Buru{
   taruh(o,L){ const D=this.D,ik=o.j==='kambing'&&o.i>8?this.h[8]:null; for(let k=0;k<26;k++){ const q=ik?.ada?ik:L[Math.random()*L.length|0],a=Math.random()*6.283,r=ik?.ada?acak(2,6):acak(38,80),x=q.x+Math.cos(a)*r,z=q.z+Math.sin(a)*r; if(Math.abs(x)>UK/2-45||Math.abs(z)>UK/2-45||D.basah(x,z)||D.normal(x,z).y<.8||D.jd(x,z)<3||!ik&&L.some(p=>Math.hypot(p.x-x,p.z-z)<34))continue; Object.assign(o,{x,z,a:Math.random()*6.283,v:0,hp:BURUAN[o.j].hp,c:(o.c+1)%1000,t:acak(1,4),takut:0,mati:0,ada:true,ambil:0});return true; } return false; }
   sim(dt,L){ const D=this.D; for(const o of this.h){ const B=BURUAN[o.j]; if(o.mati){if((o.mati+=dt)>80)this.taruh(o,L);continue;} let d=1e9,p=null;for(const q of L){const e=Math.hypot(q.x-o.x,q.z-o.z);if(e<d){d=e;p=q;}} if(!o.ada||d>150){o.t2=(o.t2||0)+dt;if(!o.ada||o.t2>6){o.t2=0;this.taruh(o,L);}continue;} o.t2=0;o.t-=dt;o.takut-=dt;
       const dengar=B.lari*(p.diam?.45:p.lari?1.35:.8); if(d<dengar)o.takut=Math.max(o.takut,2.6); if(o.takut>0){o.a=putar(o.a,Math.atan2(o.x-p.x,o.z-p.z)+Math.sin(o.t*1.7+o.i)*.6,Math.min(1,dt*5));o.v=B.v*(.4+.6*o.hp/B.hp);} else if(o.t<0){o.t=acak(2,7);o.v=Math.random()<.55?0:B.v*.16;o.a+=acak(-1.3,1.3);const k=this.h[8];if(o.i>8&&k.ada&&!k.mati&&Math.hypot(k.x-o.x,k.z-o.z)>8){o.a=Math.atan2(k.x-o.x,k.z-o.z);o.v=1.3;}}
-      if(o.v){const x=o.x+Math.sin(o.a)*o.v*dt,z=o.z+Math.cos(o.a)*o.v*dt;if(D.normal(x,z).y>.7&&!D.basah(x,z)&&Math.abs(x)<UK/2-40&&Math.abs(z)<UK/2-40){const q={x,z};D.tabrak(q,.3);o.x=q.x;o.z=q.z;}else o.a+=1.8;} } }
+      if(o.v){const x=o.x+Math.sin(o.a)*o.v*dt,z=o.z+Math.cos(o.a)*o.v*dt;if(D.normal(x,z).y>.7&&!D.basah(x,z)&&jarakLava(D,x,z)>1.8&&Math.abs(x)<UK/2-40&&Math.abs(z)<UK/2-40){const q={x,z};D.tabrak(q,.3);o.x=q.x;o.z=q.z;}else o.a+=1.8;} } }
   // L: pemain di gunung [{x,z,lari,diam}], urut: nomor urutku di room (0 paling lama), ramai: ada orang lain
   maju(dt,k){ if(!this.D||!this.h.length)return; const D=this.D,P=k.P; this.tDengar+=dt; const gembala=!k.ramai||k.urut===0||this.tDengar>2.5+k.urut*1.5; this.gembala=gembala;
     if(gembala){ this.sim(dt,k.L); if(k.ramai&&(this.tKirim-=dt)<0){this.tKirim=.4;this.saat.kirim({j:'h',h:this.h.map(o=>[+o.x.toFixed(1),+o.z.toFixed(1),+Math.atan2(Math.sin(o.a),Math.cos(o.a)).toFixed(2),+o.v.toFixed(1),o.mati?0:o.ada?o.hp:9,o.c])});} }

@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const MAKS = 10, HURUF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const GUNUNG = ['artapela','gede','merbabu','semeru','rinjani','kerinci'], TOKOH = ['jaka','melati','bayu','intan','rangga','laras','kakek'], CUACA = ['cerah','berawan','kabut','hujan','badai'], WARNA = /^[0-8]{3}$/, BARANG = /^[a-z_]{2,14}$/, TANDA = ['sini','air','tolong'], SALAM = ['halo','ayo','tunggu','istirahat','mantap'];
+const GUNUNG = ['artapela','gede','merbabu','merapi','semeru','rinjani','kerinci'], TOKOH = ['jaka','melati','bayu','intan','rangga','laras','kakek'], CUACA = ['cerah','berawan','kabut','hujan','badai'], WARNA = /^[0-8]{3}$/, BARANG = /^[a-z_]{2,14}$/, TANDA = ['sini','air','tolong'], SALAM = ['halo','ayo','tunggu','istirahat','mantap'];
 const KODE = new RegExp(`^[${HURUF}]{5}$`), SISA = 5 * 60e3; // room kosong bertahan segini, sama dengan LAMA_PERGI di main.js
 const teks = (v, n) => typeof v === 'string' ? v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
 const angka = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null;

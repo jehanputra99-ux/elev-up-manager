@@ -1,6 +1,6 @@
 # Kepuncak Sabang Sampai Merauke
 
-Game 3D mendaki dan bertahan hidup di enam gunung Indonesia, bisa sendiri atau bareng sampai sepuluh orang. Berdiri sendiri: tidak ikut aplikasi training, tidak ikut `npm run build`, dan tidak menyentuh data crew.
+Game 3D mendaki dan bertahan hidup di tujuh gunung Indonesia, bisa sendiri atau bareng sampai sepuluh orang. Berdiri sendiri: tidak ikut aplikasi training, tidak ikut `npm run build`, dan tidak menyentuh data crew.
 
 Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (MeshToonMaterial, gradasi 4 tingkat); garis tepi lewat `beriTepi()`; kabut memakai `scene.fog` (FogExp2). Semua gambar dibuat oleh kode, tidak ada aset dari game lain.
 
@@ -27,6 +27,7 @@ Gaya gambar: lukisan anime. Semua bahan dibuat lewat `toon()` di `dunia.js` (Mes
 - `kabar.js` dan `versi.json` pemberitahuan update. **Setiap kali ada perubahan yang tayang, naikkan `v` di `versi.json` dan tulis isinya di paling atas `riwayat`.** Pemain yang sedang main diberi tahu paling lama 5 menit, dan daftar perubahannya muncul saat mereka membuka versi baru
 - `mik.js` dan `mik-olah.js` ngobrol pakai suara, lewat server room dan tidak direkam
 - `jejak.js` menebak posisi teman di antara kabar yang datang, supaya gerak bareng tidak terasa telat
+- `lava.js` lava Merapi: kubah, aliran (`lava` di `data.js`), warna pijar di tanah, dan batu pijar yang berguguran
 - `alam.js` ciri khas tiap gunung (kebun sayur, kebun teh, menara, anak gunung), satwa, dan tenda malam
 - `dunia.js` medan, jalur, hutan, langit, air, cuaca
 - `efek.js` garis tinta, cahaya, dan penjaga kelancaran, `partikel.js` bara, asap, debu, kunang-kunang
