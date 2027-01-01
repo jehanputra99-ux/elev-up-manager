@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Kepuncak Sabang Sampai Merauke</title>
+<meta name="claude:search" content="Game 3D mendaki dan bertahan hidup di enam gunung Indonesia: Artapela, Gede, Merbabu, Semeru, Rinjani, Kerinci. Pemain mencari tumbuhan dan makanan, memasak, berkebun, memancing, membangun tenda, mengklaim pos dan misi, lalu mencapai puncak. Bisa muncak bareng teman sampai sepuluh orang memakai kode tim. Tampilan seperti lukisan anime dengan garis tinta, hutan, genangan, kabut, dan papan kayu. Game survival, simulator pendakian, hiking game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;800&family=Nunito:wght@600;700&display=swap">
+<meta name="theme-color" content="#2a1a12">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="ikon/logo.svg" type="image/svg+xml">
+<link rel="icon" href="ikon/ikon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="ikon/ikon-180.png">
+<meta name="apple-mobile-web-app-title" content="Kepuncak">
+<link rel="stylesheet" href="gaya.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body class="menu buka memuat" data-layar="judul">
+<canvas id="layar" aria-label="Pemandangan gunung"></canvas>
+<div id="kilat"></div><div id="gelap" aria-hidden="true"></div><div id="seram" aria-hidden="true" hidden></div><div id="cakar" aria-hidden="true"></div><div id="luka"></div>
+
+<section id="awal">
+  <header id="kepala"><h1><span class="lg"><b>Kepuncak</b><i>Sabang Sampai Merauke</i></span></h1></header>
+  <button id="mundur" class="kayu" hidden>Kembali</button>
+  <div id="sudut"></div>
+  <div id="diri" hidden></div>
+  <span id="edisi"></span>
+  <nav id="utama" aria-label="Menu utama"></nav>
+  <div id="kartu" hidden></div>
+  <div id="info" hidden></div>
+  <nav id="pilih" aria-label="Pilih gunung" hidden></nav>
+</section>
+
+<button id="judul" aria-label="Mulai bermain"><span class="lg"><b>Kepuncak</b><i>Sabang Sampai Merauke</i></span><em id="ajak"></em></button>
+<div id="tirai" aria-hidden="true"></div>
+<div id="muat"><img src="ikon/logo.svg" width="112" height="112" alt=""><span class="lg" aria-hidden="true"><b>Kepuncak</b><i>Sabang Sampai Merauke</i></span><b id="muatT">Menyiapkan alat</b><i><u id="muatB"></u></i><p id="muatG"></p></div>
+
+<div id="hud">
+  <div id="nama"></div><div id="arah"></div>
+  <div id="ukur" class="kayu"></div>
+  <div id="tengah"><div id="papan" class="kayu"></div><span id="ket"></span><div id="sumber" hidden></div></div>
+  <div id="atas"><button id="bMik" hidden></button><button id="bTim" title="Tim dan obrolan (T)" aria-label="Tim dan obrolan" hidden></button><button id="bMisi" title="Misi (J)" aria-label="Misi"></button><button id="bPeta" title="Peta (M)" aria-label="Peta"></button><button id="bJeda" title="Jeda (Esc)" aria-label="Jeda"></button></div>
+  <button id="kursor" class="tmb" hidden>Klik layar atau tekan <kbd>Q</kbd> untuk kembali</button>
+  <div id="bicara" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4zM17 9a4 4 0 0 1 0 6"/></svg><span></span></div>
+  <div id="pesan" role="status"></div>
+  <span id="fps" hidden></span>
+  <div id="tumbang" hidden><b>Kamu pingsan</b><span>Teman bisa menolongmu. Sisa waktu <i id="tumbangT"></i> detik</span><button id="sar" class="tmb s">Panggil tim SAR</button></div>
+  <div id="bidik" hidden><i></i><b></b></div>
+  <div id="bingkai" hidden aria-hidden="true"></div>
+  <div id="hitung" hidden></div>
+  <div id="aturFoto" hidden><button id="stikFoto" aria-label="Geser bingkai foto"><i></i></button><p>Geser layar untuk memutar kamera, cubit untuk zoom, bulatan untuk menggeser bingkai</p><div><button id="fGaya" class="tmb s"></button><button id="fHadap" class="tmb s">Balik badan</button><button id="fDekat" class="tmb s" aria-label="Dekatkan kamera">+</button><button id="fJauh" class="tmb s" aria-label="Jauhkan kamera">−</button><button id="fBatal" class="tmb s">Batal</button></div><button id="fJepret" aria-label="Jepret"><i></i></button></div>
+  <button id="aksi" hidden></button>
+  <div id="cepat"><button id="qTanda" hidden></button><button id="qMinum"></button><button id="qMakan"></button><button id="qTas"></button><button id="qSenter"></button><button id="qPanah"></button><button id="qTembak"></button><button id="qLain"></button><button id="qLari"></button><button id="qLompat"></button></div>
+  <div id="lain" hidden></div>
+  <div id="tandai" hidden></div>
+  <div id="stik"><i></i></div>
+</div>
+
+<div id="baru" role="status" hidden><span>Ada update baru</span><button class="tmb m" id="baruYa">Muat ulang<kbd>U</kbd></button><button class="tmb s" id="baruNanti">Nanti</button></div>
+<div id="tutupi" hidden><section id="panel" role="dialog" tabindex="-1" aria-modal="true"><header><div id="tab"></div><button id="tutup" aria-label="Tutup">Tutup</button></header><div id="isi"></div></section></div>
+<div id="putar" role="dialog" aria-modal="true" aria-labelledby="putarJ" hidden><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="30" y="12" width="36" height="72" rx="8" fill="#f7ecd0" stroke="#3b1d10" stroke-width="5"/><path d="M43 19h10" stroke="#3b1d10" stroke-width="4" stroke-linecap="round"/></svg><div><b id="putarJ"></b><p id="putarK"></p><button id="penuh" class="tmb m">Layar penuh</button><button id="lewati" class="tmb s"></button></div></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
